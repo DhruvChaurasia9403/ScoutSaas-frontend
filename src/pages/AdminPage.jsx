@@ -1,0 +1,228 @@
+import { useEffect, useState } from 'react';
+import { api } from '../lib/api';
+
+function fmtDate(iso) {
+  if (!iso) return '—';
+  return new Date(iso).toLocaleDateString();
+}
+
+function AdjustModal({ org, onClose, onAdjusted }) {
+  const [amount, setAmount] = useState('');
+  const [reason, setReason] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+
+  async function submit() {
+    const value = parseInt(amount, 10);
+    if (!value) { setError('Enter a non-zero amount (negative to deduct).'); return; }
+    if (!reason.trim()) { setError('A reason is required (it is audited).'); return; }
+    setBusy(true);
+    setError(null);
+    try {
+      const updated = await api.adminAdjustCredits(org.id, value, reason.trim());
+      onAdjusted(updated);
+    } catch (e) {
+      setError(e.message);
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
+      <div
+        className="w-full max-w-lg glass-panel-elevated bg-[rgba(10,10,10,0.92)] border border-[rgba(255,255,255,0.1)] rounded-2xl overflow-hidden"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="px-7 py-5 border-b border-[rgba(255,255,255,0.08)] flex justify-between items-center">
+          <div>
+            <div className="text-[18px] font-bold text-on-surface">{org.name}</div>
+            <div className="text-xs text-outline">{org.ownerEmail}</div>
+          </div>
+          <button onClick={onClose} className="w-9 h-9 rounded-full glass-panel flex items-center justify-center hover:bg-[rgba(255,255,255,0.1)]">
+            <span className="material-symbols-outlined text-[20px]">close</span>
+          </button>
+        </div>
+
+        <div className="p-7 flex flex-col gap-5">
+          <div className="grid grid-cols-3 gap-3">
+            <div className="glass-panel rounded-lg p-3 text-center">
+              <div className="text-[22px] font-bold text-secondary leading-none">{org.creditBalance}</div>
+              <div className="font-mono text-[10px] text-outline uppercase mt-1">Credits</div>
+            </div>
+            <div className="glass-panel rounded-lg p-3 text-center">
+              <div className="text-[22px] font-bold text-gradient leading-none">{org.dashboard?.funnel?.discovered ?? 0}</div>
+              <div className="font-mono text-[10px] text-outline uppercase mt-1">Leads</div>
+            </div>
+            <div className="glass-panel rounded-lg p-3 text-center">
+              <div className="text-[22px] font-bold text-[#49de80] leading-none">{org.dashboard?.funnel?.won ?? 0}</div>
+              <div className="font-mono text-[10px] text-outline uppercase mt-1">Won</div>
+            </div>
+          </div>
+
+          <div>
+            <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Members</div>
+            <ul className="space-y-1">
+              {(org.members || []).map((m) => (
+                <li key={m.userId} className="flex items-center justify-between text-sm">
+                  <span className="text-on-surface-variant">{m.email}</span>
+                  <span className="font-mono text-[10px] text-primary uppercase">{m.role}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          {error && (
+            <div className="flex items-center gap-2 px-3 py-2 glass-panel rounded-lg border border-[rgba(255,180,171,0.2)] text-error text-sm">
+              <span className="material-symbols-outlined text-[16px]">error</span>{error}
+            </div>
+          )}
+
+          <div className="border-t border-[rgba(255,255,255,0.05)] pt-4">
+            <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Adjust credits</div>
+            <div className="flex gap-2">
+              <input
+                type="number"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="± amount"
+                className="w-28 bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              />
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Reason (audited)"
+                className="flex-1 bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              />
+              <button
+                onClick={submit}
+                disabled={busy}
+                className="bg-inverse-primary hover:bg-primary-container text-white px-5 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
+              >
+                {busy ? '…' : 'Apply'}
+              </button>
+            </div>
+            <p className="text-[11px] text-outline mt-2">Use a negative amount to deduct. Recorded on the credit ledger.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export default function AdminPage() {
+  const [stats, setStats] = useState(null);
+  const [orgs, setOrgs] = useState(null);
+  const [status, setStatus] = useState('loading'); // loading | ready | error | forbidden
+  const [detail, setDetail] = useState(null);
+
+  function load() {
+    setStatus('loading');
+    Promise.all([api.adminStats(), api.adminListOrgs()])
+      .then(([s, o]) => { setStats(s); setOrgs(o); setStatus('ready'); })
+      .catch((e) => setStatus(e.status === 403 ? 'forbidden' : 'error'));
+  }
+
+  useEffect(() => { load(); }, []);
+
+  async function openDetail(orgId) {
+    try {
+      setDetail(await api.adminOrgDetail(orgId));
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function handleAdjusted(updated) {
+    setDetail(updated);
+    setOrgs((prev) => (prev || []).map((o) => (o.id === updated.id ? { ...o, creditBalance: updated.creditBalance } : o)));
+  }
+
+  return (
+    <div className="flex-1 flex flex-col h-screen overflow-y-auto relative grid-bg">
+      <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.07] pointer-events-none z-0 animate-glow-drift" />
+      <div className="max-w-[1100px] mx-auto w-full px-10 py-8 flex flex-col gap-8 z-10 relative">
+
+        <header>
+          <div className="flex items-center gap-2 mb-1">
+            <span className="material-symbols-outlined text-primary text-[22px]">shield_person</span>
+            <span className="font-mono text-[11px] text-primary uppercase tracking-widest">Admin</span>
+          </div>
+          <h1 className="text-[26px] font-bold text-on-surface">Platform console</h1>
+        </header>
+
+        {status === 'loading' && (
+          <div className="flex items-center justify-center py-20 text-outline">
+            <span className="material-symbols-outlined text-[36px] animate-spin text-primary">progress_activity</span>
+          </div>
+        )}
+
+        {status === 'forbidden' && (
+          <div className="flex items-center gap-3 px-4 py-3 glass-panel rounded-xl border border-[rgba(255,180,171,0.2)] text-error text-sm">
+            <span className="material-symbols-outlined text-[18px]">lock</span>
+            <span>You don’t have platform admin access.</span>
+          </div>
+        )}
+
+        {status === 'error' && (
+          <div className="flex items-center gap-3 px-4 py-3 glass-panel rounded-xl border border-[rgba(255,180,171,0.2)] text-error text-sm">
+            <span className="material-symbols-outlined text-[18px]">error</span>
+            <span>Couldn’t load the console. Try again shortly.</span>
+          </div>
+        )}
+
+        {status === 'ready' && (
+          <>
+            <div className="grid grid-cols-2 gap-4 max-w-md">
+              <div className="glass-panel rounded-xl p-5">
+                <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Organizations</div>
+                <div className="text-[28px] font-bold text-on-surface leading-none">{stats.organizations}</div>
+              </div>
+              <div className="glass-panel rounded-xl p-5">
+                <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Users</div>
+                <div className="text-[28px] font-bold text-on-surface leading-none">{stats.users}</div>
+              </div>
+            </div>
+
+            <section className="glass-panel rounded-2xl overflow-hidden">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="text-left text-outline font-mono text-[10px] uppercase tracking-wider border-b border-[rgba(255,255,255,0.08)]">
+                    <th className="px-5 py-3 font-medium">Organization</th>
+                    <th className="px-5 py-3 font-medium">Owner</th>
+                    <th className="px-5 py-3 font-medium text-center">Members</th>
+                    <th className="px-5 py-3 font-medium text-right">Credits</th>
+                    <th className="px-5 py-3 font-medium">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(orgs || []).map((o) => (
+                    <tr
+                      key={o.id}
+                      onClick={() => openDetail(o.id)}
+                      className="border-b border-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.03)] cursor-pointer transition-colors"
+                    >
+                      <td className="px-5 py-3">
+                        <span className="text-on-surface">{o.name}</span>
+                        {o.personal && <span className="ml-2 font-mono text-[9px] text-outline uppercase">personal</span>}
+                      </td>
+                      <td className="px-5 py-3 text-on-surface-variant">{o.ownerEmail}</td>
+                      <td className="px-5 py-3 text-center text-on-surface-variant">{o.memberCount}</td>
+                      <td className="px-5 py-3 text-right font-mono text-secondary">{o.creditBalance}</td>
+                      <td className="px-5 py-3 text-outline">{fmtDate(o.createdAt)}</td>
+                    </tr>
+                  ))}
+                  {orgs?.length === 0 && (
+                    <tr><td colSpan={5} className="px-5 py-8 text-center text-outline">No organizations yet.</td></tr>
+                  )}
+                </tbody>
+              </table>
+            </section>
+          </>
+        )}
+      </div>
+
+      {detail && <AdjustModal org={detail} onClose={() => setDetail(null)} onAdjusted={handleAdjusted} />}
+    </div>
+  );
+}

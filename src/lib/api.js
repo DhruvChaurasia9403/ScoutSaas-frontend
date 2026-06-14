@@ -267,6 +267,20 @@ export const api = {
   claimReferral(code) {
     return request('/referrals/claim', { method: 'POST', body: { code } });
   },
+  // ── Bulk auto-send ──────────────────────────────────────────────────────────
+  bulkPreview(organizationId) {
+    return request(`/orgs/${organizationId}/bulk-send/preview`);
+  },
+  startBulkSend(organizationId, notify) {
+    return request(`/orgs/${organizationId}/bulk-send`, { method: 'POST', body: { notify } });
+  },
+  bulkStatus(organizationId) {
+    // Returns null when there is no job yet (backend replies 204).
+    return request(`/orgs/${organizationId}/bulk-send`);
+  },
+  cancelBulkSend(organizationId, jobId) {
+    return request(`/orgs/${organizationId}/bulk-send/${jobId}/cancel`, { method: 'POST' });
+  },
   adminOrgDetail(orgId) {
     return request(`/admin/orgs/${orgId}`);
   },

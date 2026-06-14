@@ -7,6 +7,7 @@ import {
 } from '../components/ui/index';
 import PlaceAutocomplete from '../components/discovery/PlaceAutocomplete';
 import NicheSelect from '../components/discovery/NicheSelect';
+import BulkSendPanel from '../components/discovery/BulkSendPanel';
 import IntelDrawer from '../components/leads/IntelDrawer';
 import BuyCreditsModal from '../components/billing/BuyCreditsModal';
 
@@ -112,6 +113,9 @@ export default function LeadEnginePage() {
             </div>
           </div>
         </GlowCard>
+
+        {/* ── Bulk auto-send ── */}
+        <BulkSendPanel />
 
         {/* ── Run result banner ── */}
         {lastRun && (

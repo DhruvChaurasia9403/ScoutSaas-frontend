@@ -92,7 +92,7 @@ export default function PlaceAutocomplete({ value, onChange, onSelect, onEnter, 
       </div>
 
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-50 mt-2 left-0 right-0 glass-strong rounded-2xl overflow-hidden py-1.5 max-h-72 overflow-y-auto animate-fadeIn">
+        <ul className="absolute z-[70] mt-2 left-0 right-0 bg-[#0b1020] border border-white/12 rounded-2xl overflow-hidden py-1.5 max-h-72 overflow-y-auto shadow-[0_24px_60px_rgba(0,0,0,0.7)] animate-fadeIn">
           {suggestions.map((s, i) => (
             <li key={`${s.label}-${i}`}>
               <button

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSession } from '../../context/SessionContext';
 import { api } from '../../lib/api';
 
@@ -94,7 +95,9 @@ export default function BuyCreditsModal({ open, onClose }) {
 
   if (!open) return null;
 
-  return (
+  // Portal to <body>: rendered from the sidebar <nav> (which has backdrop-blur), and an
+  // ancestor filter makes position:fixed resolve to that ancestor instead of the viewport.
+  return createPortal(
     <div
       className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4"
       onClick={onClose}
@@ -181,6 +184,7 @@ export default function BuyCreditsModal({ open, onClose }) {
           )}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

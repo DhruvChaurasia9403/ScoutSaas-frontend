@@ -63,6 +63,33 @@ function Atmosphere() {
   );
 }
 
+/** A field of dots over the sphere (Fibonacci distribution) — the "globe of dots" look. */
+function DotSphere() {
+  const positions = useMemo(() => {
+    const count = 1100;
+    const arr = new Float32Array(count * 3);
+    const radius = GLOBE_R * 1.004;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < count; i++) {
+      const y = 1 - (i / (count - 1)) * 2;
+      const ring = Math.sqrt(1 - y * y);
+      const theta = golden * i;
+      arr[i * 3] = Math.cos(theta) * ring * radius;
+      arr[i * 3 + 1] = y * radius;
+      arr[i * 3 + 2] = Math.sin(theta) * ring * radius;
+    }
+    return arr;
+  }, []);
+  return (
+    <points>
+      <bufferGeometry>
+        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
+      </bufferGeometry>
+      <pointsMaterial size={0.02} color="#5b6cff" transparent opacity={0.5} sizeAttenuation depthWrite={false} />
+    </points>
+  );
+}
+
 function DataPoint({ position, color, size, label, count, onHover }) {
   const [hovered, setHovered] = useState(false);
   return (
@@ -127,11 +154,8 @@ function Scene({ businesses, users }) {
         <sphereGeometry args={[GLOBE_R, 64, 64]} />
         <meshStandardMaterial color="#0c1230" metalness={0.55} roughness={0.65} transparent opacity={0.96} />
       </mesh>
-      {/* grid overlay */}
-      <mesh scale={1.002}>
-        <sphereGeometry args={[GLOBE_R, 36, 24]} />
-        <meshBasicMaterial color="#3b46a8" wireframe transparent opacity={0.16} />
-      </mesh>
+      {/* dotted globe surface */}
+      <DotSphere />
       <Atmosphere />
 
       {businesses?.length > 0 && <Layer points={businesses} color={BUSINESS_COLOR} onHover={setHover} />}

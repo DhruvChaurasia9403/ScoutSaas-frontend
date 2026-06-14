@@ -30,7 +30,7 @@ export default function Sidebar() {
     : NAV_ITEMS;
 
   return (
-    <nav className="fixed left-0 top-0 h-screen w-[264px] bg-[rgba(8,11,20,0.85)] backdrop-blur-2xl border-r border-white/[0.07] flex flex-col justify-between py-6 z-50">
+    <nav className="fixed left-0 top-0 h-screen w-[264px] bg-[rgba(8,11,20,0.85)] backdrop-blur-2xl border-r border-white/[0.07] flex flex-col py-6 z-50 overflow-y-auto">
       <div className="min-h-0 flex flex-col">
         {/* Logo */}
         <div className="px-6 mb-8 flex items-center gap-3">
@@ -66,7 +66,7 @@ export default function Sidebar() {
       </div>
 
       {/* Footer */}
-      <div>
+      <div className="mt-auto pt-4">
         <ul className="space-y-1 mb-2">
           {FOOTER_ITEMS.map(({ to, label, icon }) => (
             <li key={to}>

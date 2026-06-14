@@ -1,11 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../lib/api';
 import { useSession } from '../context/SessionContext';
 
-/**
- * Maps a backend LeadView onto the shape the table + drawer expect. Analysis
- * fields (health score, gaps, strategy) are null until the Intelligence phase.
- */
+const PAGE_SIZE = 20;
+
+/** Maps a backend LeadView onto the shape the table + drawer expect. */
 function mapLead(view) {
   return {
     id: view.orgLeadId,
@@ -34,80 +33,100 @@ function mapLead(view) {
 }
 
 /**
- * Manages lead extraction + listing against the secured, org-scoped backend.
- * Loads the org's existing leads on mount, then runExtraction discovers more.
+ * Drives lead extraction + the paginated roster against the secured, org-scoped
+ * backend. Discovery now: charges credits, returns at most 20 distributed,
+ * contactable leads per run, and refunds runs that surface nothing new.
  */
 export function useLeads() {
-  const { activeOrg } = useSession();
+  const { activeOrg, refreshCredits } = useSession();
   const organizationId = activeOrg?.organizationId;
 
   const [leads, setLeads] = useState([]);
+  const [page, setPage] = useState(0);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [running, setRunning] = useState(false);
   const [error, setError] = useState(null);
-  const [lastCity, setLastCity] = useState('');
+  const [lastRun, setLastRun] = useState(null); // { summary, label }
+  const [nicheFilter, setNicheFilter] = useState(null);
 
-  const loadLeads = useCallback(async () => {
-    if (!organizationId) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const data = await api.listLeads(organizationId);
-      setLeads(data.map(mapLead));
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setLoading(false);
-    }
-  }, [organizationId]);
+  const inFlight = useRef(false); // spam-click guard for discovery runs
 
-  // Show the org's existing leads as soon as we know the org.
-  useEffect(() => {
-    loadLeads();
-  }, [loadLeads]);
-
-  const runExtraction = useCallback(
-    async (city) => {
-      if (!organizationId) {
-        setError('No active organization.');
-        return;
-      }
-      if (!city) {
-        setError('Enter a city to search.');
-        return;
-      }
+  const loadPage = useCallback(
+    async (pageIndex = 0, niche = nicheFilter) => {
+      if (!organizationId) return;
       setLoading(true);
       setError(null);
-      setLastCity(city);
       try {
-        await api.discover(organizationId, { city, country: null, state: null, category: null });
-        const data = await api.listLeads(organizationId);
-        setLeads(data.map(mapLead));
+        const data = await api.listLeads(organizationId, { page: pageIndex, size: PAGE_SIZE, niche: niche || undefined });
+        setLeads((data.items || []).map(mapLead));
+        setPage(data.page ?? pageIndex);
+        setTotal(data.total ?? 0);
+        setTotalPages(data.totalPages ?? 1);
+        setHasMore(Boolean(data.hasMore));
       } catch (err) {
         setError(err.message);
       } finally {
         setLoading(false);
       }
     },
-    [organizationId]
+    [organizationId, nicheFilter]
   );
 
-  const clearLeads = useCallback(() => {
-    setLeads([]);
-    setError(null);
-    setLastCity('');
-  }, []);
+  useEffect(() => { loadPage(0); /* initial */ }, [loadPage]);
+
+  const runDiscovery = useCallback(
+    async ({ city, country, state, niches }) => {
+      if (!organizationId) { setError('No active organization.'); return null; }
+      if (!city || !city.trim()) { setError('Enter a city to search.'); return null; }
+      if (!niches || niches.length === 0) { setError('Select at least one niche before running.'); return null; }
+      if (inFlight.current) return null; // ignore rapid double-clicks
+      inFlight.current = true;
+      setRunning(true);
+      setError(null);
+      try {
+        const summary = await api.discover(organizationId, {
+          city: city.trim(), country: country || null, state: state || null, niches,
+        });
+        setLastRun({ summary, label: city.trim() });
+        setNicheFilter(null);
+        await loadPage(0, null);
+        refreshCredits?.(); // search may have spent credits
+        return summary;
+      } catch (err) {
+        setError(err.message);
+        refreshCredits?.();
+        return null;
+      } finally {
+        setRunning(false);
+        inFlight.current = false;
+      }
+    },
+    [organizationId, loadPage, refreshCredits]
+  );
+
+  const filterByNiche = useCallback((niche) => {
+    setNicheFilter(niche);
+    loadPage(0, niche);
+  }, [loadPage]);
 
   return {
     leads,
+    page,
+    total,
+    totalPages,
+    hasMore,
     loading,
+    running,
     error,
-    lastCity,
-    usingMock: false,
-    runExtraction,
-    reload: loadLeads,
-    clearLeads,
-    totalLeads: leads.length,
-    actionableContacts: leads.filter((l) => l.hasEmail || l.hasPhone).length,
-    aiEvaluated: leads.filter((l) => l.digitalHealthScore != null).length,
+    lastRun,
+    nicheFilter,
+    pageSize: PAGE_SIZE,
+    runDiscovery,
+    loadPage,
+    filterByNiche,
+    reload: () => loadPage(page),
   };
 }

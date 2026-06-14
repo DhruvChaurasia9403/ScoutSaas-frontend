@@ -1,55 +1,179 @@
-// ── Badge ────────────────────────────────────────────────────────────────────
-const BADGE_STYLES = {
-  SaaS: 'bg-[rgba(192,193,255,0.1)] text-primary border-[rgba(192,193,255,0.2)]',
-  Fintech: 'bg-[rgba(255,255,255,0.1)] text-on-surface border-[rgba(255,255,255,0.2)]',
-  default: 'bg-[rgba(175,141,17,0.1)] text-secondary border-[rgba(175,141,17,0.2)]',
+import { Component, useRef } from 'react';
+
+// ── GlowCard — cursor-proximity glow ──────────────────────────────────────────
+// A glass surface that reveals a soft iris glow + gradient ring tracking the cursor
+// within a radius. Pure CSS-variable updates on pointer move (no re-renders).
+export function GlowCard({ as: Tag = 'div', className = '', children, onPointerMove, onPointerEnter, onPointerLeave, ...props }) {
+  const ref = useRef(null);
+  function handleMove(e) {
+    const el = ref.current;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
+      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    }
+    onPointerMove?.(e);
+  }
+  function handleEnter(e) { ref.current?.style.setProperty('--glow', '1'); onPointerEnter?.(e); }
+  function handleLeave(e) { ref.current?.style.setProperty('--glow', '0'); onPointerLeave?.(e); }
+  return (
+    <Tag
+      ref={ref}
+      onPointerMove={handleMove}
+      onPointerEnter={handleEnter}
+      onPointerLeave={handleLeave}
+      className={`glow-card glass ${className}`}
+      {...props}
+    >
+      {children}
+    </Tag>
+  );
+}
+
+// ── ErrorBoundary — renders a fallback instead of crashing the tree ───────────
+// Used to isolate the lazy WebGL hero so a GPU/three.js failure degrades gracefully.
+export class ErrorBoundary extends Component {
+  constructor(props) {
+    super(props);
+    this.state = { failed: false };
+  }
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? (this.props.fallback ?? null) : this.props.children;
+  }
+}
+
+// ── Button ────────────────────────────────────────────────────────────────────
+const BTN_SIZES = {
+  sm: 'px-4 py-2 text-[11px]',
+  md: 'px-5 py-2.5 text-[12px]',
+  lg: 'px-8 py-4 text-[13px]',
+};
+const BTN_VARIANTS = {
+  primary: 'btn-primary uppercase tracking-widest',
+  amber: 'bg-secondary text-on-secondary hover:brightness-110 uppercase tracking-widest shadow-glow-amber',
+  outline: 'border border-white/15 text-on-surface hover:bg-white/[0.06] uppercase tracking-widest',
+  ghost: 'text-on-surface-variant hover:bg-white/[0.06] hover:text-on-surface',
 };
 
-export function IndustryBadge({ industry }) {
-  const style = BADGE_STYLES[industry] || BADGE_STYLES.default;
-  const dotColor =
-    industry === 'SaaS' ? 'bg-primary' : industry === 'Fintech' ? 'bg-on-surface' : 'bg-secondary';
+export function Button({ variant = 'primary', size = 'md', loading = false, icon, iconRight, children, className = '', disabled, ...props }) {
   return (
-    <span
-      className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-mono border ${style}`}
+    <button
+      disabled={disabled || loading}
+      className={`inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-all select-none
+        disabled:opacity-45 disabled:cursor-not-allowed ${BTN_SIZES[size]} ${BTN_VARIANTS[variant]} ${className}`}
+      {...props}
     >
-      <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-      {industry}
+      {loading
+        ? <span className="material-symbols-outlined text-[18px] animate-spin-slow">progress_activity</span>
+        : icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
+      {children}
+      {iconRight && !loading && <span className="material-symbols-outlined text-[16px]">{iconRight}</span>}
+    </button>
+  );
+}
+
+// ── Spinner ─────────────────────────────────────────────────────────────────
+export function Spinner({ size = 36, className = '' }) {
+  return (
+    <span className={`material-symbols-outlined animate-spin-slow text-primary ${className}`} style={{ fontSize: size }}>
+      progress_activity
     </span>
   );
 }
 
-// ── Status Badge ─────────────────────────────────────────────────────────────
-const STATUS_STYLES = {
-  interested: 'bg-[rgba(175,141,17,0.15)] text-secondary border-[rgba(175,141,17,0.3)]',
-  meeting: 'bg-[rgba(192,193,255,0.1)] text-primary border-[rgba(192,193,255,0.2)]',
-  followup: 'bg-[rgba(147,0,10,0.15)] text-error border-[rgba(147,0,10,0.3)]',
-  pending: 'bg-[rgba(255,255,255,0.05)] text-on-surface-variant border-[rgba(255,255,255,0.1)]',
-};
-
-export function StatusBadge({ status, label }) {
-  const style = STATUS_STYLES[status] || STATUS_STYLES.pending;
+// ── Chip (selectable, e.g. niches) ────────────────────────────────────────────
+export function Chip({ active, icon, children, onClick, className = '' }) {
   return (
-    <span className={`inline-flex items-center px-2 py-1 rounded border font-mono text-[10px] uppercase tracking-wider ${style}`}>
+    <button
+      type="button"
+      onClick={onClick}
+      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-medium border transition-all
+        ${active
+          ? 'bg-[rgba(99,102,241,0.16)] text-primary border-[rgba(166,168,255,0.5)] shadow-[0_0_18px_rgba(99,102,241,0.25)]'
+          : 'bg-white/[0.03] text-on-surface-variant border-white/10 hover:border-white/25 hover:text-on-surface'}
+        ${className}`}
+    >
+      {icon && <span className={`material-symbols-outlined text-[16px] ${active ? 'icon-filled' : ''}`}>{icon}</span>}
+      {children}
+      {active && <span className="material-symbols-outlined text-[14px]">check</span>}
+    </button>
+  );
+}
+
+// ── Pagination ────────────────────────────────────────────────────────────────
+export function Pagination({ page, totalPages, total, onPage, label = 'leads' }) {
+  if (!totalPages || totalPages <= 1) {
+    return total != null ? (
+      <div className="text-[11px] font-mono text-outline uppercase tracking-wider">{total} {label}</div>
+    ) : null;
+  }
+  return (
+    <div className="flex items-center gap-3 text-[12px]">
+      <span className="font-mono text-[11px] text-outline uppercase tracking-wider">
+        {total != null ? `${total} ${label} · ` : ''}page {page + 1}/{totalPages}
+      </span>
+      <div className="flex gap-1">
+        <button
+          onClick={() => onPage(page - 1)}
+          disabled={page <= 0}
+          className="w-8 h-8 rounded-lg glass flex items-center justify-center text-on-surface-variant
+            hover:text-on-surface hover:bg-white/[0.08] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >
+          <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+        </button>
+        <button
+          onClick={() => onPage(page + 1)}
+          disabled={page >= totalPages - 1}
+          className="w-8 h-8 rounded-lg glass flex items-center justify-center text-on-surface-variant
+            hover:text-on-surface hover:bg-white/[0.08] disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+        >
+          <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── EmptyState ────────────────────────────────────────────────────────────────
+export function EmptyState({ icon, title, children }) {
+  return (
+    <div className="flex flex-col items-center justify-center gap-3 py-16 text-center">
+      <span className="material-symbols-outlined text-[48px] text-outline opacity-30">{icon}</span>
+      <p className="text-on-surface font-semibold">{title}</p>
+      {children && <p className="text-sm text-outline max-w-sm">{children}</p>}
+    </div>
+  );
+}
+
+// ── Badges ────────────────────────────────────────────────────────────────────
+const BADGE_STYLES = {
+  SaaS: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.25)]',
+  Fintech: 'bg-white/[0.08] text-on-surface border-white/20',
+  default: 'bg-[rgba(255,198,92,0.1)] text-secondary border-[rgba(255,198,92,0.22)]',
+};
+export function IndustryBadge({ industry }) {
+  const label = industry || 'Unknown';
+  const style = BADGE_STYLES[label] || BADGE_STYLES.default;
+  return (
+    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono border ${style}`}>
+      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
       {label}
     </span>
   );
 }
 
-// ── Stage Badge ───────────────────────────────────────────────────────────────
 const STAGE_STYLES = {
-  NEW: 'bg-[rgba(255,255,255,0.06)] text-on-surface-variant border-[rgba(255,255,255,0.12)]',
-  CONTACTED: 'bg-[rgba(192,193,255,0.1)] text-primary border-[rgba(192,193,255,0.2)]',
-  QUALIFIED: 'bg-[rgba(192,193,255,0.18)] text-primary border-[rgba(192,193,255,0.3)]',
-  PROPOSAL_SENT: 'bg-[rgba(233,195,73,0.12)] text-secondary border-[rgba(233,195,73,0.25)]',
-  WON: 'bg-[rgba(73,222,128,0.12)] text-[#49de80] border-[rgba(73,222,128,0.25)]',
-  LOST: 'bg-[rgba(255,180,171,0.12)] text-error border-[rgba(255,180,171,0.25)]',
+  NEW: 'bg-white/[0.06] text-on-surface-variant border-white/12',
+  CONTACTED: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
+  QUALIFIED: 'bg-[rgba(34,211,238,0.12)] text-tertiary border-[rgba(34,211,238,0.25)]',
+  PROPOSAL_SENT: 'bg-[rgba(255,198,92,0.12)] text-secondary border-[rgba(255,198,92,0.25)]',
+  WON: 'bg-[rgba(52,211,153,0.14)] text-success border-[rgba(52,211,153,0.3)]',
+  LOST: 'bg-[rgba(255,138,138,0.12)] text-error border-[rgba(255,138,138,0.25)]',
 };
-const STAGE_LABELS = {
-  NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified',
-  PROPOSAL_SENT: 'Proposal', WON: 'Won', LOST: 'Lost',
-};
-
+const STAGE_LABELS = { NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified', PROPOSAL_SENT: 'Proposal', WON: 'Won', LOST: 'Lost' };
 export function StageBadge({ stage }) {
   const style = STAGE_STYLES[stage] || STAGE_STYLES.NEW;
   return (
@@ -59,15 +183,36 @@ export function StageBadge({ stage }) {
   );
 }
 
-// ── Contact Icon ──────────────────────────────────────────────────────────────
+// Outreach thread status (DRAFT / SENT / FAILED / REPLIED) + legacy lowercase keys.
+const STATUS_STYLES = {
+  DRAFT: 'bg-white/[0.06] text-on-surface-variant border-white/12',
+  SENT: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
+  REPLIED: 'bg-[rgba(52,211,153,0.14)] text-success border-[rgba(52,211,153,0.3)]',
+  FAILED: 'bg-[rgba(255,138,138,0.12)] text-error border-[rgba(255,138,138,0.25)]',
+  interested: 'bg-[rgba(255,198,92,0.14)] text-secondary border-[rgba(255,198,92,0.3)]',
+  meeting: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
+  followup: 'bg-[rgba(255,138,138,0.14)] text-error border-[rgba(255,138,138,0.3)]',
+  pending: 'bg-white/[0.05] text-on-surface-variant border-white/10',
+};
+const STATUS_LABELS = { DRAFT: 'Draft', SENT: 'Sent', REPLIED: 'Replied', FAILED: 'Failed' };
+export function StatusBadge({ status, label }) {
+  const style = STATUS_STYLES[status] || STATUS_STYLES.pending;
+  return (
+    <span className={`inline-flex items-center px-2 py-1 rounded-md border font-mono text-[10px] uppercase tracking-wider ${style}`}>
+      {label || STATUS_LABELS[status] || status}
+    </span>
+  );
+}
+
+// ── Contact channel icon ──────────────────────────────────────────────────────
 export function ContactIcon({ icon, active, title }) {
   return (
     <span
       title={title}
-      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition-opacity ${
+      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
         active
-          ? 'bg-[rgba(233,195,73,0.1)] text-secondary border-[rgba(233,195,73,0.2)]'
-          : 'bg-[rgba(255,255,255,0.05)] text-outline border-[rgba(255,255,255,0.1)] opacity-40'
+          ? 'bg-[rgba(52,211,153,0.12)] text-success border-[rgba(52,211,153,0.28)]'
+          : 'bg-white/[0.04] text-outline border-white/10 opacity-40'
       }`}
     >
       <span className="material-symbols-outlined text-[16px]">{icon}</span>
@@ -75,41 +220,36 @@ export function ContactIcon({ icon, active, title }) {
   );
 }
 
-// ── Skeleton Row ──────────────────────────────────────────────────────────────
-export function SkeletonRow() {
+// ── Skeleton row ──────────────────────────────────────────────────────────────
+export function SkeletonRow({ cols = [220, 130, 150, 90, 90, 80] }) {
   return (
-    <tr className="border-b border-[rgba(255,255,255,0.03)]">
-      {[200, 120, 140, 90, 80, 70].map((w, i) => (
+    <tr className="border-b border-white/[0.04]">
+      {cols.map((w, i) => (
         <td key={i} className="px-6 py-5">
-          <div className={`h-4 rounded skeleton-pulse`} style={{ width: w }} />
-          {i === 0 && <div className="h-3 rounded skeleton-pulse mt-2" style={{ width: 80 }} />}
+          <div className="h-4 rounded skeleton-pulse" style={{ width: w }} />
+          {i === 0 && <div className="h-3 rounded skeleton-pulse mt-2" style={{ width: 90 }} />}
         </td>
       ))}
     </tr>
   );
 }
 
-// ── Metric Card ───────────────────────────────────────────────────────────────
+// ── Metric card (cursor-glow) ─────────────────────────────────────────────────
 export function MetricCard({ label, value, icon, accentColor = 'primary', sub, subIcon }) {
-  const glowColor = accentColor === 'secondary' ? 'bg-secondary' : 'bg-primary';
-  const textColor = accentColor === 'secondary' ? 'text-secondary' : 'text-primary';
-  const borderHover = accentColor === 'secondary' ? 'hover:border-secondary' : 'hover:border-primary';
+  const textColor = accentColor === 'secondary' ? 'text-secondary' : accentColor === 'success' ? 'text-success' : 'text-primary';
   return (
-    <div className={`glass-panel rounded-xl p-6 relative overflow-hidden group transition-colors ${borderHover}`}>
-      <div className={`absolute top-0 right-0 w-32 h-32 ${glowColor} blur-[50px] opacity-10 group-hover:opacity-20 transition-opacity rounded-full`} />
-      <div className="flex justify-between items-start mb-4">
+    <GlowCard className="rounded-2xl p-6 overflow-hidden">
+      <div className="flex justify-between items-start mb-4 relative z-[2]">
         <span className="font-mono text-[11px] text-outline uppercase tracking-wider">{label}</span>
         <span className={`material-symbols-outlined ${textColor}`}>{icon}</span>
       </div>
-      <div className="text-[42px] font-bold leading-none text-gradient">{value}</div>
+      <div className="text-[42px] font-extrabold leading-none text-gradient relative z-[2]">{value}</div>
       {sub && (
-        <div className="mt-2 text-sm text-outline flex items-center gap-1">
-          {subIcon && (
-            <span className={`material-symbols-outlined text-[16px] ${textColor}`}>{subIcon}</span>
-          )}
+        <div className="mt-2 text-sm text-outline flex items-center gap-1 relative z-[2]">
+          {subIcon && <span className={`material-symbols-outlined text-[16px] ${textColor}`}>{subIcon}</span>}
           <span className={subIcon ? textColor : ''}>{sub}</span>
         </div>
       )}
-    </div>
+    </GlowCard>
   );
 }

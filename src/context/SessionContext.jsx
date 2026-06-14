@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useState } from 'react';
-import { api, refreshSession } from '../lib/api';
+import { api, refreshSession, setAccessToken } from '../lib/api';
 
 const SessionContext = createContext(null);
 
@@ -14,6 +14,27 @@ export function SessionProvider({ children }) {
   const [credits, setCredits] = useState(null);
   const [gmail, setGmail] = useState(null); // { connected, email }
 
+  // Load the user profile + org credits + gmail status. Assumes an access token is set.
+  async function loadSession() {
+    const me = await api.me();
+    setUser(me);
+    setStatus('authenticated');
+    const org = me?.organizations?.[0];
+    if (org) {
+      try {
+        const balance = await api.getCredits(org.organizationId);
+        setCredits(balance.balance);
+      } catch {
+        setCredits(null);
+      }
+    }
+    try {
+      setGmail(await api.gmailStatus());
+    } catch {
+      setGmail(null);
+    }
+  }
+
   async function bootstrap() {
     try {
       const restored = await refreshSession();
@@ -22,27 +43,37 @@ export function SessionProvider({ children }) {
         setStatus('anonymous');
         return;
       }
-      const me = await api.me();
-      setUser(me);
-      setStatus('authenticated');
-      const org = me?.organizations?.[0];
-      if (org) {
-        try {
-          const balance = await api.getCredits(org.organizationId);
-          setCredits(balance.balance);
-        } catch {
-          setCredits(null);
-        }
-      }
-      try {
-        setGmail(await api.gmailStatus());
-      } catch {
-        setGmail(null);
-      }
+      await loadSession();
     } catch {
       setUser(null);
       setStatus('anonymous');
     }
+  }
+
+  // Adopt the access token from an auto-login response and load the session.
+  async function establishSession(tokenResponse) {
+    setAccessToken(tokenResponse.accessToken);
+    await loadSession();
+  }
+
+  async function loginWithEmail(email, password) {
+    await establishSession(await api.loginWithEmail(email, password));
+  }
+  async function completeVerify(token) {
+    await establishSession(await api.verifyEmail(token));
+  }
+  async function completeReset(token, password) {
+    await establishSession(await api.resetPassword(token, password));
+  }
+  // Password change revokes every session and returns a fresh one — adopt it so this tab stays signed in.
+  async function changePassword(oldPassword, newPassword) {
+    const resp = await api.changePassword(oldPassword, newPassword);
+    setAccessToken(resp.accessToken);
+  }
+  async function updateName(name) {
+    const me = await api.updateProfile(name);
+    setUser(me);
+    return me;
   }
 
   useEffect(() => {
@@ -82,6 +113,15 @@ export function SessionProvider({ children }) {
     setStatus('anonymous');
   }
 
+  async function deleteAccount(password) {
+    await api.deleteAccount(password);
+    setAccessToken(null);
+    setUser(null);
+    setCredits(null);
+    setGmail(null);
+    setStatus('anonymous');
+  }
+
   const value = {
     status,
     user,
@@ -91,7 +131,16 @@ export function SessionProvider({ children }) {
     refreshCredits,
     refreshGmail,
     connectGmail,
-    login: api.login,
+    login: api.login, // Google OAuth (full-page redirect)
+    loginWithEmail,
+    registerWithEmail: api.registerWithEmail,
+    requestPasswordReset: api.requestPasswordReset,
+    resendVerification: api.resendVerification,
+    completeVerify,
+    completeReset,
+    changePassword,
+    updateName,
+    deleteAccount,
     logout,
     refresh: bootstrap,
   };

@@ -1,9 +1,42 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { api } from '../lib/api';
+import { ErrorBoundary } from '../components/ui/index';
+
+// three.js is heavy — load the globe as its own chunk, after the console paints.
+const ActivityGlobe = lazy(() => import('../components/admin/ActivityGlobe'));
 
 function fmtDate(iso) {
   if (!iso) return '—';
   return new Date(iso).toLocaleDateString();
+}
+
+function LayerPill({ active, color, label, onClick, title }) {
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${
+        active ? 'bg-white/[0.08] border-white/20 text-on-surface' : 'bg-white/[0.02] border-white/10 text-outline'
+      }`}
+    >
+      <span
+        className="w-2 h-2 rounded-full"
+        style={{ background: color, boxShadow: active ? `0 0 8px ${color}` : 'none', opacity: active ? 1 : 0.4 }}
+      />
+      {label}
+    </button>
+  );
+}
+
+function GlobeFallback({ loading }) {
+  return (
+    <div className="w-full h-full flex items-center justify-center relative">
+      <div className="w-44 h-44 rounded-full bg-gradient-to-br from-primary-container to-tertiary blur-2xl opacity-30" />
+      {loading && (
+        <span className="material-symbols-outlined text-[28px] animate-spin text-primary absolute">progress_activity</span>
+      )}
+    </div>
+  );
 }
 
 function AdjustModal({ org, onClose, onAdjusted }) {
@@ -115,12 +148,16 @@ export default function AdminPage() {
   const [orgs, setOrgs] = useState(null);
   const [status, setStatus] = useState('loading'); // loading | ready | error | forbidden
   const [detail, setDetail] = useState(null);
+  const [geo, setGeo] = useState(null);
+  const [layers, setLayers] = useState({ businesses: true, users: true });
 
   function load() {
     setStatus('loading');
     Promise.all([api.adminStats(), api.adminListOrgs()])
       .then(([s, o]) => { setStats(s); setOrgs(o); setStatus('ready'); })
       .catch((e) => setStatus(e.status === 403 ? 'forbidden' : 'error'));
+    // Globe data is best-effort — a failure here must not break the console.
+    api.adminGeo().then(setGeo).catch(() => setGeo({ businesses: [], users: [] }));
   }
 
   useEffect(() => { load(); }, []);
@@ -137,6 +174,12 @@ export default function AdminPage() {
     setDetail(updated);
     setOrgs((prev) => (prev || []).map((o) => (o.id === updated.id ? { ...o, creditBalance: updated.creditBalance } : o)));
   }
+
+  const biz = geo?.businesses || [];
+  const usr = geo?.users || [];
+  const bizTotal = biz.reduce((s, p) => s + (p.count || 0), 0);
+  const usrTotal = usr.reduce((s, p) => s + (p.count || 0), 0);
+  const topCity = biz.length ? biz.reduce((a, b) => (b.count > a.count ? b : a)) : null;
 
   return (
     <div className="flex-1 flex flex-col h-screen overflow-y-auto relative grid-bg">
@@ -183,6 +226,73 @@ export default function AdminPage() {
                 <div className="text-[28px] font-bold text-on-surface leading-none">{stats.users}</div>
               </div>
             </div>
+
+            {/* ── Global activity globe ── */}
+            <section
+              className="relative rounded-2xl overflow-hidden glass-panel-elevated border border-white/[0.08]"
+              style={{ height: 520 }}
+            >
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(99,102,241,0.14),transparent_62%)] pointer-events-none z-10" />
+
+              <div className="absolute top-0 left-0 right-0 z-20 flex items-start justify-between p-6 pointer-events-none">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className="material-symbols-outlined text-primary text-[18px]">public</span>
+                    <span className="font-mono text-[10px] text-primary uppercase tracking-widest">Global activity</span>
+                  </div>
+                  <h2 className="text-[20px] font-bold text-on-surface">Where ScoutSaaS is working</h2>
+                </div>
+                <div className="flex gap-2 pointer-events-auto">
+                  <LayerPill
+                    active={layers.businesses}
+                    color="#7c83ff"
+                    label={`Businesses · ${bizTotal}`}
+                    onClick={() => setLayers((l) => ({ ...l, businesses: !l.businesses }))}
+                  />
+                  <LayerPill
+                    active={layers.users && usrTotal > 0}
+                    color="#34d3ee"
+                    label={`Users · ${usrTotal}`}
+                    title={usrTotal === 0 ? 'User locations appear once IP geolocation is enabled' : undefined}
+                    onClick={() => setLayers((l) => ({ ...l, users: !l.users }))}
+                  />
+                </div>
+              </div>
+
+              <div className="absolute inset-0">
+                <ErrorBoundary fallback={<GlobeFallback />}>
+                  <Suspense fallback={<GlobeFallback loading />}>
+                    {geo ? (
+                      <ActivityGlobe
+                        businesses={layers.businesses ? biz : []}
+                        users={layers.users ? usr : []}
+                      />
+                    ) : (
+                      <GlobeFallback loading />
+                    )}
+                  </Suspense>
+                </ErrorBoundary>
+              </div>
+
+              <div className="absolute bottom-0 left-0 right-0 z-20 flex items-center justify-between p-6 pointer-events-none">
+                <div className="flex items-center gap-4 text-[11px] text-outline font-mono uppercase tracking-wider">
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full" style={{ background: '#7c83ff', boxShadow: '0 0 8px #7c83ff' }} />
+                    Businesses
+                  </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <span className="w-2 h-2 rounded-full" style={{ background: '#34d3ee', boxShadow: '0 0 8px #34d3ee' }} />
+                    Users
+                  </span>
+                  <span className="opacity-60">drag to spin · hover a point</span>
+                </div>
+                {topCity && (
+                  <span className="text-[11px] text-outline font-mono uppercase tracking-wider">
+                    Top: {topCity.label || '—'} · {topCity.count}
+                  </span>
+                )}
+              </div>
+            </section>
 
             <section className="glass-panel rounded-2xl overflow-hidden">
               <table className="w-full text-sm">

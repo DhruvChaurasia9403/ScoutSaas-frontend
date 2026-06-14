@@ -25,7 +25,7 @@ async function parseError(res) {
   return error;
 }
 
-function rawRequest(path, { method = 'GET', body, auth = true } = {}) {
+function rawRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
   const headers = {};
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && accessToken) headers['Authorization'] = `Bearer ${accessToken}`;
@@ -33,6 +33,7 @@ function rawRequest(path, { method = 'GET', body, auth = true } = {}) {
     method,
     headers,
     credentials: 'include',
+    signal,
     body: body !== undefined ? JSON.stringify(body) : undefined,
   });
 }
@@ -74,14 +75,70 @@ export const api = {
       accessToken = null;
     }
   },
+  // ── Email + password auth ──────────────────────────────────────────────────
+  // register/forgot/resend return a generic { message } (never reveal if the email
+  // exists). login/verify/reset/changePassword return { accessToken, expiresIn } and
+  // set the refresh cookie — the caller stores the access token via setAccessToken.
+  registerWithEmail(email, name, password) {
+    return request('/auth/register', { method: 'POST', auth: false, body: { email, name, password } });
+  },
+  loginWithEmail(email, password) {
+    return request('/auth/login', { method: 'POST', auth: false, body: { email, password } });
+  },
+  verifyEmail(token) {
+    return request('/auth/verify-email', { method: 'POST', auth: false, body: { token } });
+  },
+  resendVerification(email) {
+    return request('/auth/resend-verification', { method: 'POST', auth: false, body: { email } });
+  },
+  requestPasswordReset(email) {
+    return request('/auth/forgot-password', { method: 'POST', auth: false, body: { email } });
+  },
+  resetPassword(token, password) {
+    return request('/auth/reset-password', { method: 'POST', auth: false, body: { token, password } });
+  },
+  changePassword(oldPassword, newPassword) {
+    return request('/auth/change-password', { method: 'POST', body: { oldPassword, newPassword } });
+  },
+  updateProfile(name) {
+    return request('/auth/me', { method: 'PATCH', body: { name } });
+  },
+  exportData() {
+    return request('/auth/me/export');
+  },
+  deleteAccount(password) {
+    // password is required only for accounts that have one set.
+    return request('/auth/me', { method: 'DELETE', body: password ? { password } : {} });
+  },
+  // body: { city, country, state, niches: [keys] }
   discover(organizationId, body) {
     return request(`/orgs/${organizationId}/discoveries`, { method: 'POST', body });
   },
+  // The catalog of selectable niches (key, label, icon).
+  listNiches() {
+    return request('/discovery/niches');
+  },
+  // Discovery economics: { searchCost, resultsPerRun, maxOrgsPerLead }.
+  discoveryConfig() {
+    return request('/discovery/config');
+  },
+  // Debounced, abortable city autocomplete. Returns [] for short queries.
+  geoAutocomplete(q, signal) {
+    return request(`/geo/autocomplete?q=${encodeURIComponent(q)}`, { signal });
+  },
+  // Returns a LeadPage: { items, page, size, total, totalPages, hasMore }.
   listLeads(organizationId, params = {}) {
     const query = new URLSearchParams();
     if (params.stage) query.set('stage', params.stage);
+    if (params.niche) query.set('niche', params.niche);
+    if (params.page != null) query.set('page', params.page);
+    if (params.size != null) query.set('size', params.size);
     const qs = query.toString();
     return request(`/orgs/${organizationId}/leads${qs ? `?${qs}` : ''}`);
+  },
+  // The org's outbound inbox: threads (one per contacted lead) with their messages.
+  listInbox(organizationId) {
+    return request(`/orgs/${organizationId}/inbox`);
   },
   getCredits(organizationId) {
     return request(`/orgs/${organizationId}/credits`);
@@ -187,6 +244,10 @@ export const api = {
   },
   adminListOrgs() {
     return request('/admin/orgs');
+  },
+  // { businesses: [{lat,lng,label,count}], users: [...] } for the activity globe.
+  adminGeo() {
+    return request('/admin/geo');
   },
   adminOrgDetail(orgId) {
     return request(`/admin/orgs/${orgId}`);

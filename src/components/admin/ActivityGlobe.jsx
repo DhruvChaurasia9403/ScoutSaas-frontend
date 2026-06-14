@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Html, OrbitControls, Stars } from '@react-three/drei';
 import * as THREE from 'three';
@@ -63,30 +63,41 @@ function Atmosphere() {
   );
 }
 
-/** A field of dots over the sphere (Fibonacci distribution) — the "globe of dots" look. */
-function DotSphere() {
-  const positions = useMemo(() => {
-    const count = 1100;
-    const arr = new Float32Array(count * 3);
-    const radius = GLOBE_R * 1.004;
-    const golden = Math.PI * (3 - Math.sqrt(5));
-    for (let i = 0; i < count; i++) {
-      const y = 1 - (i / (count - 1)) * 2;
-      const ring = Math.sqrt(1 - y * y);
-      const theta = golden * i;
-      arr[i * 3] = Math.cos(theta) * ring * radius;
-      arr[i * 3 + 1] = y * radius;
-      arr[i * 3 + 2] = Math.sin(theta) * ring * radius;
-    }
-    return arr;
+// A real, dark world map (continents) — served from a reliable CDN package.
+const EARTH_TEXTURE = 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-dark.jpg';
+
+/** The Earth sphere with the world-map texture. Loads robustly; falls back to a dark sphere if the CDN fails. */
+function Earth() {
+  const [tex, setTex] = useState(null);
+  useEffect(() => {
+    let active = true;
+    const loader = new THREE.TextureLoader();
+    loader.setCrossOrigin('anonymous');
+    loader.load(
+      EARTH_TEXTURE,
+      (texture) => {
+        if (!active) return;
+        texture.colorSpace = THREE.SRGBColorSpace;
+        setTex(texture);
+      },
+      undefined,
+      () => { /* CDN failed — keep the dark fallback sphere */ },
+    );
+    return () => { active = false; };
   }, []);
   return (
-    <points>
-      <bufferGeometry>
-        <bufferAttribute attach="attributes-position" args={[positions, 3]} />
-      </bufferGeometry>
-      <pointsMaterial size={0.02} color="#5b6cff" transparent opacity={0.5} sizeAttenuation depthWrite={false} />
-    </points>
+    <mesh>
+      <sphereGeometry args={[GLOBE_R, 64, 64]} />
+      <meshStandardMaterial
+        map={tex}
+        emissiveMap={tex}
+        emissive={tex ? '#3a4a8c' : '#0c1230'}
+        emissiveIntensity={tex ? 0.35 : 0}
+        color={tex ? '#ffffff' : '#0c1230'}
+        metalness={0.2}
+        roughness={0.85}
+      />
+    </mesh>
   );
 }
 
@@ -149,13 +160,8 @@ function Scene({ businesses, users }) {
       <pointLight position={[-5, -2, -4]} intensity={1.4} color="#22d3ee" />
       <Stars radius={60} depth={40} count={2500} factor={3} saturation={0} fade speed={0.6} />
 
-      {/* base sphere */}
-      <mesh>
-        <sphereGeometry args={[GLOBE_R, 64, 64]} />
-        <meshStandardMaterial color="#0c1230" metalness={0.55} roughness={0.65} transparent opacity={0.96} />
-      </mesh>
-      {/* dotted globe surface */}
-      <DotSphere />
+      {/* textured Earth (real world map) */}
+      <Earth />
       <Atmosphere />
 
       {businesses?.length > 0 && <Layer points={businesses} color={BUSINESS_COLOR} onHover={setHover} />}

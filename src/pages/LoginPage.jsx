@@ -214,7 +214,7 @@ export default function LoginPage() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 max-w-[1200px] mx-auto px-8 grid lg:grid-cols-2 gap-8 items-start pt-4 min-h-[78vh]">
+      <section className="relative z-10 max-w-[1200px] mx-auto px-8 grid lg:grid-cols-2 gap-8 items-center min-h-[78vh]">
         <div className="animate-fadeInUp">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse-soft" />
@@ -239,8 +239,8 @@ export default function LoginPage() {
           </div>
         </div>
 
-        {/* 3D centrepiece — spins with scroll momentum, pinned while you scroll */}
-        <div className="h-[340px] lg:h-[520px] relative lg:sticky lg:top-[14vh]">
+        {/* 3D centrepiece — spins with scroll momentum */}
+        <div className="h-[340px] lg:h-[480px] relative">
           <ErrorBoundary
             fallback={
               <div className="w-full h-full flex items-center justify-center">

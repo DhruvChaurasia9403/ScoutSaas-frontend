@@ -21,7 +21,7 @@ function useScrollVelocity() {
     function onScroll() {
       const delta = window.scrollY - lastScrollYRef.current;
       lastScrollYRef.current = window.scrollY;
-      velocityRef.current += Math.max(-12, Math.min(12, delta * 0.06));
+      velocityRef.current += Math.max(-9, Math.min(9, delta * 0.04));
     }
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
@@ -83,7 +83,7 @@ export default function HeroObject() {
   return (
     <Canvas
       camera={{ position: [0, 0, 4.7], fov: 45 }}
-      dpr={[1, 1.8]}
+      dpr={[1, 1.5]}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       style={{ width: '100%', height: '100%' }}
     >

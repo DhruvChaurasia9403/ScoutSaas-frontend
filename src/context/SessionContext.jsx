@@ -19,6 +19,16 @@ export function SessionProvider({ children }) {
     const me = await api.me();
     setUser(me);
     setStatus('authenticated');
+    // Apply a pending referral code once (best-effort; the backend is idempotent + capped).
+    try {
+      const ref = localStorage.getItem('veloraa_ref');
+      if (ref) {
+        await api.claimReferral(ref);
+        localStorage.removeItem('veloraa_ref');
+      }
+    } catch {
+      localStorage.removeItem('veloraa_ref');
+    }
     const org = me?.organizations?.[0];
     if (org) {
       try {
@@ -77,6 +87,13 @@ export function SessionProvider({ children }) {
   }
 
   useEffect(() => {
+    // Capture a referral code from the share link (?ref=CODE) for later claiming.
+    try {
+      const ref = new URLSearchParams(window.location.search).get('ref');
+      if (ref) localStorage.setItem('veloraa_ref', ref.trim());
+    } catch {
+      /* ignore */
+    }
     bootstrap();
   }, []);
 

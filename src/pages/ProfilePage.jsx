@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 import { api } from '../lib/api';
@@ -230,6 +230,21 @@ function DeleteAccountModal({ onClose }) {
 export default function ProfilePage() {
   const { user, activeOrg, credits, gmail, connectGmail, logout } = useSession();
   const [showDelete, setShowDelete] = useState(false);
+  const [referral, setReferral] = useState(null);
+  const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    api.referralStats().then(setReferral).catch(() => {});
+  }, []);
+
+  const referralLink = referral?.code ? `${window.location.origin}/?ref=${referral.code}` : '';
+
+  function copyReferral() {
+    if (!referralLink) return;
+    navigator.clipboard?.writeText(referralLink);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 1500);
+  }
 
   async function downloadData() {
     try {
@@ -341,6 +356,39 @@ export default function ProfilePage() {
             </div>
           )}
         </section>
+
+        {/* Share & earn */}
+        {referral?.code && (
+          <section className="glass-panel rounded-2xl p-7">
+            <div className="flex items-center gap-2 mb-1">
+              <span className="material-symbols-outlined text-secondary text-[18px]">redeem</span>
+              <h2 className="text-[15px] font-bold text-on-surface">Share &amp; earn credits</h2>
+            </div>
+            <p className="text-sm text-outline mb-4">
+              Invite someone with your link. When they sign up and verify, you get{' '}
+              <strong className="text-secondary">15 credits</strong> and they get <strong>10</strong> — up to 2 rewards a day.
+            </p>
+            <div className="flex gap-2 items-center flex-wrap">
+              <input
+                readOnly
+                value={referralLink}
+                onFocus={(e) => e.target.select()}
+                className={`${FIELD} flex-1 min-w-[220px] font-mono text-[12px]`}
+              />
+              <button
+                onClick={copyReferral}
+                className="btn-primary px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest inline-flex items-center gap-2"
+              >
+                <span className="material-symbols-outlined text-[16px]">{copied ? 'check' : 'content_copy'}</span>
+                {copied ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <div className="flex items-center gap-6 mt-4 text-[12px] text-outline font-mono uppercase tracking-wider">
+              <span>{referral.referredCount} referred</span>
+              <span>{referral.creditsEarned} credits earned</span>
+            </div>
+          </section>
+        )}
 
         {/* Data & privacy */}
         <section className="glass-panel rounded-2xl p-7">

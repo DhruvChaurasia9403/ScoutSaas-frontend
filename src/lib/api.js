@@ -249,6 +249,24 @@ export const api = {
   adminGeo() {
     return request('/admin/geo');
   },
+  adminTickets() {
+    return request('/admin/tickets');
+  },
+  adminUpdateTicket(ticketId, status) {
+    return request(`/admin/tickets/${ticketId}`, { method: 'PATCH', body: { status } });
+  },
+  // ── Support tickets ─────────────────────────────────────────────────────────
+  createTicket(body) {
+    // body: { subject, description, pageUrl, organizationId }
+    return request('/tickets', { method: 'POST', body });
+  },
+  // ── Referrals ───────────────────────────────────────────────────────────────
+  referralStats() {
+    return request('/referrals/me');
+  },
+  claimReferral(code) {
+    return request('/referrals/claim', { method: 'POST', body: { code } });
+  },
   adminOrgDetail(orgId) {
     return request(`/admin/orgs/${orgId}`);
   },

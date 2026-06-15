@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
+import DotField from '../components/landing/DotField';
 
 /*
  * Public marketing landing page (v2 — light editorial theme, inspired by the
@@ -37,45 +38,49 @@ const FAQS = [
 // Placeholder agency wordmarks — swap for real, confirmed client logos once deals are signed.
 const TRUSTED_BY = ['Northbeam', 'Pixelforge', 'Loomwork', 'Vellum', 'Forge Labs', 'Studio Kern', 'Halcyon', 'Brightwork'];
 
-// Circular follower that inverts whatever's beneath it (white→black, black→white) via
-// mix-blend-difference. Physics: position is lerped toward the pointer; a scroll-velocity
-// term (accumulated from scroll deltas, friction-decayed each frame) drives a spring on the
-// scale — so it swells while you scroll and eases back to a dot when you stop. Touch skips it.
-function BlendCursor() {
+// Illustrative reviews — swap for real customer quotes (and avatars) once you have them.
+const REVIEWS = [
+  { quote: 'Found 40 dentists with broken sites in my city in one afternoon. Closed two before the week was out.', name: 'Aarav Mehta', role: 'Freelance web developer', initials: 'AM' },
+  { quote: 'The audit does the selling for me — I just paste the gaps. Reply rates went from “meh” to actually-booking-calls.', name: 'Priya Nair', role: 'Founder, small web studio', initials: 'PN' },
+  { quote: 'Sending from my own Gmail with the follow-ups on autopilot is the whole game. It runs while I build.', name: 'Daniel Okoye', role: 'Agency owner', initials: 'DO' },
+  { quote: 'The fair-distribution thing is underrated — my prospects haven’t already been emailed by ten other people.', name: 'Sofia Romano', role: 'Solo SDR / consultant', initials: 'SR' },
+  { quote: 'Credits-per-action just makes sense. I can see exactly what each lead costs me, and the refunds build trust.', name: 'Marcus Lee', role: 'Freelance designer-developer', initials: 'ML' },
+  { quote: 'Bulk auto-send turned outreach from a chore into a background job. I check the inbox, not a to-do list.', name: 'Ishita Verma', role: 'Two-person agency', initials: 'IV' },
+];
+
+// A frosted-glass lens that follows the pointer (no scroll swell/shrink). Pure CSS glass:
+// a subtle backdrop blur + a glassy rim and highlight. Position is lerped for smoothness;
+// skipped on touch devices.
+function GlassCursor() {
   const ref = useRef(null);
   useEffect(() => {
     if (typeof window === 'undefined' || window.matchMedia('(hover: none)').matches) return undefined;
     const el = ref.current;
-    const BASE = 140;            // element is rendered at 140px and only ever scaled DOWN,
-    const IDLE = 0.22;           // so it stays pixel-crisp at every size (no upscaling blur).
     let raf = 0;
     let x = window.innerWidth / 2, y = window.innerHeight / 2, tx = x, ty = y;
-    let scale = IDLE, vel = 0, lastY = window.scrollY;
     const onMove = (e) => { tx = e.clientX; ty = e.clientY; };
-    const onScroll = () => { vel += Math.abs(window.scrollY - lastY); lastY = window.scrollY; };
     const loop = () => {
-      x += (tx - x) * 0.2; y += (ty - y) * 0.2;                  // smooth follow
-      vel *= 0.86;                                                // friction
-      const target = IDLE + Math.min(vel * 0.004, 1 - IDLE);     // swell with scroll speed, cap at 1.0 (=140px, native)
-      scale += (target - scale) * 0.14;                          // springy ease back to a dot
-      if (el) el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
+      x += (tx - x) * 0.22; y += (ty - y) * 0.22;
+      if (el) el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
       raf = requestAnimationFrame(loop);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('scroll', onScroll, { passive: true });
     raf = requestAnimationFrame(loop);
-    return () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('scroll', onScroll);
-      cancelAnimationFrame(raf);
-    };
+    return () => { window.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
   }, []);
   return (
     <div
       ref={ref}
       aria-hidden="true"
-      className="hidden lg:block fixed top-0 left-0 w-[140px] h-[140px] rounded-full bg-white mix-blend-difference pointer-events-none z-[9999]"
-      style={{ willChange: 'transform' }}
+      className="hidden lg:block fixed top-0 left-0 w-9 h-9 rounded-full pointer-events-none z-[9999]"
+      style={{
+        backdropFilter: 'blur(3px) saturate(150%) brightness(1.05)',
+        WebkitBackdropFilter: 'blur(3px) saturate(150%) brightness(1.05)',
+        background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.55), rgba(255,255,255,0.06) 60%)',
+        border: '1px solid rgba(255,255,255,0.7)',
+        boxShadow: 'inset 0 1px 6px rgba(255,255,255,0.5), 0 6px 18px rgba(20,20,20,0.16)',
+        willChange: 'transform',
+      }}
     />
   );
 }
@@ -253,30 +258,21 @@ function WorkflowScroll() {
   return (
     <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-[#FAFAF7]">
       <div className="sticky top-0 h-screen overflow-hidden">
-        {/* Static centrepiece — a faint wireframe globe + soft glow (on-theme; never obscures cards) */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-          <div className="absolute w-[640px] h-[640px] max-w-[82vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.09), transparent 68%)' }} />
-          <svg viewBox="0 0 200 200" className="w-[460px] max-w-[54vw] opacity-50">
-            <g fill="none" stroke="#bdb8d8" strokeWidth="0.5">
-              <circle cx="100" cy="100" r="94" />
-              <ellipse cx="100" cy="100" rx="64" ry="94" />
-              <ellipse cx="100" cy="100" rx="32" ry="94" />
-              <ellipse cx="100" cy="100" rx="94" ry="64" />
-              <ellipse cx="100" cy="100" rx="94" ry="32" />
-              <line x1="100" y1="6" x2="100" y2="194" />
-              <line x1="6" y1="100" x2="194" y2="100" />
-            </g>
-          </svg>
+        {/* Interactive dot field (React Bits) — dots bulge toward the cursor; sits behind the cards */}
+        <div className="absolute inset-0 z-0">
+          <DotField
+            dotRadius={1.5}
+            dotSpacing={16}
+            bulgeStrength={67}
+            glowRadius={160}
+            cursorRadius={420}
+            cursorForce={0.1}
+            bulgeOnly
+            gradientFrom="#A855F7"
+            gradientTo="#B497CF"
+            glowColor="#120F17"
+          />
         </div>
-
-        {/* Curved current-wires converging on the centre */}
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full pointer-events-none z-[1]">
-          {['M50 50 C 34 50 28 26 4 24', 'M50 50 C 34 56 26 80 4 82', 'M50 50 C 66 50 72 26 96 24', 'M50 50 C 66 56 74 80 96 82'].map((d, i) => (
-            <path key={i} d={d} fill="none" stroke={charged ? '#4F46E5' : '#d3cef0'} strokeWidth="0.4"
-              vectorEffect="non-scaling-stroke" className="wire-flow" strokeDasharray="5 9"
-              style={{ filter: charged ? 'drop-shadow(0 0 4px rgba(79,70,229,.55))' : 'none', animationDelay: `${i * 0.12}s` }} />
-          ))}
-        </svg>
 
         {/* Stage header — updates live as you scroll through the stages */}
         <div className="absolute top-7 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-[#e7e4dc] bg-white/85 backdrop-blur-md px-6 py-4 shadow-[0_20px_50px_-30px_rgba(20,20,20,0.2)]">
@@ -286,8 +282,8 @@ function WorkflowScroll() {
               <span className="inline-flex items-center gap-1 text-[#067647] font-mono uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />Live</span>
               <span className="text-[#141414] font-bold text-[15px] ml-1">{STAGES[stage].label}</span>
             </div>
-            <div className="flex items-center gap-1.5">
-              {STAGES.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === stage ? 'w-7 bg-[#141414]' : 'w-3.5 bg-[#141414]/15'}`} />)}
+            <div className="flex items-center gap-2">
+              {STAGES.map((_, i) => <span key={i} className={`h-2 rounded-full transition-all duration-300 ${i === stage ? 'w-8 bg-[#4F46E5]' : 'w-2 bg-[#bcb7a8]'}`} />)}
             </div>
           </div>
           <p className="text-[13px] text-[#5a5a5a] mt-2 leading-relaxed">{STAGES[stage].desc}</p>
@@ -448,7 +444,7 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen w-full bg-[#FAFAF7] text-[#141414] antialiased overflow-x-clip" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
-      <BlendCursor />
+      <GlassCursor />
       {/* Nav */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-[#FAFAF7]/85 border-b border-[#ece9e1]">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
@@ -579,6 +575,50 @@ export default function LoginPage() {
 
       {/* A closer look — pinned dark node-graph: scroll to pan stages, 3D core, discharge */}
       <WorkflowScroll />
+
+      {/* Dark interlude — a bold statement that breaks up the light page */}
+      <section className="bg-[#0c0d10] text-white">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-24 sm:py-32 text-center">
+          <p className="text-[13px] uppercase tracking-[0.2em] text-[#9aa0ff] font-semibold mb-5 reveal">Why it works</p>
+          <h2 className="text-[30px] sm:text-[44px] lg:text-[52px] font-extrabold tracking-[-0.02em] leading-[1.08] max-w-4xl mx-auto reveal">
+            Bought lead lists are stale and everyone gets the same names.<br className="hidden sm:block" />
+            <span className="text-white/45">ScoutSaaS finds the businesses that </span><span className="text-[#9aa0ff]">actually need you</span><span className="text-white/45"> — and shows them to almost no one else.</span>
+          </h2>
+          <div className="mt-12 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-3xl mx-auto reveal">
+            {[['≤ 3', 'users per business, ever'], ['17', 'niches, by city'], ['1', 'credit per AI action'], ['100%', 'contactable leads']].map(([n, l]) => (
+              <div key={l}>
+                <div className="text-[34px] sm:text-[40px] font-extrabold text-white leading-none">{n}</div>
+                <div className="text-[12px] text-white/45 mt-2 leading-snug">{l}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Reviews */}
+      <section className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div className="max-w-2xl mb-12 reveal">
+          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Loved by operators</p>
+          <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Freelancers and agencies, closing more.</h2>
+        </div>
+        <div className="columns-1 md:columns-2 lg:columns-3 gap-5 [column-fill:_balance]">
+          {REVIEWS.map((r, i) => (
+            <figure key={r.name} className="reveal break-inside-avoid mb-5 rounded-2xl border border-[#e7e4dc] bg-white p-6 shadow-[0_20px_50px_-34px_rgba(20,20,20,0.25)]" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
+              <div className="flex gap-0.5 mb-3 text-[#f5b50a]">
+                {Array.from({ length: 5 }).map((_, s) => <span key={s} className="material-symbols-outlined icon-filled text-[16px]">star</span>)}
+              </div>
+              <blockquote className="text-[15px] text-[#2a2a2a] leading-relaxed mb-5">“{r.quote}”</blockquote>
+              <figcaption className="flex items-center gap-3">
+                <span className="w-9 h-9 rounded-full bg-[#f1efe9] text-[#4F46E5] font-bold text-[13px] flex items-center justify-center">{r.initials}</span>
+                <span>
+                  <span className="block text-[14px] font-semibold text-[#141414]">{r.name}</span>
+                  <span className="block text-[12px] text-[#9a968c]">{r.role}</span>
+                </span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </section>
 
       {/* Pricing teaser (beta discount framing) */}
       <section id="pricing" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">

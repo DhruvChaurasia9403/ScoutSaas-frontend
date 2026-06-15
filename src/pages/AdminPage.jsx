@@ -193,9 +193,9 @@ export default function AdminPage() {
   const topCity = biz.length ? biz.reduce((a, b) => (b.count > a.count ? b : a)) : null;
 
   return (
-    <div className="flex-1 flex flex-col h-screen overflow-y-auto relative grid-bg">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto relative grid-bg">
       <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.07] pointer-events-none z-0 animate-glow-drift" />
-      <div className="max-w-[1100px] mx-auto w-full px-10 py-8 flex flex-col gap-8 z-10 relative">
+      <div className="max-w-[1100px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-8 z-10 relative">
 
         <header>
           <div className="flex items-center gap-2 mb-1">
@@ -306,7 +306,8 @@ export default function AdminPage() {
             </section>
 
             <section className="glass-panel rounded-2xl overflow-hidden">
-              <table className="w-full text-sm">
+              <div className="overflow-x-auto">
+              <table className="w-full text-sm min-w-[640px]">
                 <thead>
                   <tr className="text-left text-outline font-mono text-[10px] uppercase tracking-wider border-b border-[rgba(255,255,255,0.08)]">
                     <th className="px-5 py-3 font-medium">Organization</th>
@@ -338,6 +339,7 @@ export default function AdminPage() {
                   )}
                 </tbody>
               </table>
+              </div>
             </section>
 
             {/* ── Support tickets ── */}

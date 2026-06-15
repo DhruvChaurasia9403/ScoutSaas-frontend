@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './context/SessionContext';
 import Sidebar from './components/layout/Sidebar';
 import LeadEnginePage from './pages/LeadEnginePage';
@@ -36,20 +37,55 @@ function RequireAdmin({ children }) {
 }
 
 function AppShell() {
+  // The sidebar is a permanent rail on lg+, and a slide-in drawer on mobile.
+  const [navOpen, setNavOpen] = useState(false);
+  const location = useLocation();
+  // Close the drawer whenever the route changes (e.g. a nav tap on mobile).
+  const closeNav = () => setNavOpen(false);
+
   return (
-    <div className="flex h-screen w-screen overflow-hidden bg-background text-on-surface">
-      <Sidebar />
-      <main className="ml-[264px] flex-1 flex overflow-hidden">
-        <Routes>
-          <Route path="/" element={<LeadEnginePage />} />
-          <Route path="/inbox" element={<OutboundInboxPage />} />
-          <Route path="/analytics" element={<AnalyticsPage />} />
-          <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
-          <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/settings" element={<SettingsPage />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
+    <div className="h-screen w-screen overflow-hidden bg-background text-on-surface">
+      <Sidebar open={navOpen} onClose={closeNav} />
+
+      {/* Mobile-only backdrop behind the open drawer */}
+      {navOpen && (
+        <div
+          className="fixed inset-0 bg-black/60 backdrop-blur-[2px] z-40 lg:hidden"
+          onClick={closeNav}
+          aria-hidden="true"
+        />
+      )}
+
+      <div className="flex flex-col h-screen lg:ml-[264px]">
+        {/* Mobile top bar with the menu toggle (hidden on lg, where the rail is always visible) */}
+        <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-white/[0.07] bg-[rgba(10,13,24,0.96)] shrink-0 z-30">
+          <button
+            onClick={() => setNavOpen(true)}
+            aria-label="Open navigation menu"
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-white/[0.06] active:scale-95 transition"
+          >
+            <span className="material-symbols-outlined">menu</span>
+          </button>
+          <div className="flex items-center gap-2">
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shrink-0">
+              <span className="material-symbols-outlined icon-filled text-[16px] text-white">bolt</span>
+            </div>
+            <span className="text-[15px] font-extrabold tracking-tight">ScoutSaaS</span>
+          </div>
+        </header>
+
+        <main className="flex-1 flex overflow-hidden min-h-0">
+          <Routes location={location}>
+            <Route path="/" element={<LeadEnginePage />} />
+            <Route path="/inbox" element={<OutboundInboxPage />} />
+            <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
+            <Route path="/profile" element={<ProfilePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </main>
+      </div>
       <ReportProblem />
     </div>
   );

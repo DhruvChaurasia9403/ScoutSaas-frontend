@@ -127,9 +127,9 @@ export default function OutboundInboxPage() {
   const active = threads.find((t) => t.orgLeadId === activeId);
 
   return (
-    <div className="flex-1 flex h-screen overflow-hidden">
-      {/* ── Thread list ── */}
-      <div className="w-[400px] h-full border-r border-white/[0.06] bg-white/[0.01] flex flex-col shrink-0">
+    <div className="flex-1 flex h-full overflow-hidden">
+      {/* ── Thread list (full-width on mobile; hidden once a thread is open) ── */}
+      <div className={`${active ? 'hidden lg:flex' : 'flex'} w-full lg:w-[400px] h-full border-r border-white/[0.06] bg-white/[0.01] flex-col shrink-0`}>
         <div className="h-20 px-6 flex items-center justify-between border-b border-white/[0.06] shrink-0">
           <h2 className="text-[22px] font-bold text-on-surface">Inbox</h2>
           <span className="font-mono text-[11px] text-outline uppercase tracking-wider">{threads.length} threads</span>
@@ -162,12 +162,19 @@ export default function OutboundInboxPage() {
         </div>
       </div>
 
-      {/* ── Thread view ── */}
-      <div className="flex-1 flex flex-col h-full bg-surface relative overflow-hidden grid-bg">
+      {/* ── Thread view (full-screen on mobile; back button returns to the list) ── */}
+      <div className={`${active ? 'flex' : 'hidden lg:flex'} flex-1 flex-col h-full bg-surface relative overflow-hidden grid-bg`}>
         {active ? (
           <>
-            <div className="h-20 px-8 flex items-center justify-between border-b border-white/[0.06] shrink-0 bg-[rgba(10,13,24,0.92)] z-10">
-              <div className="flex items-center gap-4 min-w-0">
+            <div className="h-16 sm:h-20 px-3 sm:px-6 lg:px-8 flex items-center justify-between border-b border-white/[0.06] shrink-0 bg-[rgba(10,13,24,0.92)] z-10">
+              <div className="flex items-center gap-2 sm:gap-4 min-w-0">
+                <button
+                  onClick={() => setActiveId(null)}
+                  aria-label="Back to inbox"
+                  className="lg:hidden -ml-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-white/[0.06] active:scale-95 transition shrink-0"
+                >
+                  <span className="material-symbols-outlined">arrow_back</span>
+                </button>
                 <div className="w-11 h-11 rounded-full bg-[rgba(99,102,241,0.15)] flex items-center justify-center text-primary border border-[rgba(166,168,255,0.25)] font-bold shrink-0">
                   {active.company?.[0]?.toUpperCase() || '?'}
                 </div>
@@ -185,7 +192,7 @@ export default function OutboundInboxPage() {
               </Button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-8 py-8 space-y-8">
+            <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-6 lg:py-8 space-y-6 lg:space-y-8">
               {(active.messages || []).map((m) => <MessageBubble key={m.id} message={m} />)}
             </div>
           </>

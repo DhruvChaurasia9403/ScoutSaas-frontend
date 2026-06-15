@@ -200,7 +200,7 @@ export default function LoginPage() {
       <div className="fixed bottom-[-20%] right-[14%] w-[600px] h-[600px] bg-tertiary rounded-full blur-[160px] opacity-[0.08] pointer-events-none animate-glow-drift-slow" />
 
       {/* Top bar */}
-      <header className="relative z-20 max-w-[1200px] mx-auto px-8 py-6 flex items-center justify-between">
+      <header className="relative z-20 max-w-[1200px] mx-auto px-5 sm:px-8 py-6 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow">
             <span className="material-symbols-outlined icon-filled text-[18px] text-white">bolt</span>
@@ -214,7 +214,7 @@ export default function LoginPage() {
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 max-w-[1200px] mx-auto px-8 grid lg:grid-cols-2 gap-8 items-center min-h-[78vh]">
+      <section className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 grid lg:grid-cols-2 gap-8 items-center min-h-[78vh]">
         <div className="animate-fadeInUp">
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse-soft" />
@@ -266,7 +266,7 @@ export default function LoginPage() {
       </section>
 
       {/* Features */}
-      <section className="relative z-10 max-w-[1200px] mx-auto px-8 py-20">
+      <section className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-20">
         <div className="grid md:grid-cols-3 gap-6">
           {FEATURES.map((f, i) => (
             <GlowCard key={f.title} className="rounded-3xl p-7" style={{ animationDelay: `${i * 80}ms` }}>
@@ -283,7 +283,7 @@ export default function LoginPage() {
       </section>
 
       {/* How it works */}
-      <section id="how" className="relative z-10 max-w-[1200px] mx-auto px-8 py-16">
+      <section id="how" className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-16">
         <h2 className="text-[32px] font-extrabold tracking-tight text-center mb-3">From cold city to warm client</h2>
         <p className="text-on-surface-variant text-center mb-12 max-w-xl mx-auto">Three steps. Minutes, not weeks.</p>
         <div className="grid md:grid-cols-3 gap-6">
@@ -298,18 +298,18 @@ export default function LoginPage() {
       </section>
 
       {/* Final CTA */}
-      <section className="relative z-10 max-w-[1200px] mx-auto px-8 py-20">
-        <div className="glass-strong rounded-[2rem] px-10 py-16 text-center relative overflow-hidden">
+      <section className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-20">
+        <div className="glass-strong rounded-[2rem] px-6 sm:px-10 py-12 sm:py-16 text-center relative overflow-hidden">
           <div className="absolute top-[-40%] left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-primary-container rounded-full blur-[140px] opacity-20 pointer-events-none" />
           <div className="relative z-[2]">
-            <h2 className="text-[34px] font-extrabold tracking-tight mb-3">Your next client is one search away.</h2>
+            <h2 className="text-[26px] sm:text-[34px] font-extrabold tracking-tight mb-3">Your next client is one search away.</h2>
             <p className="text-on-surface-variant mb-8 max-w-md mx-auto">Sign in and run your first extraction in under a minute.</p>
             <GoogleButton onClick={login} className="mx-auto" />
           </div>
         </div>
       </section>
 
-      <footer className="relative z-10 max-w-[1200px] mx-auto px-8 py-10 border-t border-white/[0.06] flex items-center justify-between text-[12px] text-outline gap-4 flex-wrap">
+      <footer className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-10 border-t border-white/[0.06] flex items-center justify-between text-[12px] text-outline gap-4 flex-wrap">
         <span>© ScoutSaaS — B2B Lead Engine</span>
         <div className="flex items-center gap-5">
           <Link to="/guide" className="hover:text-on-surface transition-colors">Guide</Link>

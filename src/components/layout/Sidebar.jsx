@@ -21,7 +21,7 @@ function navClass({ isActive }) {
     : 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-on-surface-variant hover:bg-white/[0.05] hover:text-on-surface transition-all duration-200 border border-transparent';
 }
 
-export default function Sidebar() {
+export default function Sidebar({ open = false, onClose = () => {} }) {
   const { user, activeOrg, credits, gmail, connectGmail, logout } = useSession();
   const [buyOpen, setBuyOpen] = useState(false);
 
@@ -30,8 +30,10 @@ export default function Sidebar() {
     : NAV_ITEMS;
 
   return (
-    <nav className="fixed left-0 top-0 h-screen w-[264px] bg-[rgba(10,13,24,0.96)] border-r border-white/[0.07] flex flex-col py-6 z-50 overflow-y-auto">
-      {/* Logo */}
+    <nav
+      className={`fixed left-0 top-0 h-screen w-[264px] max-w-[85vw] bg-[rgba(10,13,24,0.98)] border-r border-white/[0.07] flex flex-col py-6 z-50 overflow-y-auto transform transition-transform duration-300 ease-out lg:translate-x-0 ${open ? 'translate-x-0 shadow-[0_0_60px_rgba(0,0,0,0.6)]' : '-translate-x-full'}`}
+    >
+      {/* Logo + mobile close button */}
       <div className="px-6 mb-7 flex items-center gap-3 shrink-0">
         <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow shrink-0">
           <span className="material-symbols-outlined icon-filled text-[20px] text-white">bolt</span>
@@ -40,13 +42,20 @@ export default function Sidebar() {
           <h1 className="text-[18px] font-extrabold text-on-surface leading-none tracking-tight">ScoutSaaS</h1>
           <p className="font-mono text-[10px] text-primary mt-1 opacity-80 uppercase tracking-[0.2em]">Lead Engine</p>
         </div>
+        <button
+          onClick={onClose}
+          aria-label="Close menu"
+          className="lg:hidden ml-auto -mr-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-white/[0.06] active:scale-95 transition"
+        >
+          <span className="material-symbols-outlined text-[22px]">close</span>
+        </button>
       </div>
 
       {/* Primary nav */}
       <ul className="space-y-1 shrink-0">
         {navItems.map(({ to, label, icon, end }) => (
           <li key={to}>
-            <NavLink to={to} end={end} className={navClass}>
+            <NavLink to={to} end={end} className={navClass} onClick={onClose}>
               {({ isActive }) => (
                 <>
                   <span className={`material-symbols-outlined text-[22px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>
@@ -67,7 +76,7 @@ export default function Sidebar() {
         <ul className="space-y-1 mb-1">
           {FOOTER_ITEMS.map(({ to, label, icon }) => (
             <li key={to}>
-              <NavLink to={to} className={navClass}>
+              <NavLink to={to} className={navClass} onClick={onClose}>
                 {({ isActive }) => (
                   <>
                     <span className={`material-symbols-outlined text-[20px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>

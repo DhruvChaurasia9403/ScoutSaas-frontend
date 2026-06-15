@@ -48,10 +48,10 @@ export default function LeadEnginePage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-screen overflow-y-auto relative grid-bg">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto relative grid-bg">
       <div className="fixed top-[-20%] left-[24%] w-[820px] h-[820px] bg-primary-container rounded-full blur-[160px] opacity-[0.08] pointer-events-none z-0 animate-glow-drift" />
 
-      <div className="max-w-[1480px] mx-auto w-full px-10 py-8 flex flex-col gap-7 z-10 relative">
+      <div className="max-w-[1480px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-7 z-10 relative">
         {/* ── Header ── */}
         <header className="flex items-end justify-between gap-6 flex-wrap">
           <div>
@@ -59,7 +59,7 @@ export default function LeadEnginePage() {
               <span className="material-symbols-outlined text-primary text-[20px]">rocket_launch</span>
               <span className="font-mono text-[11px] text-primary uppercase tracking-[0.25em]">Lead Engine</span>
             </div>
-            <h1 className="text-[30px] font-extrabold text-on-surface tracking-tight">Discover clients who need you</h1>
+            <h1 className="text-[22px] sm:text-[30px] font-extrabold text-on-surface tracking-tight">Discover clients who need you</h1>
             <p className="text-sm text-outline mt-1">
               Pick a city and your niches — we surface up to {config.resultsPerRun} contactable, fairly-distributed businesses per run.
             </p>
@@ -69,7 +69,7 @@ export default function LeadEnginePage() {
         {/* ── Search Console ── */}
         <GlowCard className="rounded-3xl p-6 flex flex-col gap-5">
           <div className="relative z-[2] flex flex-col gap-5">
-            <div className="flex items-center gap-4 flex-wrap md:flex-nowrap">
+            <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
               <PlaceAutocomplete
                 value={city}
                 onChange={setCity}
@@ -84,7 +84,7 @@ export default function LeadEnginePage() {
                 size="lg"
                 icon={running ? undefined : 'auto_awesome'}
                 title={disabledReason || 'Run extraction'}
-                className="shrink-0"
+                className="shrink-0 w-full md:w-auto"
               >
                 {running ? 'Extracting…' : 'Run extraction'}
               </Button>

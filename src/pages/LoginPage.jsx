@@ -1,10 +1,6 @@
-import { Suspense, lazy, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
-import { ErrorBoundary } from '../components/ui/index';
-
-// 3D centrepiece for the dark workflow section — lazy so three.js loads after paint.
-const HeroObject = lazy(() => import('../components/three/HeroObject'));
 
 /*
  * Public marketing landing page (v2 — light editorial theme, inspired by the
@@ -154,14 +150,14 @@ function HScroll({ children }) {
 
 function StageCard({ c, dim }) {
   return (
-    <article className={`shrink-0 w-[300px] rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-all duration-500 ${dim ? 'opacity-25 blur-[1px]' : 'opacity-100'}`}>
-      <span className="inline-block text-[10px] font-bold uppercase tracking-[0.18em] text-[#9aa0ff] mb-3">{c.tag}</span>
-      <h3 className="text-[17px] font-bold text-white leading-snug mb-2">{c.title}</h3>
-      <p className="text-[13px] text-white/55 leading-relaxed mb-4">{c.body}</p>
-      <ul className="space-y-1.5">
+    <article className={`shrink-0 w-[320px] rounded-2xl border border-[#e7e4dc] bg-white p-6 shadow-[0_24px_60px_-34px_rgba(20,20,20,0.3)] transition-all duration-500 ${dim ? 'opacity-35' : 'opacity-100'}`}>
+      <span className="inline-block text-[11px] font-bold uppercase tracking-[0.15em] text-[#4F46E5] mb-3">{c.tag}</span>
+      <h3 className="text-[19px] font-bold text-[#141414] leading-snug mb-2.5">{c.title}</h3>
+      <p className="text-[14px] text-[#5a5a5a] leading-relaxed mb-5">{c.body}</p>
+      <ul className="space-y-2">
         {c.points.map((p) => (
-          <li key={p} className="flex items-center gap-2 text-[12px] text-white/75">
-            <span className="w-1 h-1 rounded-full bg-[#6d78ff] shrink-0" />{p}
+          <li key={p} className="flex items-center gap-2 text-[13px] text-[#3a3a3a]">
+            <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">check_circle</span>{p}
           </li>
         ))}
       </ul>
@@ -169,10 +165,11 @@ function StageCard({ c, dim }) {
   );
 }
 
-// Pinned, dark "node-graph" section. On desktop, scrolling DOWN pans the stage clusters
-// sideways while the active stage brightens (others dim), a 3D core glows in the centre, and
-// curved current-wires feed it — building to a discharge at the final stage. The sticky inner
-// holds the section on screen for the whole pan. Touch/mobile falls back to a stacked list.
+// Pinned, LIGHT "node-graph" section (functionality borrowed from the reference, not its UI).
+// On desktop, scrolling DOWN pans the stage clusters sideways while the active stage brightens
+// (others dim), a static wireframe globe sits faint in the centre, and curved current-wires
+// converge on it — building to a soft discharge at the final stage. The sticky inner holds the
+// section on screen for the whole pan. Touch/mobile falls back to a stacked list.
 function WorkflowScroll() {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
@@ -228,21 +225,21 @@ function WorkflowScroll() {
     return () => cancelAnimationFrame(raf);
   }, [desktop, dims]);
 
-  // Mobile / no-hover: stacked dark stages (scroll-jacking feels broken on touch).
+  // Mobile / no-hover: stacked light stages (scroll-jacking feels broken on touch).
   if (!desktop) {
     return (
-      <section className="bg-[#08090d] text-white py-20">
+      <section className="bg-[#FAFAF7] py-20">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
-          <p className="text-[13px] uppercase tracking-[0.2em] text-[#9aa0ff] font-semibold mb-3 reveal">A closer look</p>
+          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3 reveal">A closer look</p>
           <h2 className="text-[30px] font-extrabold tracking-[-0.02em] leading-tight mb-10 reveal">The whole workflow.</h2>
           <div className="space-y-12">
             {STAGES.map((st, i) => (
               <div key={st.label} className="reveal">
                 <div className="flex items-baseline gap-3 mb-3">
-                  <span className="font-mono text-[12px] text-white/40">{String(i + 1).padStart(2, '0')}</span>
-                  <h3 className="text-[20px] font-bold">{st.label}</h3>
+                  <span className="font-mono text-[12px] text-[#9a968c]">{String(i + 1).padStart(2, '0')}</span>
+                  <h3 className="text-[20px] font-bold text-[#141414]">{st.label}</h3>
                 </div>
-                <p className="text-[14px] text-white/55 mb-5 max-w-md">{st.desc}</p>
+                <p className="text-[14px] text-[#5a5a5a] mb-5 max-w-md">{st.desc}</p>
                 <div className="grid gap-4">{st.cards.map((c) => <StageCard key={c.title} c={c} dim={false} />)}</div>
               </div>
             ))}
@@ -252,43 +249,48 @@ function WorkflowScroll() {
     );
   }
 
-  // Desktop: pinned panning node-graph.
+  // Desktop: pinned panning node-graph (light).
   return (
-    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-[#08090d] text-white">
+    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-[#FAFAF7]">
       <div className="sticky top-0 h-screen overflow-hidden">
-        {/* 3D core */}
+        {/* Static centrepiece — a faint wireframe globe + soft glow (on-theme; never obscures cards) */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-          <div className="w-[560px] h-[560px] max-w-[78vw] opacity-80">
-            <ErrorBoundary fallback={<div className="w-full h-full rounded-full bg-[#3b2fae]/30 blur-3xl" />}>
-              <Suspense fallback={<div className="w-full h-full rounded-full bg-[#3b2fae]/25 blur-3xl animate-pulse-soft" />}>
-                <HeroObject />
-              </Suspense>
-            </ErrorBoundary>
-          </div>
+          <div className="absolute w-[640px] h-[640px] max-w-[82vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.09), transparent 68%)' }} />
+          <svg viewBox="0 0 200 200" className="w-[460px] max-w-[54vw] opacity-50">
+            <g fill="none" stroke="#bdb8d8" strokeWidth="0.5">
+              <circle cx="100" cy="100" r="94" />
+              <ellipse cx="100" cy="100" rx="64" ry="94" />
+              <ellipse cx="100" cy="100" rx="32" ry="94" />
+              <ellipse cx="100" cy="100" rx="94" ry="64" />
+              <ellipse cx="100" cy="100" rx="94" ry="32" />
+              <line x1="100" y1="6" x2="100" y2="194" />
+              <line x1="6" y1="100" x2="194" y2="100" />
+            </g>
+          </svg>
         </div>
 
-        {/* Curved current-wires feeding the core */}
+        {/* Curved current-wires converging on the centre */}
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full pointer-events-none z-[1]">
-          {['M50 50 C 34 50 28 26 4 24', 'M50 50 C 34 56 26 80 4 82', 'M50 50 C 66 50 72 26 96 24', 'M50 50 C 66 56 74 80 96 82', 'M50 50 C 50 42 50 22 50 6'].map((d, i) => (
-            <path key={i} d={d} fill="none" stroke={charged ? '#9aa0ff' : '#4F46E5'} strokeWidth="0.4"
-              vectorEffect="non-scaling-stroke" className="wire-flow" strokeDasharray="6 10"
-              style={{ filter: `drop-shadow(0 0 ${charged ? 5 : 2}px rgba(109,120,255,${charged ? 0.95 : 0.55}))`, animationDelay: `${i * 0.12}s` }} />
+          {['M50 50 C 34 50 28 26 4 24', 'M50 50 C 34 56 26 80 4 82', 'M50 50 C 66 50 72 26 96 24', 'M50 50 C 66 56 74 80 96 82'].map((d, i) => (
+            <path key={i} d={d} fill="none" stroke={charged ? '#4F46E5' : '#d3cef0'} strokeWidth="0.4"
+              vectorEffect="non-scaling-stroke" className="wire-flow" strokeDasharray="5 9"
+              style={{ filter: charged ? 'drop-shadow(0 0 4px rgba(79,70,229,.55))' : 'none', animationDelay: `${i * 0.12}s` }} />
           ))}
         </svg>
 
         {/* Stage header — updates live as you scroll through the stages */}
-        <div className="absolute top-7 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-white/10 bg-black/45 backdrop-blur-md px-6 py-4">
+        <div className="absolute top-7 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-[#e7e4dc] bg-white/85 backdrop-blur-md px-6 py-4 shadow-[0_20px_50px_-30px_rgba(20,20,20,0.2)]">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3 text-[12px]">
-              <span className="font-mono uppercase tracking-[0.2em] text-white/40">Stage {String(stage + 1).padStart(2, '0')} / {N}</span>
-              <span className="inline-flex items-center gap-1 text-[#4ade80] font-mono uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />Live</span>
-              <span className="text-white font-bold text-[15px] ml-1">{STAGES[stage].label}</span>
+              <span className="font-mono uppercase tracking-[0.2em] text-[#9a968c]">Stage {String(stage + 1).padStart(2, '0')} / {N}</span>
+              <span className="inline-flex items-center gap-1 text-[#067647] font-mono uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />Live</span>
+              <span className="text-[#141414] font-bold text-[15px] ml-1">{STAGES[stage].label}</span>
             </div>
             <div className="flex items-center gap-1.5">
-              {STAGES.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === stage ? 'w-7 bg-white' : 'w-3.5 bg-white/25'}`} />)}
+              {STAGES.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === stage ? 'w-7 bg-[#141414]' : 'w-3.5 bg-[#141414]/15'}`} />)}
             </div>
           </div>
-          <p className="text-[13px] text-white/55 mt-2 leading-relaxed">{STAGES[stage].desc}</p>
+          <p className="text-[13px] text-[#5a5a5a] mt-2 leading-relaxed">{STAGES[stage].desc}</p>
         </div>
 
         {/* Panning track of stage clusters */}
@@ -301,13 +303,12 @@ function WorkflowScroll() {
           <div className="shrink-0 w-[20vw]" />
         </div>
 
-        {/* Discharge — one-shot burst (re-keyed each crossing) + a glow that lingers while charged */}
+        {/* Discharge — a soft light bloom behind the cards + a 'fully charged' pill */}
         {charged && (
           <>
-            <div key={flashKey} className="discharge-flash absolute left-1/2 top-1/2 w-[80vw] h-[80vw] rounded-full pointer-events-none z-[15]"
-              style={{ background: 'radial-gradient(circle, rgba(109,120,255,.45), rgba(34,211,238,.15) 35%, transparent 62%)' }} />
-            <div className="absolute inset-0 pointer-events-none z-[2]" style={{ boxShadow: 'inset 0 0 160px rgba(109,120,255,.28)' }} />
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[16] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#9aa0ff]">
+            <div key={flashKey} className="discharge-flash absolute left-1/2 top-1/2 w-[70vw] h-[70vw] rounded-full pointer-events-none z-[2]"
+              style={{ background: 'radial-gradient(circle, rgba(79,70,229,.20), transparent 60%)' }} />
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[16] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#4F46E5] bg-white/85 border border-[#e7e4dc] rounded-full px-3 py-1 shadow-sm">
               <span className="material-symbols-outlined text-[16px]">bolt</span> fully charged
             </div>
           </>
@@ -414,12 +415,22 @@ function AuthForm() {
   );
 }
 
+// Magnetic CTA — the button eases toward the cursor while hovered, then springs back (a
+// premium micro-interaction in the spirit of the invoko reference). No-op on touch.
 function Btn({ to, children, variant = 'solid', onClick }) {
-  const base = 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-semibold transition';
+  const ref = useRef(null);
+  const move = (e) => {
+    const el = ref.current;
+    if (!el || window.matchMedia('(hover: none)').matches) return;
+    const r = el.getBoundingClientRect();
+    el.style.transform = `translate(${(e.clientX - (r.left + r.width / 2)) * 0.3}px, ${(e.clientY - (r.top + r.height / 2)) * 0.45}px)`;
+  };
+  const reset = () => { if (ref.current) ref.current.style.transform = ''; };
+  const base = 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-semibold transition-[background,transform] duration-200 ease-out will-change-transform';
   const styles = variant === 'solid'
     ? 'bg-[#141414] text-white hover:bg-[#000]'
     : 'border border-[#dcd8ce] text-[#141414] hover:bg-white';
-  return <a href={to} onClick={onClick} className={`${base} ${styles}`}>{children}</a>;
+  return <a ref={ref} href={to} onClick={onClick} onPointerMove={move} onPointerLeave={reset} className={`${base} ${styles}`}>{children}</a>;
 }
 
 export default function LoginPage() {

@@ -46,16 +46,18 @@ function BlendCursor() {
   useEffect(() => {
     if (typeof window === 'undefined' || window.matchMedia('(hover: none)').matches) return undefined;
     const el = ref.current;
+    const BASE = 140;            // element is rendered at 140px and only ever scaled DOWN,
+    const IDLE = 0.22;           // so it stays pixel-crisp at every size (no upscaling blur).
     let raf = 0;
     let x = window.innerWidth / 2, y = window.innerHeight / 2, tx = x, ty = y;
-    let scale = 1, vel = 0, lastY = window.scrollY;
+    let scale = IDLE, vel = 0, lastY = window.scrollY;
     const onMove = (e) => { tx = e.clientX; ty = e.clientY; };
     const onScroll = () => { vel += Math.abs(window.scrollY - lastY); lastY = window.scrollY; };
     const loop = () => {
-      x += (tx - x) * 0.2; y += (ty - y) * 0.2;       // smooth follow
-      vel *= 0.86;                                      // friction
-      const target = 1 + Math.min(vel * 0.05, 3.2);     // swell with scroll speed (up to ~4.2x)
-      scale += (target - scale) * 0.14;                 // springy ease back to a dot
+      x += (tx - x) * 0.2; y += (ty - y) * 0.2;                  // smooth follow
+      vel *= 0.86;                                                // friction
+      const target = IDLE + Math.min(vel * 0.004, 1 - IDLE);     // swell with scroll speed, cap at 1.0 (=140px, native)
+      scale += (target - scale) * 0.14;                          // springy ease back to a dot
       if (el) el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
       raf = requestAnimationFrame(loop);
     };
@@ -72,7 +74,7 @@ function BlendCursor() {
     <div
       ref={ref}
       aria-hidden="true"
-      className="hidden lg:block fixed top-0 left-0 w-8 h-8 rounded-full bg-white mix-blend-difference pointer-events-none z-[9999]"
+      className="hidden lg:block fixed top-0 left-0 w-[140px] h-[140px] rounded-full bg-white mix-blend-difference pointer-events-none z-[9999]"
       style={{ willChange: 'transform' }}
     />
   );
@@ -127,6 +129,135 @@ function HScroll({ children }) {
         </button>
       </div>
     </div>
+  );
+}
+
+// Lightning-style wire path (normalized via pathLength=1; stretched to full width by the SVG).
+const WIRE_PATH = (() => {
+  let d = 'M0 30';
+  for (let x = 40; x < 1000; x += 40) d += ` L${x} ${(x / 40) % 2 ? 12 : 48}`;
+  return d + ' L1000 30';
+})();
+
+function WorkflowCard({ c }) {
+  return (
+    <article className="snap-start shrink-0 w-[300px] sm:w-[340px] bg-white border border-[#e7e4dc] rounded-2xl p-6 flex flex-col">
+      <span className="inline-block self-start text-[11px] font-bold uppercase tracking-wider text-[#4F46E5] bg-[#4F46E5]/10 rounded-full px-2.5 py-1 mb-4">{c.tag}</span>
+      <h3 className="text-[19px] font-bold leading-snug mb-2.5">{c.title}</h3>
+      <p className="text-[14px] text-[#5a5a5a] leading-relaxed mb-5">{c.body}</p>
+      <ul className="space-y-2 mt-auto">
+        {c.points.map((p) => (
+          <li key={p} className="flex items-center gap-2 text-[13px] text-[#3a3a3a]">
+            <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">check_circle</span>{p}
+          </li>
+        ))}
+      </ul>
+    </article>
+  );
+}
+
+// Desktop: a pinned section where scrolling DOWN drives the cards sideways, while an electric
+// wire charges (left→right) with scroll progress and DISCHARGES a lingering burst at the end.
+// Touch/mobile falls back to a normal horizontal swipe (scroll-jacking is bad on touch).
+function WorkflowScroll({ items }) {
+  const sectionRef = useRef(null);
+  const trackRef = useRef(null);
+  const wireRef = useRef(null);
+  const [desktop, setDesktop] = useState(false);
+  const [dims, setDims] = useState({ maxX: 0, height: 0 });
+  const [charged, setCharged] = useState(false);
+  const [flashKey, setFlashKey] = useState(0);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const mq = window.matchMedia('(min-width: 1024px) and (hover: hover)');
+    const apply = () => setDesktop(mq.matches);
+    apply();
+    mq.addEventListener('change', apply);
+    return () => mq.removeEventListener('change', apply);
+  }, []);
+
+  // Measure horizontal overflow → section height (the pin lasts that scroll distance).
+  useEffect(() => {
+    if (!desktop) return undefined;
+    const measure = () => {
+      const track = trackRef.current;
+      if (!track) return;
+      const maxX = Math.max(0, track.scrollWidth - window.innerWidth + 64);
+      setDims({ maxX, height: maxX + window.innerHeight });
+    };
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [desktop, items.length]);
+
+  // Map scroll progress → horizontal translate + wire charge; trigger discharge at the end.
+  useEffect(() => {
+    if (!desktop || dims.maxX <= 0) return undefined;
+    let raf = 0, chargedLocal = false;
+    const loop = () => {
+      const section = sectionRef.current, track = trackRef.current, wire = wireRef.current;
+      if (section && track) {
+        const total = dims.height - window.innerHeight;
+        const p = total > 0 ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total)) : 0;
+        track.style.transform = `translate3d(${-p * dims.maxX}px,0,0)`;
+        if (wire) wire.style.strokeDashoffset = String(1 - p);
+        if (p > 0.985 && !chargedLocal) { chargedLocal = true; setCharged(true); setFlashKey((k) => k + 1); }
+        else if (p < 0.85 && chargedLocal) { chargedLocal = false; setCharged(false); }
+      }
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+    return () => cancelAnimationFrame(raf);
+  }, [desktop, dims]);
+
+  const header = (
+    <div className="max-w-[1180px] mx-auto px-5 sm:px-8 w-full">
+      <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">A closer look</p>
+      <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">The whole workflow — scroll through it.</h2>
+    </div>
+  );
+
+  if (!desktop) {
+    return (
+      <section className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div className="reveal mb-10">{header}</div>
+        <HScroll>{items.map((c) => <WorkflowCard key={c.title} c={c} />)}</HScroll>
+      </section>
+    );
+  }
+
+  return (
+    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '100vh' }} className="relative">
+      <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center bg-[#FAFAF7]">
+        <div className="mb-10">{header}</div>
+        <div ref={trackRef} className="flex gap-6 px-8 will-change-transform">
+          {items.map((c) => <WorkflowCard key={c.title} c={c} />)}
+          <div className="shrink-0 w-[40px]" />
+        </div>
+
+        {/* Electric wire — charges left→right as you scroll the section */}
+        <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className="absolute bottom-10 left-0 w-full h-16 pointer-events-none z-[2]">
+          <path d={WIRE_PATH} fill="none" stroke="#e7e4dc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          <path ref={wireRef} d={WIRE_PATH} fill="none" stroke="#4F46E5" strokeWidth="2.6" pathLength="1"
+            strokeDasharray="1" strokeDashoffset="1" strokeLinecap="round" strokeLinejoin="round"
+            className={charged ? 'wire-buzz' : ''} style={{ filter: 'drop-shadow(0 0 6px rgba(79,70,229,.9))' }} />
+        </svg>
+
+        {/* Discharge: one-shot burst (re-keyed each crossing) + a glow that lingers while charged */}
+        {charged && (
+          <>
+            <div key={flashKey} className="discharge-flash absolute left-1/2 top-[55%] w-[70vw] h-[70vw] rounded-full pointer-events-none z-[1]"
+              style={{ background: 'radial-gradient(circle, rgba(99,102,241,.5), rgba(34,211,238,.18) 35%, transparent 60%)' }} />
+            <div className="absolute inset-x-0 bottom-0 h-48 pointer-events-none z-[1]"
+              style={{ background: 'linear-gradient(to top, rgba(79,70,229,.20), transparent)' }} />
+            <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-[3] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#4F46E5]">
+              <span className="material-symbols-outlined text-[16px]">bolt</span> fully charged
+            </div>
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -236,6 +367,18 @@ function Btn({ to, children, variant = 'solid', onClick }) {
 }
 
 export default function LoginPage() {
+  // Reveal-on-scroll: fade/slide elements with the `reveal` class in as they enter view.
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return undefined;
+    const io = new IntersectionObserver((entries) => {
+      entries.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add('reveal-in'); io.unobserve(e.target); }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -8% 0px' });
+    document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
   return (
     <div className="min-h-screen w-full bg-[#FAFAF7] text-[#141414] antialiased overflow-x-hidden" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       <BlendCursor />
@@ -334,8 +477,8 @@ export default function LoginPage() {
           <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">From a cold city to a warm client, in three steps.</h2>
         </div>
         <div className="grid md:grid-cols-3 gap-10">
-          {STEPS.map((s) => (
-            <div key={s.n} className="border-t border-[#141414] pt-5">
+          {STEPS.map((s, i) => (
+            <div key={s.n} className="border-t border-[#141414] pt-5 reveal" style={{ transitionDelay: `${i * 90}ms` }}>
               <div className="text-[14px] font-mono text-[#9a968c] mb-3">{s.n}</div>
               <h3 className="text-[20px] font-bold mb-2.5">{s.title}</h3>
               <p className="text-[15px] text-[#5a5a5a] leading-relaxed">{s.body}</p>
@@ -347,13 +490,13 @@ export default function LoginPage() {
       {/* Features */}
       <section id="features" className="bg-white border-y border-[#ece9e1]">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
-          <div className="max-w-2xl mb-14">
+          <div className="max-w-2xl mb-14 reveal">
             <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Why ScoutSaaS</p>
             <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Everything between finding a lead and closing it.</h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-10">
-            {FEATURES.map((f) => (
-              <div key={f.title} className="flex gap-4">
+            {FEATURES.map((f, i) => (
+              <div key={f.title} className="flex gap-4 reveal" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
                 <div className="w-11 h-11 rounded-xl bg-[#f4f2ec] flex items-center justify-center shrink-0">
                   <span className="material-symbols-outlined text-[#4F46E5]">{f.icon}</span>
                 </div>
@@ -367,38 +510,12 @@ export default function LoginPage() {
         </div>
       </section>
 
-      {/* A closer look — horizontally scrollable capability widget */}
-      <section className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
-        <div className="flex items-end justify-between gap-6 mb-10">
-          <div className="max-w-2xl">
-            <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">A closer look</p>
-            <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">The whole workflow — swipe through it.</h2>
-          </div>
-          <span className="hidden md:inline-flex items-center gap-1.5 text-[13px] text-[#9a968c] shrink-0">
-            <span className="material-symbols-outlined text-[18px]">swipe</span> drag or use arrows
-          </span>
-        </div>
-        <HScroll>
-          {CAPABILITIES.map((c) => (
-            <article key={c.title} className="snap-start shrink-0 w-[300px] sm:w-[340px] bg-white border border-[#e7e4dc] rounded-2xl p-6 flex flex-col">
-              <span className="inline-block self-start text-[11px] font-bold uppercase tracking-wider text-[#4F46E5] bg-[#4F46E5]/10 rounded-full px-2.5 py-1 mb-4">{c.tag}</span>
-              <h3 className="text-[19px] font-bold leading-snug mb-2.5">{c.title}</h3>
-              <p className="text-[14px] text-[#5a5a5a] leading-relaxed mb-5">{c.body}</p>
-              <ul className="space-y-2 mt-auto">
-                {c.points.map((p) => (
-                  <li key={p} className="flex items-center gap-2 text-[13px] text-[#3a3a3a]">
-                    <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">check_circle</span>{p}
-                  </li>
-                ))}
-              </ul>
-            </article>
-          ))}
-        </HScroll>
-      </section>
+      {/* A closer look — pinned horizontal scroll with an electric charge/discharge wire */}
+      <WorkflowScroll items={CAPABILITIES} />
 
       {/* Pricing teaser (beta discount framing) */}
       <section id="pricing" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
-        <div className="max-w-2xl mb-12">
+        <div className="max-w-2xl mb-12 reveal">
           <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Pricing</p>
           <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Simple credits. Beta prices locked in.</h2>
           <p className="text-[16px] text-[#5a5a5a] mt-4">Start free. Top up when you're ready — beta pricing is roughly half of what it'll be at launch, and it's locked while you're early.</p>
@@ -408,8 +525,8 @@ export default function LoginPage() {
             { name: 'Free', was: null, now: '₹0', credits: '20 credits', note: 'To try it', cta: 'Start free', highlight: false },
             { name: 'Starter', was: '₹1,999', now: '₹999', credits: '200 credits', note: 'For freelancers', cta: 'Get Starter', highlight: true },
             { name: 'Growth', was: '₹4,999', now: '₹2,499', credits: '600 credits', note: 'For small agencies', cta: 'Get Growth', highlight: false },
-          ].map((p) => (
-            <div key={p.name} className={`rounded-2xl p-7 border ${p.highlight ? 'border-[#141414] bg-white shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-[#e7e4dc] bg-white/70'}`}>
+          ].map((p, i) => (
+            <div key={p.name} style={{ transitionDelay: `${i * 90}ms` }} className={`reveal rounded-2xl p-7 border ${p.highlight ? 'border-[#141414] bg-white shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-[#e7e4dc] bg-white/70'}`}>
               {p.highlight && <div className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#4F46E5] bg-[#4F46E5]/10 rounded-full px-2.5 py-1 mb-3">Most popular · 50% off</div>}
               <div className="text-[15px] font-bold">{p.name}</div>
               <div className="text-[13px] text-[#9a968c] mb-4">{p.note}</div>

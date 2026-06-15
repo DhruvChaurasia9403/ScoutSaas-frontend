@@ -166,9 +166,9 @@ function HScroll({ children }) {
   );
 }
 
-function StageCard({ c, dim }) {
+function StageCard({ c }) {
   return (
-    <article className={`shrink-0 w-[320px] rounded-2xl border border-[#e7e4dc] bg-white p-6 shadow-[0_24px_60px_-34px_rgba(20,20,20,0.3)] transition-all duration-500 ${dim ? 'opacity-35' : 'opacity-100'}`}>
+    <article className="shrink-0 w-[320px] rounded-2xl border border-[#e7e4dc] bg-white p-6 shadow-[0_24px_60px_-34px_rgba(20,20,20,0.3)]">
       <span className="inline-block text-[11px] font-bold uppercase tracking-[0.15em] text-[#4F46E5] mb-3">{c.tag}</span>
       <h3 className="text-[19px] font-bold text-[#141414] leading-snug mb-2.5">{c.title}</h3>
       <p className="text-[14px] text-[#5a5a5a] leading-relaxed mb-5">{c.body}</p>
@@ -232,8 +232,21 @@ function WorkflowScroll() {
         const total = dims.height - window.innerHeight;
         const p = total > 0 ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total)) : 0;
         track.style.transform = `translate3d(${-p * dims.maxX}px,0,0)`;
-        const s = Math.min(N - 1, Math.floor(p * N + 0.0001));
-        if (s !== lastStage) { lastStage = s; setStage(s); }
+        // Center-focus: the cluster nearest the viewport centre is sharp; others fade, blur and shrink.
+        const cx = window.innerWidth / 2;
+        let best = 0, bestDist = Infinity;
+        for (let i = 0; i < N; i++) {
+          const el = track.children[i];
+          if (!el) continue;
+          const r = el.getBoundingClientRect();
+          const dist = Math.abs(r.left + r.width / 2 - cx);
+          const norm = Math.min(1, dist / (window.innerWidth * 0.42));
+          el.style.opacity = String(Math.max(0.1, 1 - norm * 1.25));
+          el.style.transform = `scale(${(1 - norm * 0.14).toFixed(3)})`;
+          el.style.filter = norm > 0.4 ? `blur(${((norm - 0.4) * 6).toFixed(1)}px)` : '';
+          if (dist < bestDist) { bestDist = dist; best = i; }
+        }
+        if (best !== lastStage) { lastStage = best; setStage(best); }
         if (p > 0.96 && !chargedLocal) { chargedLocal = true; setCharged(true); setFlashKey((k) => k + 1); }
         else if (p < 0.9 && chargedLocal) { chargedLocal = false; setCharged(false); }
       }
@@ -258,7 +271,7 @@ function WorkflowScroll() {
                   <h3 className="text-[20px] font-bold text-[#141414]">{st.label}</h3>
                 </div>
                 <p className="text-[14px] text-[#5a5a5a] mb-5 max-w-md">{st.desc}</p>
-                <div className="grid gap-4">{st.cards.map((c) => <StageCard key={c.title} c={c} dim={false} />)}</div>
+                <div className="grid gap-4">{st.cards.map((c) => <StageCard key={c.title} c={c} />)}</div>
               </div>
             ))}
           </div>
@@ -275,7 +288,7 @@ function WorkflowScroll() {
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
           <div className="absolute w-[620px] h-[620px] max-w-[78vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.08), transparent 66%)' }} />
           <img
-            src="/scoutsaas_bot.webp"
+            src="/scoutsaas_orb_cut.webp"
             alt=""
             aria-hidden="true"
             loading="eager"
@@ -303,8 +316,8 @@ function WorkflowScroll() {
         {/* Panning track of stage clusters */}
         <div ref={trackRef} className="absolute inset-0 flex items-center gap-[14vw] px-[14vw] z-[5] will-change-transform">
           {STAGES.map((st, i) => (
-            <div key={st.label} className="shrink-0 flex flex-col gap-4">
-              {st.cards.map((c) => <StageCard key={c.title} c={c} dim={i !== stage} />)}
+            <div key={st.label} className="shrink-0 flex flex-col gap-4 will-change-[transform,opacity]">
+              {st.cards.map((c) => <StageCard key={c.title} c={c} />)}
             </div>
           ))}
           <div className="shrink-0 w-[20vw]" />
@@ -481,7 +494,7 @@ export default function LoginPage() {
       {/* Hero — interactive DotField background; the normal cursor shows here (data-no-cursor) */}
       <section data-no-cursor className="relative overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <DotField dotRadius={1.5} dotSpacing={18} bulgeStrength={60} glowRadius={150} cursorRadius={380} cursorForce={0.1} bulgeOnly gradientFrom="rgba(168,85,247,0.4)" gradientTo="rgba(180,151,207,0.3)" glowColor="#ece7ff" />
+          <DotField dotRadius={1.5} dotSpacing={18} bulgeStrength={60} glowRadius={150} cursorRadius={380} cursorForce={0.1} bulgeOnly gradientFrom="rgba(168,85,247,0.4)" gradientTo="rgba(180,151,207,0.3)" glowColor="#ffffff" />
         </div>
         <div className="relative z-10 max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center">
         <div>

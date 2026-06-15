@@ -3,7 +3,7 @@ import { useSession } from '../../context/SessionContext';
 import { api } from '../../lib/api';
 
 const FIELD =
-  'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
+  'w-full bg-[#f7f5f0] border border-[#e7e4dc] rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
   'placeholder:text-outline outline-none focus:border-[rgba(166,168,255,0.55)] focus:ring-0 transition-colors';
 
 /** Floating "report a problem" button → modal. Submits a ticket (which emails the operator). */
@@ -48,7 +48,7 @@ export default function ReportProblem() {
       <button
         onClick={() => setOpen(true)}
         title="Report a problem"
-        className="fixed bottom-5 right-5 z-[60] w-12 h-12 rounded-full glass-strong border border-white/15 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:scale-105 transition-all shadow-[0_8px_30px_rgba(0,0,0,0.5)]"
+        className="fixed bottom-5 right-5 z-[60] w-12 h-12 rounded-full glass-strong border border-[#e7e4dc] flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:scale-105 transition-all shadow-[0_8px_30px_rgba(20,20,20,0.15)]"
       >
         <span className="material-symbols-outlined">bug_report</span>
       </button>
@@ -56,7 +56,7 @@ export default function ReportProblem() {
       {open && (
         <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={close}>
           <div
-            className="w-full max-w-md glass-panel-elevated bg-[rgba(10,10,16,0.94)] border border-white/10 rounded-2xl p-7"
+            className="w-full max-w-md glass-panel-elevated bg-white border border-[#e7e4dc] rounded-2xl p-7"
             onClick={(e) => e.stopPropagation()}
           >
             {done ? (

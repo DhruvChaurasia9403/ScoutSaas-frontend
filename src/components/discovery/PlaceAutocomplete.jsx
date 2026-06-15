@@ -92,7 +92,7 @@ export default function PlaceAutocomplete({ value, onChange, onSelect, onEnter, 
       </div>
 
       {open && suggestions.length > 0 && (
-        <ul className="absolute z-[70] mt-2 left-0 right-0 bg-[#0b1020] border border-white/12 rounded-2xl overflow-hidden py-1.5 max-h-72 overflow-y-auto shadow-[0_24px_60px_rgba(0,0,0,0.7)] animate-fadeIn">
+        <ul className="absolute z-[70] mt-2 left-0 right-0 bg-white border border-[#e7e4dc] rounded-2xl overflow-hidden py-1.5 max-h-72 overflow-y-auto shadow-[0_24px_60px_rgba(20,20,20,0.15)] animate-fadeIn">
           {suggestions.map((s, i) => (
             <li key={`${s.label}-${i}`}>
               <button
@@ -100,7 +100,7 @@ export default function PlaceAutocomplete({ value, onChange, onSelect, onEnter, 
                 onMouseEnter={() => setActive(i)}
                 onClick={() => choose(s)}
                 className={`w-full flex items-center gap-3 px-5 py-2.5 text-left transition-colors ${
-                  i === active ? 'bg-white/[0.07]' : 'hover:bg-white/[0.05]'
+                  i === active ? 'bg-[#f1efe9]' : 'hover:bg-[#f1efe9]'
                 }`}
               >
                 <span className="material-symbols-outlined text-[18px] text-primary">location_city</span>

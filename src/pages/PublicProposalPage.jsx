@@ -11,7 +11,7 @@ function formatPrice(amountMinor, currency) {
 
 const STATUS_STYLE = {
   SENT: { label: 'Sent', color: 'text-primary' },
-  ACCEPTED: { label: 'Accepted', color: 'text-[#49de80]' },
+  ACCEPTED: { label: 'Accepted', color: 'text-success' },
   DECLINED: { label: 'Declined', color: 'text-error' },
   DRAFT: { label: 'Draft', color: 'text-outline' },
 };
@@ -112,7 +112,7 @@ export default function PublicProposalPage() {
             <ul className="grid sm:grid-cols-2 gap-2">
               {content.deliverables.map((d, i) => (
                 <li key={i} className="flex items-start gap-2 text-on-surface-variant text-sm">
-                  <span className="material-symbols-outlined text-[18px] text-[#49de80] mt-0.5">check_circle</span>
+                  <span className="material-symbols-outlined text-[18px] text-success mt-0.5">check_circle</span>
                   <span>{d}</span>
                 </li>
               ))}

@@ -7,43 +7,36 @@
 
 @layer base {
   :root {
-    color-scheme: dark;
+    color-scheme: light;
   }
   html, body, #root { height: 100%; }
   body {
-    background-color: #060912;
-    color: #E9EDFB;
+    background-color: #FAFAF7;
+    color: #141414;
     font-family: 'Plus Jakarta Sans', sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(166,168,255,0.14); border-radius: 10px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(166,168,255,0.28); }
-  ::selection { background: rgba(99,102,241,0.35); color: #fff; }
+  ::-webkit-scrollbar-thumb { background: rgba(20,20,20,0.18); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: rgba(20,20,20,0.32); }
+  ::selection { background: rgba(79,70,229,0.22); color: #141414; }
 }
 
 @layer components {
-  /* ── Glassmorphism ─────────────────────────────────────────────────── */
-  /* No backdrop-filter: blurring the content behind every card re-rasterizes on each
-     scroll frame and was the main source of scroll jitter. A solid translucent surface
-     over the dark page reads the same but composites for free. */
-  .glass {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
-  }
-  /* keep legacy class name working everywhere it's already used */
-  .glass-panel {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+  /* ── Cards (LIGHT theme) ───────────────────────────────────────────── */
+  /* "glass" is a legacy name; on the light theme these are clean white cards with a
+     hairline border and soft shadow (no backdrop-filter — cheaper + crisper). */
+  .glass, .glass-panel {
+    background: #FFFFFF;
+    border: 1px solid #E7E4DC;
+    box-shadow: 0 1px 2px rgba(20, 20, 20, 0.04), 0 14px 36px -26px rgba(20, 20, 20, 0.18);
   }
   .glass-strong, .glass-panel-elevated {
-    background: rgba(17, 20, 38, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 40px 90px -28px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+    background: #FFFFFF;
+    border: 1px solid #E7E4DC;
+    box-shadow: 0 30px 70px -30px rgba(20, 20, 20, 0.30);
   }
 
   /* ── Cursor-proximity glow card ────────────────────────────────────── */
@@ -64,7 +57,7 @@
     border-radius: inherit;
     padding: 1px;
     background: radial-gradient(220px circle at var(--mx) var(--my),
-      rgba(166,168,255,0.55), rgba(99,102,241,0.0) 60%);
+      rgba(99,102,241,0.6), rgba(99,102,241,0.0) 60%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -88,13 +81,13 @@
 
   /* ── Gradient text ─────────────────────────────────────────────────── */
   .text-gradient {
-    background: linear-gradient(110deg, #C9CAFF 0%, #A6A8FF 40%, #6FE3F5 100%);
+    background: linear-gradient(110deg, #4F46E5 0%, #7C3AED 50%, #0891B2 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   .text-gradient-amber {
-    background: linear-gradient(110deg, #FFE2A6 0%, #FFC65C 100%);
+    background: linear-gradient(110deg, #D97706 0%, #B45309 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -112,7 +105,7 @@
   .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
   .skeleton-pulse {
-    background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 75%);
+    background: linear-gradient(90deg, rgba(20,20,20,0.04) 25%, rgba(20,20,20,0.09) 50%, rgba(20,20,20,0.04) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.8s infinite linear;
   }
@@ -140,14 +133,14 @@
 /* ── Ambient backgrounds ─────────────────────────────────────────────── */
 .grid-bg {
   background-image:
-    linear-gradient(rgba(166,168,255,0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166,168,255,0.025) 1px, transparent 1px);
+    linear-gradient(rgba(20,20,20,0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(20,20,20,0.035) 1px, transparent 1px);
   background-size: 44px 44px;
 }
 .aurora-bg {
-  background: radial-gradient(1200px 600px at 15% -10%, rgba(99,102,241,0.16), transparent 60%),
-              radial-gradient(900px 500px at 90% 0%, rgba(34,211,238,0.10), transparent 55%),
-              radial-gradient(800px 600px at 70% 100%, rgba(124,58,237,0.12), transparent 60%);
+  background: radial-gradient(1200px 600px at 15% -10%, rgba(99,102,241,0.07), transparent 60%),
+              radial-gradient(900px 500px at 90% 0%, rgba(8,145,178,0.05), transparent 55%),
+              radial-gradient(800px 600px at 70% 100%, rgba(124,58,237,0.06), transparent 60%);
 }
 
 /* Ambient glows are STATIC. Continuously animating a 150px-blur layer makes the browser

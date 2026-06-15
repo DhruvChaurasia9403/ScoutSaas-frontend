@@ -58,11 +58,11 @@ function AppShell() {
 
       <div className="flex flex-col h-screen lg:ml-[264px]">
         {/* Mobile top bar with the menu toggle (hidden on lg, where the rail is always visible) */}
-        <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-white/[0.07] bg-[rgba(10,13,24,0.96)] shrink-0 z-30">
+        <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-[#e7e4dc] bg-white/95 backdrop-blur-sm shrink-0 z-30">
           <button
             onClick={() => setNavOpen(true)}
             aria-label="Open navigation menu"
-            className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-white/[0.06] active:scale-95 transition"
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-[#f1efe9] active:scale-95 transition"
           >
             <span className="material-symbols-outlined">menu</span>
           </button>

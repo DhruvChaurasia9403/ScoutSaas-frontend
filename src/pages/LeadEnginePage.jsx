@@ -49,7 +49,7 @@ export default function LeadEnginePage() {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto relative grid-bg">
-      <div className="fixed top-[-20%] left-[24%] w-[820px] h-[820px] bg-primary-container rounded-full blur-[160px] opacity-[0.08] pointer-events-none z-0 animate-glow-drift" />
+      <div className="fixed top-[-20%] left-[24%] w-[820px] h-[820px] bg-primary-container rounded-full blur-[160px] opacity-[0.05] pointer-events-none z-0 animate-glow-drift" />
 
       <div className="max-w-[1480px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-7 z-10 relative">
         {/* ── Header ── */}
@@ -92,7 +92,7 @@ export default function LeadEnginePage() {
 
             <NicheSelect value={niches} onChange={setNiches} disabled={running} />
 
-            <div className="flex items-center justify-between flex-wrap gap-3 border-t border-white/[0.06] pt-4">
+            <div className="flex items-center justify-between flex-wrap gap-3 border-t border-[#e7e4dc] pt-4">
               <div className="flex items-center gap-2 text-[12px] text-outline">
                 <span className="material-symbols-outlined text-[16px] text-secondary">bolt</span>
                 Each run costs <span className="text-secondary font-semibold">{config.searchCost} credits</span>
@@ -152,7 +152,7 @@ export default function LeadEnginePage() {
 
         {/* ── Roster ── */}
         <section className="glass rounded-2xl overflow-hidden flex flex-col">
-          <div className="px-6 py-4 border-b border-white/[0.06] flex justify-between items-center bg-white/[0.015]">
+          <div className="px-6 py-4 border-b border-[#e7e4dc] flex justify-between items-center bg-[#f7f5f0]">
             <h2 className="text-[17px] font-semibold text-on-surface flex items-center gap-2">
               <span className="material-symbols-outlined text-primary">table_rows</span>
               Target Roster
@@ -163,7 +163,7 @@ export default function LeadEnginePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse">
               <thead>
-                <tr className="font-mono text-[11px] text-outline uppercase tracking-wider border-b border-white/[0.06]">
+                <tr className="font-mono text-[11px] text-outline uppercase tracking-wider border-b border-[#e7e4dc]">
                   <th className="px-6 py-4 font-medium">Company</th>
                   <th className="px-6 py-4 font-medium">Niche</th>
                   <th className="px-6 py-4 font-medium">Location</th>
@@ -172,7 +172,7 @@ export default function LeadEnginePage() {
                   <th className="px-6 py-4 font-medium text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-white/[0.04]">
+              <tbody className="divide-y divide-[#e7e4dc]">
                 {loading ? (
                   Array.from({ length: SKELETON_COUNT }).map((_, i) => <SkeletonRow key={i} />)
                 ) : leads.length === 0 ? (
@@ -188,7 +188,7 @@ export default function LeadEnginePage() {
                     <tr
                       key={lead.id}
                       onClick={() => setSelectedLead(lead)}
-                      className="hover:bg-white/[0.03] transition-colors cursor-pointer group"
+                      className="hover:bg-[#f7f5f0] transition-colors cursor-pointer group"
                     >
                       <td className="px-6 py-5">
                         <div className="font-semibold text-on-surface group-hover:text-primary transition-colors">{lead.companyName}</div>
@@ -214,7 +214,7 @@ export default function LeadEnginePage() {
                       <td className="px-6 py-5 text-right">
                         <button
                           onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }}
-                          className="px-4 py-2 rounded-lg glass text-sm font-semibold hover:bg-white/[0.08] transition-colors"
+                          className="px-4 py-2 rounded-lg glass text-sm font-semibold hover:bg-[#ece9e1] transition-colors"
                         >
                           Inspect
                         </button>
@@ -227,7 +227,7 @@ export default function LeadEnginePage() {
           </div>
 
           {!loading && leads.length > 0 && (
-            <div className="px-6 py-3 border-t border-white/[0.06] flex justify-end bg-white/[0.015]">
+            <div className="px-6 py-3 border-t border-[#e7e4dc] flex justify-end bg-[#f7f5f0]">
               <Pagination page={page} totalPages={totalPages} total={total} onPage={loadPage} />
             </div>
           )}

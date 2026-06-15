@@ -44,7 +44,7 @@ function BulkModal({ orgId, onClose, onStarted }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md glass-panel-elevated bg-[rgba(10,10,16,0.94)] border border-white/10 rounded-2xl p-7"
+        className="w-full max-w-md glass-panel-elevated bg-white border border-[#e7e4dc] rounded-2xl p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 mb-1">
@@ -180,7 +180,7 @@ export default function BulkSendPanel() {
               Cancel
             </button>
           </div>
-          <div className="h-1.5 rounded-full bg-white/[0.06] overflow-hidden">
+          <div className="h-1.5 rounded-full bg-[#f1efe9] overflow-hidden">
             <div className="h-full bg-gradient-to-r from-primary to-tertiary transition-all" style={{ width: `${progressPct}%` }} />
           </div>
           <div className="flex items-center gap-4 mt-2 text-[11px] text-outline font-mono uppercase tracking-wider">

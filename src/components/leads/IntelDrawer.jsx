@@ -12,7 +12,7 @@ function HealthScoreRing({ score }) {
   return (
     <div className="relative w-32 h-32 flex items-center justify-center">
       <svg className="w-full h-full -rotate-90" viewBox="0 0 100 100">
-        <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(255,255,255,0.05)" strokeWidth="8" />
+        <circle cx="50" cy="50" r={radius} fill="none" stroke="rgba(20,20,20,0.08)" strokeWidth="8" />
         <circle
           cx="50" cy="50" r={radius} fill="none"
           stroke={color}
@@ -381,14 +381,14 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
       />
 
       <aside
-        className={`fixed top-0 right-0 h-screen w-[600px] glass-panel-elevated z-[70] flex flex-col shadow-[-20px_0_40px_rgba(0,0,0,0.5)] border-l border-[rgba(255,255,255,0.1)] bg-[rgba(10,10,10,0.9)] transition-transform duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
+        className={`fixed top-0 right-0 h-screen w-[600px] glass-panel-elevated z-[70] flex flex-col shadow-[-20px_0_40px_rgba(20,20,20,0.15)] border-l border-[#e7e4dc] bg-white transition-transform duration-[400ms] ease-[cubic-bezier(0.16,1,0.3,1)] ${
           visible && lead ? 'translate-x-0' : 'translate-x-full'
         }`}
       >
         {lead && (
           <>
             {/* Header */}
-            <div className="px-8 py-6 border-b border-[rgba(255,255,255,0.08)] flex justify-between items-center relative overflow-hidden shrink-0">
+            <div className="px-8 py-6 border-b border-[#e7e4dc] flex justify-between items-center relative overflow-hidden shrink-0">
               <div className="absolute top-0 right-0 w-64 h-64 bg-primary blur-[80px] opacity-10 rounded-full pointer-events-none" />
               <div>
                 <div className="flex items-center gap-2 mb-1">
@@ -402,7 +402,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
               </div>
               <button
                 onClick={handleClose}
-                className="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-[rgba(255,255,255,0.1)] transition-colors"
+                className="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-[#ece9e1] transition-colors"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -421,7 +421,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                         key={next}
                         onClick={() => handleStageChange(next)}
                         disabled={changingStage}
-                        className="px-3 py-1.5 rounded-full glass-panel text-[11px] font-semibold hover:bg-[rgba(255,255,255,0.1)] transition-colors disabled:opacity-50 flex items-center gap-1"
+                        className="px-3 py-1.5 rounded-full glass-panel text-[11px] font-semibold hover:bg-[#ece9e1] transition-colors disabled:opacity-50 flex items-center gap-1"
                       >
                         <span className="material-symbols-outlined text-[14px]">arrow_forward</span>
                         {STAGE_SHORT[next]}
@@ -450,7 +450,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                 <button
                   onClick={handleAnalyze}
                   disabled={analyzing}
-                  className="bg-inverse-primary hover:bg-primary-container text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                  className="bg-primary-container hover:bg-primary text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
                 >
                   <span className={`material-symbols-outlined text-[16px] ${analyzing ? 'animate-spin' : ''}`}>
                     {analyzing ? 'progress_activity' : 'auto_awesome'}
@@ -534,7 +534,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                   </div>
                   <p className="text-on-surface-variant text-sm leading-relaxed">{analysis.summary}</p>
                   {analysis.recommendations?.length > 0 && (
-                    <ul className="mt-4 pt-4 border-t border-[rgba(255,255,255,0.05)] space-y-3">
+                    <ul className="mt-4 pt-4 border-t border-[#e7e4dc] space-y-3">
                       {analysis.recommendations.map((rec, i) => (
                         <li key={i} className="flex items-start gap-2">
                           <span className="material-symbols-outlined text-[18px] text-primary mt-0.5">build</span>
@@ -591,16 +591,16 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                   </div>
                 )}
 
-                <div className="bg-surface-container-low rounded-xl border border-[rgba(255,255,255,0.05)] overflow-hidden focus-within:border-primary transition-colors">
+                <div className="bg-surface-container-low rounded-xl border border-[#e7e4dc] overflow-hidden focus-within:border-primary transition-colors">
                   {channel === 'EMAIL' && (
                     <>
-                      <div className="flex items-center px-4 py-3 border-b border-[rgba(255,255,255,0.05)]">
+                      <div className="flex items-center px-4 py-3 border-b border-[#e7e4dc]">
                         <span className="text-outline text-sm w-16">To:</span>
-                        <span className="text-on-surface text-sm bg-[rgba(255,255,255,0.05)] px-2 py-1 rounded">
+                        <span className="text-on-surface text-sm bg-[#f1efe9] px-2 py-1 rounded">
                           {lead.email || '—'}
                         </span>
                       </div>
-                      <div className="flex items-center px-4 py-3 border-b border-[rgba(255,255,255,0.05)]">
+                      <div className="flex items-center px-4 py-3 border-b border-[#e7e4dc]">
                         <span className="text-outline text-sm w-16">Subject:</span>
                         <input
                           type="text"
@@ -620,7 +620,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       className="w-full h-full bg-transparent border-none outline-none text-on-surface-variant text-sm resize-none focus:ring-0 p-0"
                     />
                   </div>
-                  <div className="bg-[rgba(255,255,255,0.02)] px-4 py-3 border-t border-[rgba(255,255,255,0.05)] flex justify-between items-center">
+                  <div className="bg-[#f7f5f0] px-4 py-3 border-t border-[#e7e4dc] flex justify-between items-center">
                     <button
                       onClick={handleSaveDraft}
                       disabled={!currentDraft || savingDraft}
@@ -649,7 +649,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                             onClick={handleSend}
                             disabled={sending || !gmail?.connected || !lead.email || contactBlocked}
                             title={contactBlocked ? contact.reason : (!gmail?.connected ? 'Connect Gmail first' : (!lead.email ? 'No recipient email' : ''))}
-                            className="glass-panel hover:bg-[rgba(255,255,255,0.1)] text-on-surface px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="glass-panel hover:bg-[#ece9e1] text-on-surface px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <span className={`material-symbols-outlined text-[16px] ${sending ? 'animate-spin' : ''}`}>
                               {sending ? 'progress_activity' : 'send'}
@@ -662,7 +662,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                         onClick={handleGenerate}
                         disabled={!hasAnalysis || generatingOutreach || contactBlocked}
                         title={contactBlocked ? contact.reason : (hasAnalysis ? '' : 'Analyze the lead first')}
-                        className="bg-inverse-primary hover:bg-primary-container text-white px-5 py-2 rounded text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
+                        className="bg-primary-container hover:bg-primary text-white px-5 py-2 rounded text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <span className={`material-symbols-outlined text-[16px] ${generatingOutreach ? 'animate-spin' : ''}`}>
                           {generatingOutreach ? 'progress_activity' : 'auto_awesome'}
@@ -688,7 +688,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                 {gmail?.connected && !gmail?.canRead && (
                   <button
                     onClick={connectGmail}
-                    className="w-full mb-3 flex items-center gap-2 px-4 py-2.5 glass-panel rounded-xl border border-[rgba(233,195,73,0.2)] text-secondary text-xs hover:bg-[rgba(255,255,255,0.05)] transition-colors text-left"
+                    className="w-full mb-3 flex items-center gap-2 px-4 py-2.5 glass-panel rounded-xl border border-[rgba(233,195,73,0.2)] text-secondary text-xs hover:bg-[#f1efe9] transition-colors text-left"
                   >
                     <span className="material-symbols-outlined text-[16px] shrink-0">sync_problem</span>
                     <span>Reply detection is off. Reconnect Gmail to auto-stop sequences (and flag replies) when a lead writes back.</span>
@@ -757,7 +757,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       onClick={handleStartFollowups}
                       disabled={followupBusy || !gmail?.connected || !lead.email || contactBlocked}
                       title={contactBlocked ? contact.reason : (!gmail?.connected ? 'Connect Gmail first' : (!lead.email ? 'No recipient email' : ''))}
-                      className="bg-inverse-primary hover:bg-primary-container text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                      className="bg-primary-container hover:bg-primary text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                     >
                       <span className={`material-symbols-outlined text-[16px] ${followupBusy ? 'animate-spin' : ''}`}>
                         {followupBusy ? 'progress_activity' : 'schedule_send'}
@@ -795,7 +795,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       onClick={handleGenerateProposal}
                       disabled={proposalBusy || !hasAnalysis}
                       title={hasAnalysis ? '' : 'Analyze the lead first'}
-                      className="bg-inverse-primary hover:bg-primary-container text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+                      className="bg-primary-container hover:bg-primary text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
                     >
                       <span className={`material-symbols-outlined text-[16px] ${proposalBusy ? 'animate-spin' : ''}`}>
                         {proposalBusy ? 'progress_activity' : 'description'}
@@ -810,7 +810,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       value={proposalTitle}
                       onChange={(e) => setProposalTitle(e.target.value)}
                       placeholder="Proposal title"
-                      className="bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-2 text-sm text-on-surface font-medium focus:border-primary outline-none focus:ring-0"
+                      className="bg-surface-container-low rounded-lg border border-[#e7e4dc] px-3 py-2 text-sm text-on-surface font-medium focus:border-primary outline-none focus:ring-0"
                     />
 
                     {proposal.content?.summary && (
@@ -838,7 +838,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                         value={proposalPrice}
                         onChange={(e) => setProposalPrice(e.target.value)}
                         placeholder="Amount (₹)"
-                        className="w-40 bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-1.5 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+                        className="w-40 bg-surface-container-low rounded-lg border border-[#e7e4dc] px-3 py-1.5 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
                       />
                       <span className="text-outline text-xs">{proposal.currency || 'INR'}</span>
                     </div>
@@ -847,7 +847,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       <button
                         onClick={handleSaveProposal}
                         disabled={proposalBusy}
-                        className="glass-panel hover:bg-[rgba(255,255,255,0.1)] text-on-surface px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-1.5 disabled:opacity-40"
+                        className="glass-panel hover:bg-[#ece9e1] text-on-surface px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-1.5 disabled:opacity-40"
                       >
                         <span className="material-symbols-outlined text-[16px]">save</span>
                         Save
@@ -865,7 +865,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       <button
                         onClick={handleShareProposal}
                         disabled={proposalBusy}
-                        className="ml-auto bg-inverse-primary hover:bg-primary-container text-white px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-1.5 disabled:opacity-40"
+                        className="ml-auto bg-primary-container hover:bg-primary text-white px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-1.5 disabled:opacity-40"
                       >
                         <span className="material-symbols-outlined text-[16px]">
                           {shareCopied ? 'check' : 'link'}
@@ -881,7 +881,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                     )}
 
                     {proposal.status === 'SENT' && (
-                      <div className="flex gap-2 pt-1 border-t border-[rgba(255,255,255,0.05)]">
+                      <div className="flex gap-2 pt-1 border-t border-[#e7e4dc]">
                         <button
                           onClick={() => handleProposalStatus('ACCEPTED')}
                           disabled={proposalBusy}
@@ -913,12 +913,12 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                     onChange={(e) => setNoteBody(e.target.value)}
                     placeholder="Add a note…"
                     rows={2}
-                    className="flex-1 bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] p-3 text-sm text-on-surface-variant resize-none focus:border-primary outline-none focus:ring-0"
+                    className="flex-1 bg-surface-container-low rounded-lg border border-[#e7e4dc] p-3 text-sm text-on-surface-variant resize-none focus:border-primary outline-none focus:ring-0"
                   />
                   <button
                     onClick={handleAddNote}
                     disabled={!noteBody.trim() || addingNote}
-                    className="bg-[rgba(255,255,255,0.05)] hover:bg-[rgba(255,255,255,0.1)] border border-[rgba(255,255,255,0.1)] text-on-surface px-4 rounded text-[11px] font-semibold uppercase tracking-widest transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+                    className="bg-[#f1efe9] hover:bg-[#ece9e1] border border-[#e7e4dc] text-on-surface px-4 rounded text-[11px] font-semibold uppercase tracking-widest transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     {addingNote ? '…' : 'Add'}
                   </button>

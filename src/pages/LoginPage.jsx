@@ -37,8 +37,10 @@ const FAQS = [
 // Placeholder agency wordmarks — swap for real, confirmed client logos once deals are signed.
 const TRUSTED_BY = ['Northbeam', 'Pixelforge', 'Loomwork', 'Vellum', 'Forge Labs', 'Studio Kern', 'Halcyon', 'Brightwork'];
 
-// A circular follower that inverts whatever's beneath it (white→black, black→white) via
-// mix-blend-difference. Lerped for smoothness; skipped on touch devices.
+// Circular follower that inverts whatever's beneath it (white→black, black→white) via
+// mix-blend-difference. Physics: position is lerped toward the pointer; a scroll-velocity
+// term (accumulated from scroll deltas, friction-decayed each frame) drives a spring on the
+// scale — so it swells while you scroll and eases back to a dot when you stop. Touch skips it.
 function BlendCursor() {
   const ref = useRef(null);
   useEffect(() => {
@@ -46,21 +48,31 @@ function BlendCursor() {
     const el = ref.current;
     let raf = 0;
     let x = window.innerWidth / 2, y = window.innerHeight / 2, tx = x, ty = y;
+    let scale = 1, vel = 0, lastY = window.scrollY;
     const onMove = (e) => { tx = e.clientX; ty = e.clientY; };
+    const onScroll = () => { vel += Math.abs(window.scrollY - lastY); lastY = window.scrollY; };
     const loop = () => {
-      x += (tx - x) * 0.18; y += (ty - y) * 0.18;
-      if (el) el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      x += (tx - x) * 0.2; y += (ty - y) * 0.2;       // smooth follow
+      vel *= 0.86;                                      // friction
+      const target = 1 + Math.min(vel * 0.05, 3.2);     // swell with scroll speed (up to ~4.2x)
+      scale += (target - scale) * 0.14;                 // springy ease back to a dot
+      if (el) el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
       raf = requestAnimationFrame(loop);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     raf = requestAnimationFrame(loop);
-    return () => { window.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
   return (
     <div
       ref={ref}
       aria-hidden="true"
-      className="hidden lg:block fixed top-0 left-0 w-9 h-9 rounded-full bg-white mix-blend-difference pointer-events-none z-[9999]"
+      className="hidden lg:block fixed top-0 left-0 w-8 h-8 rounded-full bg-white mix-blend-difference pointer-events-none z-[9999]"
       style={{ willChange: 'transform' }}
     />
   );
@@ -80,6 +92,39 @@ function BrandMarquee({ items }) {
       <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
         <Group />
         <Group />
+      </div>
+    </div>
+  );
+}
+
+// Detailed capability cards for the horizontally-scrollable "closer look" widget.
+const CAPABILITIES = [
+  { tag: 'Discover', title: 'Real businesses, never stale lists', body: 'Type a city and pick from 17 niches. Each run pulls live local businesses from OpenStreetMap and keeps only the ones you can actually reach.', points: ['Up to 20 leads per run', 'Email / phone / website filter', 'No duplicate lists across users'] },
+  { tag: 'Audit', title: 'AI scores the opportunity', body: 'One click measures a site’s real facts and turns them into six 0–100 scores plus a ranked list of gaps you can pitch against.', points: ['Website · SEO · mobile · social', 'Ranked gaps + recommended fixes', 'Grounded in measured facts'] },
+  { tag: 'Outreach', title: 'Messages that cite real gaps', body: 'Generate channel-specific outreach in your voice that references 2–3 concrete findings from the audit. Edit anything before it goes.', points: ['Email · LinkedIn · WhatsApp', 'Cites the lead’s actual gaps', 'Signed with your name'] },
+  { tag: 'Send', title: 'From your own Gmail', body: 'Connect once and outreach sends as you — far better deliverability than a shared domain, and replies land in your normal inbox.', points: ['Sends as you', 'Suppression + cooldown checks', 'Opt-out handled automatically'] },
+  { tag: 'Follow up', title: 'Cadence that stops on a reply', body: 'A Day 3 / 7 / 14 nudge sequence runs itself and cancels the instant a prospect replies — detected automatically from your inbox.', points: ['Auto reply-detection', 'Cancels on reply', 'No manual chasing'] },
+  { tag: 'Close', title: 'CRM + shareable proposals', body: 'Track every lead New → Won with notes and a timeline, then turn an audit into a client-ready proposal behind a public link.', points: ['Pipeline + activity timeline', 'AI-drafted proposal', 'No-login share link'] },
+  { tag: 'Scale', title: 'Bulk auto-send', body: 'Queue up to 200 leads and a background worker analyses, drafts and sends each one — pausing cleanly on daily caps or low credits.', points: ['Hands-off outreach', 'Daily-cap aware', 'Emails you when done'] },
+  { tag: 'Measure', title: 'Analytics + API access', body: 'See a funnel from discovered → won, and drive the whole engine programmatically from Claude or your own scripts via MCP.', points: ['Conversion funnel', 'MCP / API tools', 'Built for power users'] },
+];
+
+// Horizontally-scrollable widget: snap-scroll on touch, arrow nudges on desktop.
+function HScroll({ children }) {
+  const ref = useRef(null);
+  const nudge = (d) => ref.current?.scrollBy({ left: d * 360, behavior: 'smooth' });
+  return (
+    <div>
+      <div ref={ref} className="flex gap-5 overflow-x-auto snap-x snap-mandatory pb-2 -mx-5 px-5 sm:mx-0 sm:px-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+        {children}
+      </div>
+      <div className="hidden sm:flex gap-2 mt-6">
+        <button onClick={() => nudge(-1)} aria-label="Scroll left" className="w-10 h-10 rounded-full border border-[#dcd8ce] flex items-center justify-center hover:bg-white transition">
+          <span className="material-symbols-outlined text-[20px]">arrow_back</span>
+        </button>
+        <button onClick={() => nudge(1)} aria-label="Scroll right" className="w-10 h-10 rounded-full border border-[#dcd8ce] flex items-center justify-center hover:bg-white transition">
+          <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
+        </button>
       </div>
     </div>
   );
@@ -320,6 +365,35 @@ export default function LoginPage() {
             ))}
           </div>
         </div>
+      </section>
+
+      {/* A closer look — horizontally scrollable capability widget */}
+      <section className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div className="flex items-end justify-between gap-6 mb-10">
+          <div className="max-w-2xl">
+            <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">A closer look</p>
+            <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">The whole workflow — swipe through it.</h2>
+          </div>
+          <span className="hidden md:inline-flex items-center gap-1.5 text-[13px] text-[#9a968c] shrink-0">
+            <span className="material-symbols-outlined text-[18px]">swipe</span> drag or use arrows
+          </span>
+        </div>
+        <HScroll>
+          {CAPABILITIES.map((c) => (
+            <article key={c.title} className="snap-start shrink-0 w-[300px] sm:w-[340px] bg-white border border-[#e7e4dc] rounded-2xl p-6 flex flex-col">
+              <span className="inline-block self-start text-[11px] font-bold uppercase tracking-wider text-[#4F46E5] bg-[#4F46E5]/10 rounded-full px-2.5 py-1 mb-4">{c.tag}</span>
+              <h3 className="text-[19px] font-bold leading-snug mb-2.5">{c.title}</h3>
+              <p className="text-[14px] text-[#5a5a5a] leading-relaxed mb-5">{c.body}</p>
+              <ul className="space-y-2 mt-auto">
+                {c.points.map((p) => (
+                  <li key={p} className="flex items-center gap-2 text-[13px] text-[#3a3a3a]">
+                    <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">check_circle</span>{p}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </HScroll>
       </section>
 
       {/* Pricing teaser (beta discount framing) */}

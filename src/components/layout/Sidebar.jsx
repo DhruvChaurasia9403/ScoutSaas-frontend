@@ -17,8 +17,8 @@ const FOOTER_ITEMS = [
 
 function navClass({ isActive }) {
   return isActive
-    ? 'flex items-center gap-3 px-5 py-3 mx-3 rounded-xl text-primary bg-[rgba(99,102,241,0.12)] border border-[rgba(166,168,255,0.2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-    : 'flex items-center gap-3 px-5 py-3 mx-3 rounded-xl text-on-surface-variant hover:bg-white/[0.05] hover:text-on-surface transition-all duration-200 border border-transparent';
+    ? 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-primary bg-[rgba(99,102,241,0.12)] border border-[rgba(166,168,255,0.2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
+    : 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-on-surface-variant hover:bg-white/[0.05] hover:text-on-surface transition-all duration-200 border border-transparent';
 }
 
 export default function Sidebar() {
@@ -30,44 +30,41 @@ export default function Sidebar() {
     : NAV_ITEMS;
 
   return (
-    <nav className="fixed left-0 top-0 h-screen w-[264px] bg-[rgba(8,11,20,0.85)] backdrop-blur-2xl border-r border-white/[0.07] flex flex-col py-6 z-50 overflow-y-auto">
-      <div className="min-h-0 flex flex-col">
-        {/* Logo */}
-        <div className="px-6 mb-8 flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow shrink-0">
-            <span className="material-symbols-outlined icon-filled text-[20px] text-white">bolt</span>
-          </div>
-          <div>
-            <h1 className="text-[18px] font-extrabold text-on-surface leading-none tracking-tight">ScoutSaaS</h1>
-            <p className="font-mono text-[10px] text-primary mt-1 opacity-80 uppercase tracking-[0.2em]">Lead Engine</p>
-          </div>
+    <nav className="fixed left-0 top-0 h-screen w-[264px] bg-[rgba(10,13,24,0.96)] border-r border-white/[0.07] flex flex-col py-6 z-50 overflow-y-auto">
+      {/* Logo */}
+      <div className="px-6 mb-7 flex items-center gap-3 shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow shrink-0">
+          <span className="material-symbols-outlined icon-filled text-[20px] text-white">bolt</span>
         </div>
-
-        {/* Nav */}
-        <ul className="space-y-1">
-          {navItems.map(({ to, label, icon, end }) => (
-            <li key={to}>
-              <NavLink to={to} end={end} className={navClass}>
-                {({ isActive }) => (
-                  <>
-                    <span className={`material-symbols-outlined text-[22px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>
-                    <span className={`text-[14px] tracking-wide ${isActive ? 'font-semibold' : ''}`}>{label}</span>
-                  </>
-                )}
-              </NavLink>
-            </li>
-          ))}
-        </ul>
-
-        {/* Credit meter */}
-        <div className="px-3 mt-6">
-          <CreditMeter balance={credits} onBuy={() => setBuyOpen(true)} compact />
+        <div>
+          <h1 className="text-[18px] font-extrabold text-on-surface leading-none tracking-tight">ScoutSaaS</h1>
+          <p className="font-mono text-[10px] text-primary mt-1 opacity-80 uppercase tracking-[0.2em]">Lead Engine</p>
         </div>
       </div>
 
-      {/* Footer */}
-      <div className="mt-auto pt-4">
-        <ul className="space-y-1 mb-2">
+      {/* Primary nav */}
+      <ul className="space-y-1 shrink-0">
+        {navItems.map(({ to, label, icon, end }) => (
+          <li key={to}>
+            <NavLink to={to} end={end} className={navClass}>
+              {({ isActive }) => (
+                <>
+                  <span className={`material-symbols-outlined text-[22px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>
+                  <span className={`text-[14px] tracking-wide ${isActive ? 'font-semibold' : ''}`}>{label}</span>
+                </>
+              )}
+            </NavLink>
+          </li>
+        ))}
+      </ul>
+
+      {/* Account cluster — pinned to the bottom; the whole nav scrolls if the viewport is short */}
+      <div className="mt-auto pt-6 shrink-0">
+        <div className="px-3 mb-4">
+          <CreditMeter balance={credits} onBuy={() => setBuyOpen(true)} compact />
+        </div>
+
+        <ul className="space-y-1 mb-1">
           {FOOTER_ITEMS.map(({ to, label, icon }) => (
             <li key={to}>
               <NavLink to={to} className={navClass}>

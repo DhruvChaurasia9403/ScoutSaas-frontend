@@ -5,12 +5,22 @@ import { Component, useRef } from 'react';
 // within a radius. Pure CSS-variable updates on pointer move (no re-renders).
 export function GlowCard({ as: Tag = 'div', className = '', children, onPointerMove, onPointerEnter, onPointerLeave, ...props }) {
   const ref = useRef(null);
+  const rafRef = useRef(0);
+  const posRef = useRef({ x: 0, y: 0 });
+  // rAF-throttle the CSS-var writes: pointermove fires far faster than the screen
+  // refreshes, and each write repaints the glow gradient. Coalescing to one write per
+  // frame removes the paint storm (the prior cause of jitter while moving the mouse).
   function handleMove(e) {
-    const el = ref.current;
-    if (el) {
-      const r = el.getBoundingClientRect();
-      el.style.setProperty('--mx', `${e.clientX - r.left}px`);
-      el.style.setProperty('--my', `${e.clientY - r.top}px`);
+    posRef.current = { x: e.clientX, y: e.clientY };
+    if (!rafRef.current) {
+      rafRef.current = requestAnimationFrame(() => {
+        rafRef.current = 0;
+        const el = ref.current;
+        if (!el) return;
+        const r = el.getBoundingClientRect();
+        el.style.setProperty('--mx', `${posRef.current.x - r.left}px`);
+        el.style.setProperty('--my', `${posRef.current.y - r.top}px`);
+      });
     }
     onPointerMove?.(e);
   }

@@ -150,18 +150,10 @@
               radial-gradient(800px 600px at 70% 100%, rgba(124,58,237,0.12), transparent 60%);
 }
 
-/* translate-only (no scale): scaling a 150px-blur layer re-rasterizes the blur every
-   frame and is the main cause of scroll jitter; translate is pure GPU compositing. */
-@keyframes glow-drift {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(36px, 26px); }
-}
-@keyframes glow-drift-slow {
-  0%, 100% { transform: translate(0, 0); }
-  50% { transform: translate(-28px, -20px); }
-}
-.animate-glow-drift { animation: glow-drift 16s ease-in-out infinite; will-change: transform; }
-.animate-glow-drift-slow { animation: glow-drift-slow 22s ease-in-out infinite; will-change: transform; }
+/* Ambient glows are STATIC. Continuously animating a 150px-blur layer makes the browser
+   composite a huge texture every frame — imperceptible drift, real per-frame cost that
+   janks weaker GPUs. Static looks identical and costs nothing after the first paint. */
+.animate-glow-drift, .animate-glow-drift-slow { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .animate-glow-drift, .animate-glow-drift-slow,

@@ -188,7 +188,7 @@ export default function ActivityGlobe({ businesses = [], users = [] }) {
   return (
     <Canvas
       camera={{ position: [0, 0.6, 4.6], fov: 42 }}
-      dpr={[1, 1.8]}
+      dpr={[1, 1.5]}
       gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
       style={{ width: '100%', height: '100%' }}
     >

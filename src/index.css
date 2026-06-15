@@ -24,32 +24,24 @@
   ::selection { background: rgba(99,102,241,0.35); color: #fff; }
 }
 
-/* Smooth in-page scrolling (e.g. the landing "see how it works" anchor) — motion-safe. */
-@media (prefers-reduced-motion: no-preference) {
-  html { scroll-behavior: smooth; }
-}
-
 @layer components {
   /* ── Glassmorphism ─────────────────────────────────────────────────── */
+  /* No backdrop-filter: blurring the content behind every card re-rasterizes on each
+     scroll frame and was the main source of scroll jitter. A solid translucent surface
+     over the dark page reads the same but composites for free. */
   .glass {
-    background: rgba(255, 255, 255, 0.035);
-    backdrop-filter: blur(12px) saturate(135%);
-    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
   }
   /* keep legacy class name working everywhere it's already used */
   .glass-panel {
-    background: rgba(255, 255, 255, 0.035);
-    backdrop-filter: blur(12px) saturate(135%);
-    -webkit-backdrop-filter: blur(12px) saturate(135%);
+    background: rgba(255, 255, 255, 0.05);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
   }
   .glass-strong, .glass-panel-elevated {
-    background: rgba(20, 24, 44, 0.72);
-    backdrop-filter: blur(22px) saturate(145%);
-    -webkit-backdrop-filter: blur(22px) saturate(145%);
+    background: rgba(17, 20, 38, 0.95);
     border: 1px solid rgba(255, 255, 255, 0.12);
     box-shadow: 0 40px 90px -28px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
   }

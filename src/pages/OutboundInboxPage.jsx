@@ -166,7 +166,7 @@ export default function OutboundInboxPage() {
       <div className="flex-1 flex flex-col h-full bg-surface relative overflow-hidden grid-bg">
         {active ? (
           <>
-            <div className="h-20 px-8 flex items-center justify-between border-b border-white/[0.06] shrink-0 bg-white/[0.01] backdrop-blur-md z-10">
+            <div className="h-20 px-8 flex items-center justify-between border-b border-white/[0.06] shrink-0 bg-[rgba(10,13,24,0.92)] z-10">
               <div className="flex items-center gap-4 min-w-0">
                 <div className="w-11 h-11 rounded-full bg-[rgba(99,102,241,0.15)] flex items-center justify-center text-primary border border-[rgba(166,168,255,0.25)] font-bold shrink-0">
                   {active.company?.[0]?.toUpperCase() || '?'}

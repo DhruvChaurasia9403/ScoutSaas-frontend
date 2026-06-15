@@ -63,10 +63,13 @@ function Atmosphere() {
   );
 }
 
-// A real, dark world map (continents) — served from a reliable CDN package.
-const EARTH_TEXTURE = 'https://cdn.jsdelivr.net/npm/three-globe/example/img/earth-dark.jpg';
+// The iconic NASA "blue marble" world map. Served from jsDelivr's GitHub mirror of the
+// three-globe repo — the npm tarball omits the example images, which is why the previous
+// /npm/ URL 404'd and left a black ball. The /gh/ path serves the file directly.
+const EARTH_TEXTURE = 'https://cdn.jsdelivr.net/gh/vasturiano/three-globe/example/img/earth-blue-marble.jpg';
 
-/** The Earth sphere with the world-map texture. Loads robustly; falls back to a dark sphere if the CDN fails. */
+/** The Earth sphere with the real world map. Rendered unlit so the continents are always
+ *  clearly visible; falls back to an ocean-blue sphere if the CDN ever fails. */
 function Earth() {
   const [tex, setTex] = useState(null);
   useEffect(() => {
@@ -81,22 +84,14 @@ function Earth() {
         setTex(texture);
       },
       undefined,
-      () => { /* CDN failed — keep the dark fallback sphere */ },
+      () => { /* CDN failed — keep the blue fallback sphere */ },
     );
     return () => { active = false; };
   }, []);
   return (
     <mesh>
       <sphereGeometry args={[GLOBE_R, 64, 64]} />
-      <meshStandardMaterial
-        map={tex}
-        emissiveMap={tex}
-        emissive={tex ? '#3a4a8c' : '#0c1230'}
-        emissiveIntensity={tex ? 0.35 : 0}
-        color={tex ? '#ffffff' : '#0c1230'}
-        metalness={0.2}
-        roughness={0.85}
-      />
+      <meshBasicMaterial map={tex} color={tex ? '#ffffff' : '#13315c'} />
     </mesh>
   );
 }

@@ -63,10 +63,9 @@ function Atmosphere() {
   );
 }
 
-// The iconic NASA "blue marble" world map. Served from jsDelivr's GitHub mirror of the
-// three-globe repo — the npm tarball omits the example images, which is why the previous
-// /npm/ URL 404'd and left a black ball. The /gh/ path serves the file directly.
-const EARTH_TEXTURE = 'https://cdn.jsdelivr.net/gh/vasturiano/three-globe/example/img/earth-blue-marble.jpg';
+// Real blue-marble world map, bundled in /public so it loads same-origin — no CDN, no
+// CORS, can't 404 (the earlier CDN URLs did, which is why the globe showed a blank ball).
+const EARTH_TEXTURE = '/textures/earth.jpg';
 
 /** The Earth sphere with the real world map. Rendered unlit so the continents are always
  *  clearly visible; falls back to an ocean-blue sphere if the CDN ever fails. */

@@ -1,6 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
+import { ErrorBoundary } from '../components/ui/index';
+
+// 3D centrepiece for the dark workflow section — lazy so three.js loads after paint.
+const HeroObject = lazy(() => import('../components/three/HeroObject'));
 
 /*
  * Public marketing landing page (v2 — light editorial theme, inspired by the
@@ -100,15 +104,31 @@ function BrandMarquee({ items }) {
 }
 
 // Detailed capability cards for the horizontally-scrollable "closer look" widget.
-const CAPABILITIES = [
-  { tag: 'Discover', title: 'Real businesses, never stale lists', body: 'Type a city and pick from 17 niches. Each run pulls live local businesses from OpenStreetMap and keeps only the ones you can actually reach.', points: ['Up to 20 leads per run', 'Email / phone / website filter', 'No duplicate lists across users'] },
-  { tag: 'Audit', title: 'AI scores the opportunity', body: 'One click measures a site’s real facts and turns them into six 0–100 scores plus a ranked list of gaps you can pitch against.', points: ['Website · SEO · mobile · social', 'Ranked gaps + recommended fixes', 'Grounded in measured facts'] },
-  { tag: 'Outreach', title: 'Messages that cite real gaps', body: 'Generate channel-specific outreach in your voice that references 2–3 concrete findings from the audit. Edit anything before it goes.', points: ['Email · LinkedIn · WhatsApp', 'Cites the lead’s actual gaps', 'Signed with your name'] },
-  { tag: 'Send', title: 'From your own Gmail', body: 'Connect once and outreach sends as you — far better deliverability than a shared domain, and replies land in your normal inbox.', points: ['Sends as you', 'Suppression + cooldown checks', 'Opt-out handled automatically'] },
-  { tag: 'Follow up', title: 'Cadence that stops on a reply', body: 'A Day 3 / 7 / 14 nudge sequence runs itself and cancels the instant a prospect replies — detected automatically from your inbox.', points: ['Auto reply-detection', 'Cancels on reply', 'No manual chasing'] },
-  { tag: 'Close', title: 'CRM + shareable proposals', body: 'Track every lead New → Won with notes and a timeline, then turn an audit into a client-ready proposal behind a public link.', points: ['Pipeline + activity timeline', 'AI-drafted proposal', 'No-login share link'] },
-  { tag: 'Scale', title: 'Bulk auto-send', body: 'Queue up to 200 leads and a background worker analyses, drafts and sends each one — pausing cleanly on daily caps or low credits.', points: ['Hands-off outreach', 'Daily-cap aware', 'Emails you when done'] },
-  { tag: 'Measure', title: 'Analytics + API access', body: 'See a funnel from discovered → won, and drive the whole engine programmatically from Claude or your own scripts via MCP.', points: ['Conversion funnel', 'MCP / API tools', 'Built for power users'] },
+// Five stages of the engine, shown as a pinned, panning node-graph (a dark interlude).
+const STAGES = [
+  { label: 'Find & understand', desc: 'Lead discovery, the contact filter, and fair distribution fuse into one thing — the right business, reachable, in front of you.',
+    cards: [
+      { tag: 'Lead engine', title: 'Real local businesses, by niche', body: '17 niches, pulled live from OpenStreetMap — only the ones with an email, phone, or website.', points: ['Up to 20 per run', 'Contactable only'] },
+      { tag: 'Audit', title: 'AI scores the opportunity', body: 'Six 0–100 scores plus a ranked list of the gaps you can pitch against.', points: ['Website · SEO · mobile', 'Grounded in real facts'] },
+    ] },
+  { label: 'Draft in your voice', desc: 'Grounded, multi-channel outreach that cites the lead’s real gaps and sounds like you wrote it — sent from your own inbox.',
+    cards: [
+      { tag: 'Outreach', title: 'Messages that cite real gaps', body: 'Channel-specific drafts in your voice. Edit anything before it goes out.', points: ['Email · LinkedIn · WhatsApp', 'Signed with your name'] },
+      { tag: 'Send', title: 'From your own Gmail', body: 'Connect once; outreach sends as you, with suppression + cooldown checks.', points: ['Best deliverability', 'Replies in your inbox'] },
+    ] },
+  { label: 'Follow up automatically', desc: 'A cadence that runs itself on a background queue and stops the instant they reply — detected straight from your inbox.',
+    cards: [
+      { tag: 'Follow up', title: 'Stops the moment they reply', body: 'A Day 3 / 7 / 14 nudge sequence runs itself and cancels on a reply.', points: ['Auto reply-detection', 'No manual chasing'] },
+    ] },
+  { label: 'Close & scale', desc: 'Track every lead to won, turn an audit into a shareable proposal, and let a worker run outreach in the background.',
+    cards: [
+      { tag: 'Close', title: 'CRM + shareable proposals', body: 'Pipeline New → Won with a timeline, plus AI proposals behind a public link.', points: ['Activity timeline', 'No-login share link'] },
+      { tag: 'Scale', title: 'Bulk auto-send', body: 'Queue up to 200 leads; a worker analyses, drafts and sends — pausing on caps.', points: ['Hands-off outreach', 'Emails you when done'] },
+    ] },
+  { label: 'Measure everything', desc: 'A live funnel from discovered to won, and full API/MCP access to drive the whole engine from Claude or your own scripts.',
+    cards: [
+      { tag: 'Measure', title: 'Analytics + API access', body: 'See conversion at every stage and automate the engine programmatically.', points: ['Discovered → won funnel', 'MCP / API tools'] },
+    ] },
 ];
 
 // Horizontally-scrollable widget: snap-scroll on touch, arrow nudges on desktop.
@@ -132,23 +152,16 @@ function HScroll({ children }) {
   );
 }
 
-// Lightning-style wire path (normalized via pathLength=1; stretched to full width by the SVG).
-const WIRE_PATH = (() => {
-  let d = 'M0 30';
-  for (let x = 40; x < 1000; x += 40) d += ` L${x} ${(x / 40) % 2 ? 12 : 48}`;
-  return d + ' L1000 30';
-})();
-
-function WorkflowCard({ c }) {
+function StageCard({ c, dim }) {
   return (
-    <article className="snap-start shrink-0 w-[300px] sm:w-[340px] bg-white border border-[#e7e4dc] rounded-2xl p-6 flex flex-col">
-      <span className="inline-block self-start text-[11px] font-bold uppercase tracking-wider text-[#4F46E5] bg-[#4F46E5]/10 rounded-full px-2.5 py-1 mb-4">{c.tag}</span>
-      <h3 className="text-[19px] font-bold leading-snug mb-2.5">{c.title}</h3>
-      <p className="text-[14px] text-[#5a5a5a] leading-relaxed mb-5">{c.body}</p>
-      <ul className="space-y-2 mt-auto">
+    <article className={`shrink-0 w-[300px] rounded-2xl border border-white/10 bg-white/[0.04] p-5 transition-all duration-500 ${dim ? 'opacity-25 blur-[1px]' : 'opacity-100'}`}>
+      <span className="inline-block text-[10px] font-bold uppercase tracking-[0.18em] text-[#9aa0ff] mb-3">{c.tag}</span>
+      <h3 className="text-[17px] font-bold text-white leading-snug mb-2">{c.title}</h3>
+      <p className="text-[13px] text-white/55 leading-relaxed mb-4">{c.body}</p>
+      <ul className="space-y-1.5">
         {c.points.map((p) => (
-          <li key={p} className="flex items-center gap-2 text-[13px] text-[#3a3a3a]">
-            <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">check_circle</span>{p}
+          <li key={p} className="flex items-center gap-2 text-[12px] text-white/75">
+            <span className="w-1 h-1 rounded-full bg-[#6d78ff] shrink-0" />{p}
           </li>
         ))}
       </ul>
@@ -156,17 +169,19 @@ function WorkflowCard({ c }) {
   );
 }
 
-// Desktop: a pinned section where scrolling DOWN drives the cards sideways, while an electric
-// wire charges (left→right) with scroll progress and DISCHARGES a lingering burst at the end.
-// Touch/mobile falls back to a normal horizontal swipe (scroll-jacking is bad on touch).
-function WorkflowScroll({ items }) {
+// Pinned, dark "node-graph" section. On desktop, scrolling DOWN pans the stage clusters
+// sideways while the active stage brightens (others dim), a 3D core glows in the centre, and
+// curved current-wires feed it — building to a discharge at the final stage. The sticky inner
+// holds the section on screen for the whole pan. Touch/mobile falls back to a stacked list.
+function WorkflowScroll() {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
-  const wireRef = useRef(null);
   const [desktop, setDesktop] = useState(false);
   const [dims, setDims] = useState({ maxX: 0, height: 0 });
+  const [stage, setStage] = useState(0);
   const [charged, setCharged] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
+  const N = STAGES.length;
 
   useEffect(() => {
     if (typeof window === 'undefined') return undefined;
@@ -177,33 +192,35 @@ function WorkflowScroll({ items }) {
     return () => mq.removeEventListener('change', apply);
   }, []);
 
-  // Measure horizontal overflow → section height (the pin lasts that scroll distance).
+  // Measure horizontal overflow → section height = how long the pin lasts.
   useEffect(() => {
     if (!desktop) return undefined;
     const measure = () => {
       const track = trackRef.current;
       if (!track) return;
-      const maxX = Math.max(0, track.scrollWidth - window.innerWidth + 64);
+      const maxX = Math.max(0, track.scrollWidth - window.innerWidth + 80);
       setDims({ maxX, height: maxX + window.innerHeight });
     };
     measure();
+    const t = setTimeout(measure, 400); // re-measure once fonts settle
     window.addEventListener('resize', measure);
-    return () => window.removeEventListener('resize', measure);
-  }, [desktop, items.length]);
+    return () => { clearTimeout(t); window.removeEventListener('resize', measure); };
+  }, [desktop]);
 
-  // Map scroll progress → horizontal translate + wire charge; trigger discharge at the end.
+  // Scroll → pan + active-stage + discharge.
   useEffect(() => {
     if (!desktop || dims.maxX <= 0) return undefined;
-    let raf = 0, chargedLocal = false;
+    let raf = 0, chargedLocal = false, lastStage = -1;
     const loop = () => {
-      const section = sectionRef.current, track = trackRef.current, wire = wireRef.current;
+      const section = sectionRef.current, track = trackRef.current;
       if (section && track) {
         const total = dims.height - window.innerHeight;
         const p = total > 0 ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total)) : 0;
         track.style.transform = `translate3d(${-p * dims.maxX}px,0,0)`;
-        if (wire) wire.style.strokeDashoffset = String(1 - p);
-        if (p > 0.985 && !chargedLocal) { chargedLocal = true; setCharged(true); setFlashKey((k) => k + 1); }
-        else if (p < 0.85 && chargedLocal) { chargedLocal = false; setCharged(false); }
+        const s = Math.min(N - 1, Math.floor(p * N + 0.0001));
+        if (s !== lastStage) { lastStage = s; setStage(s); }
+        if (p > 0.96 && !chargedLocal) { chargedLocal = true; setCharged(true); setFlashKey((k) => k + 1); }
+        else if (p < 0.9 && chargedLocal) { chargedLocal = false; setCharged(false); }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -211,47 +228,86 @@ function WorkflowScroll({ items }) {
     return () => cancelAnimationFrame(raf);
   }, [desktop, dims]);
 
-  const header = (
-    <div className="max-w-[1180px] mx-auto px-5 sm:px-8 w-full">
-      <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">A closer look</p>
-      <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">The whole workflow — scroll through it.</h2>
-    </div>
-  );
-
+  // Mobile / no-hover: stacked dark stages (scroll-jacking feels broken on touch).
   if (!desktop) {
     return (
-      <section className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
-        <div className="reveal mb-10">{header}</div>
-        <HScroll>{items.map((c) => <WorkflowCard key={c.title} c={c} />)}</HScroll>
+      <section className="bg-[#08090d] text-white py-20">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
+          <p className="text-[13px] uppercase tracking-[0.2em] text-[#9aa0ff] font-semibold mb-3 reveal">A closer look</p>
+          <h2 className="text-[30px] font-extrabold tracking-[-0.02em] leading-tight mb-10 reveal">The whole workflow.</h2>
+          <div className="space-y-12">
+            {STAGES.map((st, i) => (
+              <div key={st.label} className="reveal">
+                <div className="flex items-baseline gap-3 mb-3">
+                  <span className="font-mono text-[12px] text-white/40">{String(i + 1).padStart(2, '0')}</span>
+                  <h3 className="text-[20px] font-bold">{st.label}</h3>
+                </div>
+                <p className="text-[14px] text-white/55 mb-5 max-w-md">{st.desc}</p>
+                <div className="grid gap-4">{st.cards.map((c) => <StageCard key={c.title} c={c} dim={false} />)}</div>
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
     );
   }
 
+  // Desktop: pinned panning node-graph.
   return (
-    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '100vh' }} className="relative">
-      <div className="sticky top-0 h-screen overflow-hidden flex flex-col justify-center bg-[#FAFAF7]">
-        <div className="mb-10">{header}</div>
-        <div ref={trackRef} className="flex gap-6 px-8 will-change-transform">
-          {items.map((c) => <WorkflowCard key={c.title} c={c} />)}
-          <div className="shrink-0 w-[40px]" />
+    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-[#08090d] text-white">
+      <div className="sticky top-0 h-screen overflow-hidden">
+        {/* 3D core */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+          <div className="w-[560px] h-[560px] max-w-[78vw] opacity-80">
+            <ErrorBoundary fallback={<div className="w-full h-full rounded-full bg-[#3b2fae]/30 blur-3xl" />}>
+              <Suspense fallback={<div className="w-full h-full rounded-full bg-[#3b2fae]/25 blur-3xl animate-pulse-soft" />}>
+                <HeroObject />
+              </Suspense>
+            </ErrorBoundary>
+          </div>
         </div>
 
-        {/* Electric wire — charges left→right as you scroll the section */}
-        <svg viewBox="0 0 1000 60" preserveAspectRatio="none" className="absolute bottom-10 left-0 w-full h-16 pointer-events-none z-[2]">
-          <path d={WIRE_PATH} fill="none" stroke="#e7e4dc" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          <path ref={wireRef} d={WIRE_PATH} fill="none" stroke="#4F46E5" strokeWidth="2.6" pathLength="1"
-            strokeDasharray="1" strokeDashoffset="1" strokeLinecap="round" strokeLinejoin="round"
-            className={charged ? 'wire-buzz' : ''} style={{ filter: 'drop-shadow(0 0 6px rgba(79,70,229,.9))' }} />
+        {/* Curved current-wires feeding the core */}
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full pointer-events-none z-[1]">
+          {['M50 50 C 34 50 28 26 4 24', 'M50 50 C 34 56 26 80 4 82', 'M50 50 C 66 50 72 26 96 24', 'M50 50 C 66 56 74 80 96 82', 'M50 50 C 50 42 50 22 50 6'].map((d, i) => (
+            <path key={i} d={d} fill="none" stroke={charged ? '#9aa0ff' : '#4F46E5'} strokeWidth="0.4"
+              vectorEffect="non-scaling-stroke" className="wire-flow" strokeDasharray="6 10"
+              style={{ filter: `drop-shadow(0 0 ${charged ? 5 : 2}px rgba(109,120,255,${charged ? 0.95 : 0.55}))`, animationDelay: `${i * 0.12}s` }} />
+          ))}
         </svg>
 
-        {/* Discharge: one-shot burst (re-keyed each crossing) + a glow that lingers while charged */}
+        {/* Stage header — updates live as you scroll through the stages */}
+        <div className="absolute top-7 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-white/10 bg-black/45 backdrop-blur-md px-6 py-4">
+          <div className="flex items-center justify-between gap-4 flex-wrap">
+            <div className="flex items-center gap-3 text-[12px]">
+              <span className="font-mono uppercase tracking-[0.2em] text-white/40">Stage {String(stage + 1).padStart(2, '0')} / {N}</span>
+              <span className="inline-flex items-center gap-1 text-[#4ade80] font-mono uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-[#4ade80]" />Live</span>
+              <span className="text-white font-bold text-[15px] ml-1">{STAGES[stage].label}</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              {STAGES.map((_, i) => <span key={i} className={`h-1.5 rounded-full transition-all duration-300 ${i === stage ? 'w-7 bg-white' : 'w-3.5 bg-white/25'}`} />)}
+            </div>
+          </div>
+          <p className="text-[13px] text-white/55 mt-2 leading-relaxed">{STAGES[stage].desc}</p>
+        </div>
+
+        {/* Panning track of stage clusters */}
+        <div ref={trackRef} className="absolute inset-0 flex items-center gap-[14vw] px-[14vw] z-[5] will-change-transform">
+          {STAGES.map((st, i) => (
+            <div key={st.label} className="shrink-0 flex flex-col gap-4">
+              {st.cards.map((c) => <StageCard key={c.title} c={c} dim={i !== stage} />)}
+            </div>
+          ))}
+          <div className="shrink-0 w-[20vw]" />
+        </div>
+
+        {/* Discharge — one-shot burst (re-keyed each crossing) + a glow that lingers while charged */}
         {charged && (
           <>
-            <div key={flashKey} className="discharge-flash absolute left-1/2 top-[55%] w-[70vw] h-[70vw] rounded-full pointer-events-none z-[1]"
-              style={{ background: 'radial-gradient(circle, rgba(99,102,241,.5), rgba(34,211,238,.18) 35%, transparent 60%)' }} />
-            <div className="absolute inset-x-0 bottom-0 h-48 pointer-events-none z-[1]"
-              style={{ background: 'linear-gradient(to top, rgba(79,70,229,.20), transparent)' }} />
-            <div className="absolute bottom-7 left-1/2 -translate-x-1/2 z-[3] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#4F46E5]">
+            <div key={flashKey} className="discharge-flash absolute left-1/2 top-1/2 w-[80vw] h-[80vw] rounded-full pointer-events-none z-[15]"
+              style={{ background: 'radial-gradient(circle, rgba(109,120,255,.45), rgba(34,211,238,.15) 35%, transparent 62%)' }} />
+            <div className="absolute inset-0 pointer-events-none z-[2]" style={{ boxShadow: 'inset 0 0 160px rgba(109,120,255,.28)' }} />
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[16] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#9aa0ff]">
               <span className="material-symbols-outlined text-[16px]">bolt</span> fully charged
             </div>
           </>
@@ -380,7 +436,7 @@ export default function LoginPage() {
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-[#FAFAF7] text-[#141414] antialiased overflow-x-hidden" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen w-full bg-[#FAFAF7] text-[#141414] antialiased overflow-x-clip" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       <BlendCursor />
       {/* Nav */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-[#FAFAF7]/85 border-b border-[#ece9e1]">
@@ -510,8 +566,8 @@ export default function LoginPage() {
         </div>
       </section>
 
-      {/* A closer look — pinned horizontal scroll with an electric charge/discharge wire */}
-      <WorkflowScroll items={CAPABILITIES} />
+      {/* A closer look — pinned dark node-graph: scroll to pan stages, 3D core, discharge */}
+      <WorkflowScroll />
 
       {/* Pricing teaser (beta discount framing) */}
       <section id="pricing" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">

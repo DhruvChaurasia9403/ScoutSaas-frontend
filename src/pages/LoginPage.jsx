@@ -192,7 +192,7 @@ function WorkflowScroll() {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
   const [desktop, setDesktop] = useState(false);
-  const [dims, setDims] = useState({ maxX: 0, height: 0 });
+  const [dims, setDims] = useState({ start: 0, end: 0, height: 0 });
   const [stage, setStage] = useState(0);
   const [charged, setCharged] = useState(false);
   const [flashKey, setFlashKey] = useState(0);
@@ -207,14 +207,20 @@ function WorkflowScroll() {
     return () => mq.removeEventListener('change', apply);
   }, []);
 
-  // Measure horizontal overflow → section height = how long the pin lasts.
+  // Measure the centre-x of the first and last clusters (track-local). The pan interpolates
+  // the FOCUS point from the first cluster's centre (p=0) to the last's (p=1), so both ends
+  // pass dead-centre. Section height = focus travel + one viewport (= how long the pin lasts).
   useEffect(() => {
     if (!desktop) return undefined;
     const measure = () => {
       const track = trackRef.current;
       if (!track) return;
-      const maxX = Math.max(0, track.scrollWidth - window.innerWidth + 80);
-      setDims({ maxX, height: maxX + window.innerHeight });
+      const clusters = track.querySelectorAll('[data-cluster]');
+      if (!clusters.length) return;
+      const first = clusters[0], last = clusters[clusters.length - 1];
+      const start = first.offsetLeft + first.offsetWidth / 2;
+      const end = last.offsetLeft + last.offsetWidth / 2;
+      setDims({ start, end, height: (end - start) + window.innerHeight });
     };
     measure();
     const t = setTimeout(measure, 400); // re-measure once fonts settle
@@ -222,30 +228,30 @@ function WorkflowScroll() {
     return () => { clearTimeout(t); window.removeEventListener('resize', measure); };
   }, [desktop]);
 
-  // Scroll → pan + active-stage + discharge.
+  // Scroll → pan (focus interpolates first→last centre) + center-focus + active-stage + discharge.
   useEffect(() => {
-    if (!desktop || dims.maxX <= 0) return undefined;
+    if (!desktop || dims.height <= 0) return undefined;
     let raf = 0, chargedLocal = false, lastStage = -1;
     const loop = () => {
       const section = sectionRef.current, track = trackRef.current;
       if (section && track) {
-        const total = dims.height - window.innerHeight;
+        const vw = window.innerWidth, vh = window.innerHeight;
+        const total = dims.height - vh;
         const p = total > 0 ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total)) : 0;
-        track.style.transform = `translate3d(${-p * dims.maxX}px,0,0)`;
+        const focus = dims.start + p * (dims.end - dims.start);   // track-local x that should sit dead-centre
+        track.style.transform = `translate3d(${(vw / 2 - focus).toFixed(1)}px,0,0)`;
         // Center-focus: the cluster nearest the viewport centre is sharp; others fade, blur and shrink.
-        const cx = window.innerWidth / 2;
+        const clusters = track.querySelectorAll('[data-cluster]');
         let best = 0, bestDist = Infinity;
-        for (let i = 0; i < N; i++) {
-          const el = track.children[i];
-          if (!el) continue;
+        clusters.forEach((el, i) => {
           const r = el.getBoundingClientRect();
-          const dist = Math.abs(r.left + r.width / 2 - cx);
-          const norm = Math.min(1, dist / (window.innerWidth * 0.42));
-          el.style.opacity = String(Math.max(0.1, 1 - norm * 1.25));
-          el.style.transform = `scale(${(1 - norm * 0.14).toFixed(3)})`;
-          el.style.filter = norm > 0.4 ? `blur(${((norm - 0.4) * 6).toFixed(1)}px)` : '';
+          const dist = Math.abs(r.left + r.width / 2 - vw / 2);
+          const norm = Math.min(1, dist / (vw * 0.42));
+          el.style.opacity = String(Math.max(0.14, 1 - norm * 1.15));
+          el.style.transform = `scale(${(1 - norm * 0.12).toFixed(3)})`;
+          el.style.filter = norm > 0.45 ? `blur(${((norm - 0.45) * 5).toFixed(1)}px)` : '';
           if (dist < bestDist) { bestDist = dist; best = i; }
-        }
+        });
         if (best !== lastStage) { lastStage = best; setStage(best); }
         if (p > 0.96 && !chargedLocal) { chargedLocal = true; setCharged(true); setFlashKey((k) => k + 1); }
         else if (p < 0.9 && chargedLocal) { chargedLocal = false; setCharged(false); }
@@ -306,21 +312,20 @@ function WorkflowScroll() {
               <span className="inline-flex items-center gap-1 text-[#067647] font-mono uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />Live</span>
               <span className="text-[#141414] font-bold text-[15px] ml-1">{STAGES[stage].label}</span>
             </div>
-            <div className="flex items-center gap-2">
-              {STAGES.map((_, i) => <span key={i} className={`h-2 rounded-full transition-all duration-300 ${i === stage ? 'w-8 bg-[#4F46E5]' : 'w-2 bg-[#bcb7a8]'}`} />)}
+            <div className="flex items-center gap-2 shrink-0">
+              {STAGES.map((_, i) => <span key={i} className={`h-2.5 rounded-full transition-all duration-300 ${i === stage ? 'w-9 bg-[#4F46E5]' : 'w-2.5 bg-[#9a958a]'}`} />)}
             </div>
           </div>
           <p className="text-[13px] text-[#5a5a5a] mt-2 leading-relaxed">{STAGES[stage].desc}</p>
         </div>
 
         {/* Panning track of stage clusters */}
-        <div ref={trackRef} className="absolute inset-0 flex items-center gap-[14vw] px-[14vw] z-[5] will-change-transform">
-          {STAGES.map((st, i) => (
-            <div key={st.label} className="shrink-0 flex flex-col gap-4 will-change-[transform,opacity]">
+        <div ref={trackRef} className="absolute inset-0 flex items-center gap-[12vw] z-[5] will-change-transform">
+          {STAGES.map((st) => (
+            <div key={st.label} data-cluster className="shrink-0 flex flex-col gap-4 will-change-[transform,opacity]">
               {st.cards.map((c) => <StageCard key={c.title} c={c} />)}
             </div>
           ))}
-          <div className="shrink-0 w-[20vw]" />
         </div>
 
         {/* Discharge — a soft light bloom behind the cards + a 'fully charged' pill */}

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 
@@ -14,11 +14,17 @@ const STEPS = [
   { n: '03', title: 'Reach out & close', body: 'Generate outreach grounded in those gaps, send it from your own Gmail, and let timed follow-ups run until they reply. Then send a proposal.' },
 ];
 
+// Full functionality showcase — every core capability of the engine.
 const FEATURES = [
-  { icon: 'travel_explore', title: 'Leads that are actually reachable', body: 'Every business we surface has an email, phone, or website — un-contactable ones are filtered out before they ever reach you.' },
-  { icon: 'auto_awesome', title: 'AI audits that sell for you', body: 'Six digital-health scores plus a ranked list of concrete gaps, so your pitch writes itself.' },
-  { icon: 'mark_email_read', title: 'Send from your own inbox', body: 'Connect Gmail once and outreach goes out as you — better deliverability, replies land where you already work.' },
-  { icon: 'shield', title: 'A fair, un-spammed pool', body: 'A business is shown to at most three users, and two people searching the same city get different leads. Your reply rates stay high.' },
+  { icon: 'travel_explore', title: 'Discover contactable leads', body: 'Pick a city + niche; we pull real local businesses from OpenStreetMap and keep only the ones with an email, phone, or website.' },
+  { icon: 'auto_awesome', title: 'AI digital-health audit', body: 'Six 0–100 scores plus a ranked list of concrete gaps — no HTTPS, no mobile, weak SEO — you can fix and sell against.' },
+  { icon: 'edit_note', title: 'Grounded AI outreach', body: 'Drafts that cite the lead’s real gaps in your voice — email, LinkedIn, or WhatsApp. Edit before you send.' },
+  { icon: 'mark_email_read', title: 'Send from your own Gmail', body: 'Connect once; messages go out as you, so deliverability stays high and replies land in your normal inbox.' },
+  { icon: 'forum', title: 'Reply detection', body: 'We watch your threads and auto-stop the follow-up sequence the moment a prospect replies.' },
+  { icon: 'schedule_send', title: 'Automated follow-ups', body: 'A Day 3 / 7 / 14 nudge cadence runs itself until they reply or you close the lead.' },
+  { icon: 'view_kanban', title: 'Lightweight CRM', body: 'A clean pipeline — New → Contacted → Qualified → Proposal → Won — with notes and a full activity timeline.' },
+  { icon: 'bolt', title: 'Bulk auto-send', body: 'Queue a batch and a background worker analyses, drafts, and sends each one — pausing safely on caps or low credits.' },
+  { icon: 'description', title: 'AI proposals + share links', body: 'Turn an audit into a client-ready proposal and share it via a public link — no login needed for your prospect.' },
 ];
 
 const FAQS = [
@@ -29,7 +35,55 @@ const FAQS = [
 ];
 
 // Placeholder agency wordmarks — swap for real, confirmed client logos once deals are signed.
-const TRUSTED_BY = ['Northbeam', 'Pixelforge', 'Loomwork', 'Vellum', 'Forge Labs', 'Studio Kern'];
+const TRUSTED_BY = ['Northbeam', 'Pixelforge', 'Loomwork', 'Vellum', 'Forge Labs', 'Studio Kern', 'Halcyon', 'Brightwork'];
+
+// A circular follower that inverts whatever's beneath it (white→black, black→white) via
+// mix-blend-difference. Lerped for smoothness; skipped on touch devices.
+function BlendCursor() {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (typeof window === 'undefined' || window.matchMedia('(hover: none)').matches) return undefined;
+    const el = ref.current;
+    let raf = 0;
+    let x = window.innerWidth / 2, y = window.innerHeight / 2, tx = x, ty = y;
+    const onMove = (e) => { tx = e.clientX; ty = e.clientY; };
+    const loop = () => {
+      x += (tx - x) * 0.18; y += (ty - y) * 0.18;
+      if (el) el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      raf = requestAnimationFrame(loop);
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    raf = requestAnimationFrame(loop);
+    return () => { window.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
+  }, []);
+  return (
+    <div
+      ref={ref}
+      aria-hidden="true"
+      className="hidden lg:block fixed top-0 left-0 w-9 h-9 rounded-full bg-white mix-blend-difference pointer-events-none z-[9999]"
+      style={{ willChange: 'transform' }}
+    />
+  );
+}
+
+// Seamless infinite logo roll — two identical groups, translateX(-50%) loops with no jump.
+function BrandMarquee({ items }) {
+  const Group = () => (
+    <ul className="flex items-center gap-x-14 pr-14 shrink-0">
+      {items.map((name, i) => (
+        <li key={i} className="text-[20px] font-bold tracking-tight text-[#8a877d] whitespace-nowrap">{name}</li>
+      ))}
+    </ul>
+  );
+  return (
+    <div className="relative overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
+      <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
+        <Group />
+        <Group />
+      </div>
+    </div>
+  );
+}
 
 function AuthForm() {
   const { login, loginWithEmail, registerWithEmail } = useSession();
@@ -139,6 +193,7 @@ function Btn({ to, children, variant = 'solid', onClick }) {
 export default function LoginPage() {
   return (
     <div className="min-h-screen w-full bg-[#FAFAF7] text-[#141414] antialiased overflow-x-hidden" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+      <BlendCursor />
       {/* Nav */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-[#FAFAF7]/85 border-b border-[#ece9e1]">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
@@ -223,11 +278,7 @@ export default function LoginPage() {
       <section className="border-y border-[#ece9e1] bg-white/60">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-8">
           <p className="text-center text-[12px] uppercase tracking-[0.2em] text-[#9a968c] mb-6">Built for the agencies winning local clients</p>
-          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70">
-            {TRUSTED_BY.map((name) => (
-              <span key={name} className="text-[18px] font-bold tracking-tight text-[#8a877d]">{name}</span>
-            ))}
-          </div>
+          <BrandMarquee items={TRUSTED_BY} />
         </div>
       </section>
 
@@ -255,7 +306,7 @@ export default function LoginPage() {
             <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Why ScoutSaaS</p>
             <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Everything between finding a lead and closing it.</h2>
           </div>
-          <div className="grid sm:grid-cols-2 gap-x-12 gap-y-10">
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-10">
             {FEATURES.map((f) => (
               <div key={f.title} className="flex gap-4">
                 <div className="w-11 h-11 rounded-xl bg-[#f4f2ec] flex items-center justify-center shrink-0">

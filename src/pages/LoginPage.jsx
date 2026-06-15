@@ -59,16 +59,18 @@ function GlassCursor() {
     const el = ref.current;
     let raf = 0;
     let x = window.innerWidth / 2, y = window.innerHeight / 2, tx = x, ty = y;
-    let scale = 0.4, vel = 0, hidden = false;
+    let scale = 0.4, vel = 0, scrollVel = 0, hidden = false, lastY = window.scrollY;
     const onMove = (e) => {
       tx = e.clientX; ty = e.clientY;
       hidden = !!(e.target && e.target.closest && e.target.closest('[data-no-cursor]'));
     };
+    const onScroll = () => { scrollVel += Math.abs(window.scrollY - lastY); lastY = window.scrollY; };
     const loop = () => {
       const dx = tx - x, dy = ty - y;
       x += dx * 0.22; y += dy * 0.22;
-      vel += (Math.hypot(dx, dy) - vel) * 0.25;          // smoothed pointer speed
-      const target = 0.4 + Math.min(vel * 0.05, 0.6);    // grow while moving (→1.0 = 80px), shrink idle (→0.4 = 32px)
+      vel += (Math.hypot(dx, dy) - vel) * 0.25;                          // smoothed pointer speed
+      scrollVel *= 0.85;                                                  // scroll-speed friction
+      const target = 0.4 + Math.min(vel * 0.05 + scrollVel * 0.03, 1.0);  // grows on MOVE or SCROLL (→1.4 ≈ 112px), shrinks to a dot when still
       scale += (target - scale) * 0.12;
       if (el) {
         el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
@@ -77,8 +79,13 @@ function GlassCursor() {
       raf = requestAnimationFrame(loop);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
     raf = requestAnimationFrame(loop);
-    return () => { window.removeEventListener('pointermove', onMove); cancelAnimationFrame(raf); };
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('scroll', onScroll);
+      cancelAnimationFrame(raf);
+    };
   }, []);
   return (
     <div
@@ -499,7 +506,7 @@ export default function LoginPage() {
       {/* Hero — interactive DotField background; the normal cursor shows here (data-no-cursor) */}
       <section data-no-cursor className="relative overflow-hidden">
         <div className="absolute inset-0 z-0">
-          <DotField dotRadius={1.5} dotSpacing={18} bulgeStrength={60} glowRadius={150} cursorRadius={380} cursorForce={0.1} bulgeOnly gradientFrom="rgba(168,85,247,0.4)" gradientTo="rgba(180,151,207,0.3)" glowColor="#ffffff" />
+          <DotField dotRadius={1.7} dotSpacing={18} bulgeStrength={60} glowRadius={150} cursorRadius={380} cursorForce={0.1} bulgeOnly gradientFrom="rgba(168,85,247,0.55)" gradientTo="rgba(180,151,207,0.45)" glowColor="rgba(255,255,255,0)" />
         </div>
         <div className="relative z-10 max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center">
         <div>

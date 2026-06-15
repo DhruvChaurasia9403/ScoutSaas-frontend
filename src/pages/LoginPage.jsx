@@ -1,44 +1,39 @@
-import { Suspense, lazy, useState } from 'react';
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
-import { GlowCard, ErrorBoundary } from '../components/ui/index';
 
-// three.js is heavy — load it as its own chunk, after the page paints.
-const HeroObject = lazy(() => import('../components/three/HeroObject'));
-
-const FEATURES = [
-  { icon: 'travel_explore', title: 'Discover', body: 'Pick a city and your niches. We surface contactable, fairly-distributed local businesses — no scraping, no duplicates flooding the same inboxes.' },
-  { icon: 'auto_awesome', title: 'Audit', body: 'An AI digital-health audit scores each lead’s web presence and surfaces the concrete gaps you can fix and sell against.' },
-  { icon: 'send', title: 'Outreach', body: 'Generate grounded, no-fluff outreach, send from your Gmail, and let timed follow-ups run until they reply.' },
-];
+/*
+ * Public marketing landing page (v2 — light editorial theme, inspired by the
+ * noteworthy.studio direction). Self-contained light styling so it does NOT affect the
+ * dark in-app theme. Reuses the existing auth (Google + email/password).
+ */
 
 const STEPS = [
-  { n: '01', title: 'Sign in with Google', body: 'One click. A personal workspace and starter credits are provisioned instantly.' },
-  { n: '02', title: 'Run the engine', body: 'Choose a city + niches. Each run returns up to 20 qualified, contactable leads.' },
-  { n: '03', title: 'Audit & reach out', body: 'Score a lead, draft outreach grounded in its real gaps, and send — all in one place.' },
+  { n: '01', title: 'Pick a city + niche', body: 'Choose where you want clients and the kind of business you serve. We pull real, contactable local businesses from OpenStreetMap — no scraping, no stale lists.' },
+  { n: '02', title: 'Audit with AI', body: 'One click scores each lead’s digital health and surfaces the exact gaps — no HTTPS, no mobile, weak SEO — you can fix and sell against.' },
+  { n: '03', title: 'Reach out & close', body: 'Generate outreach grounded in those gaps, send it from your own Gmail, and let timed follow-ups run until they reply. Then send a proposal.' },
 ];
 
-function GoogleButton({ onClick, className = '' }) {
-  return (
-    <button
-      onClick={onClick}
-      type="button"
-      className={`btn-primary inline-flex items-center justify-center gap-3 px-7 py-4 rounded-full text-[13px] font-semibold uppercase tracking-widest ${className}`}
-    >
-      <span className="material-symbols-outlined text-[20px]">login</span>
-      Continue with Google
-    </button>
-  );
-}
+const FEATURES = [
+  { icon: 'travel_explore', title: 'Leads that are actually reachable', body: 'Every business we surface has an email, phone, or website — un-contactable ones are filtered out before they ever reach you.' },
+  { icon: 'auto_awesome', title: 'AI audits that sell for you', body: 'Six digital-health scores plus a ranked list of concrete gaps, so your pitch writes itself.' },
+  { icon: 'mark_email_read', title: 'Send from your own inbox', body: 'Connect Gmail once and outreach goes out as you — better deliverability, replies land where you already work.' },
+  { icon: 'shield', title: 'A fair, un-spammed pool', body: 'A business is shown to at most three users, and two people searching the same city get different leads. Your reply rates stay high.' },
+];
 
-const FIELD =
-  'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
-  'placeholder:text-outline outline-none focus:border-[rgba(166,168,255,0.55)] focus:ring-0 transition-colors';
+const FAQS = [
+  { q: 'Where do the leads come from?', a: 'Public OpenStreetMap data — real local businesses by city and niche. We only keep the ones you can actually contact.' },
+  { q: 'Do I send from a shared domain?', a: 'No. You connect your own Gmail and outreach is sent as you, which is far better for deliverability and trust.' },
+  { q: 'How does pricing work?', a: 'Prepaid credits. A search costs a couple of credits (refunded if it finds nothing new); audits, outreach, and proposals cost one each. You start with free credits.' },
+  { q: 'Is my data safe?', a: 'Your Gmail tokens are encrypted at rest, outreach is rate-limited and suppression-checked, and you can export or delete your data anytime.' },
+];
 
-// Email + password sign-in / create-account, with Google as an alternative.
+// Placeholder agency wordmarks — swap for real, confirmed client logos once deals are signed.
+const TRUSTED_BY = ['Northbeam', 'Pixelforge', 'Loomwork', 'Vellum', 'Forge Labs', 'Studio Kern'];
+
 function AuthForm() {
   const { login, loginWithEmail, registerWithEmail } = useSession();
-  const [mode, setMode] = useState('signin'); // 'signin' | 'signup'
+  const [mode, setMode] = useState('signup');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
   const [password, setPassword] = useState('');
@@ -46,17 +41,16 @@ function AuthForm() {
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
-
   const isSignup = mode === 'signup';
+
+  const field =
+    'w-full bg-white border border-[#e3e0d8] rounded-xl px-4 py-3 text-[14px] text-[#141414] ' +
+    'placeholder:text-[#9a968c] outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 transition';
 
   async function submit(e) {
     e.preventDefault();
-    setError(null);
-    setNotice(null);
-    if (isSignup && !agreed) {
-      setError('Please accept the Terms and Privacy Policy to continue.');
-      return;
-    }
+    setError(null); setNotice(null);
+    if (isSignup && !agreed) { setError('Please accept the Terms and Privacy Policy to continue.'); return; }
     setBusy(true);
     try {
       if (isSignup) {
@@ -64,7 +58,6 @@ function AuthForm() {
         setNotice('Almost there — check your inbox for a link to verify your email and activate your account.');
         setPassword('');
       } else {
-        // On success the session becomes authenticated and the app routes away from here.
         await loginWithEmail(email.trim(), password);
       }
     } catch (err) {
@@ -74,247 +67,281 @@ function AuthForm() {
     }
   }
 
-  function switchMode(next) {
-    setMode(next);
-    setError(null);
-    setNotice(null);
-  }
+  function switchMode(next) { setMode(next); setError(null); setNotice(null); }
 
   return (
-    <form onSubmit={submit} className="glass rounded-2xl p-6 max-w-md">
-      <div className="flex gap-1 p-1 rounded-full bg-white/[0.04] border border-white/10 mb-5 text-[12px] font-semibold">
-        <button
-          type="button"
-          onClick={() => switchMode('signin')}
-          className={`flex-1 py-2 rounded-full transition-colors ${!isSignup ? 'bg-primary-container text-white' : 'text-on-surface-variant'}`}
-        >
-          Sign in
-        </button>
-        <button
-          type="button"
-          onClick={() => switchMode('signup')}
-          className={`flex-1 py-2 rounded-full transition-colors ${isSignup ? 'bg-primary-container text-white' : 'text-on-surface-variant'}`}
-        >
+    <form onSubmit={submit} className="bg-white border border-[#e7e4dc] rounded-2xl p-6 shadow-[0_20px_50px_-24px_rgba(20,20,20,0.25)]">
+      <div className="flex gap-1 p-1 rounded-full bg-[#f1efe9] mb-5 text-[13px] font-semibold">
+        <button type="button" onClick={() => switchMode('signup')}
+          className={`flex-1 py-2 rounded-full transition ${isSignup ? 'bg-white text-[#141414] shadow-sm' : 'text-[#6b6b6b]'}`}>
           Create account
+        </button>
+        <button type="button" onClick={() => switchMode('signin')}
+          className={`flex-1 py-2 rounded-full transition ${!isSignup ? 'bg-white text-[#141414] shadow-sm' : 'text-[#6b6b6b]'}`}>
+          Sign in
         </button>
       </div>
 
       <div className="flex flex-col gap-3">
         {isSignup && (
-          <input
-            className={FIELD}
-            type="text"
-            placeholder="Your name"
-            autoComplete="name"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            required
-          />
+          <input className={field} type="text" placeholder="Your name" autoComplete="name"
+            value={name} onChange={(e) => setName(e.target.value)} required />
         )}
-        <input
-          className={FIELD}
-          type="email"
-          placeholder="you@example.com"
-          autoComplete="email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          className={FIELD}
-          type="password"
+        <input className={field} type="email" placeholder="you@agency.com" autoComplete="email"
+          value={email} onChange={(e) => setEmail(e.target.value)} required />
+        <input className={field} type="password"
           placeholder={isSignup ? 'Create a password (min 8 chars)' : 'Password'}
           autoComplete={isSignup ? 'new-password' : 'current-password'}
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-          minLength={8}
-        />
+          value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} />
       </div>
 
       {isSignup && (
-        <label className="flex items-start gap-2 mt-3 text-[12px] text-on-surface-variant cursor-pointer select-none">
-          <input
-            type="checkbox"
-            checked={agreed}
-            onChange={(e) => setAgreed(e.target.checked)}
-            className="mt-0.5 accent-[#6366F1]"
-          />
-          <span>
-            I agree to the{' '}
-            <Link to="/terms" target="_blank" className="text-primary hover:underline">Terms</Link>{' '}
-            and{' '}
-            <Link to="/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</Link>.
-          </span>
+        <label className="flex items-start gap-2 mt-3 text-[12px] text-[#6b6b6b] cursor-pointer select-none">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-[#4F46E5]" />
+          <span>I agree to the <Link to="/terms" target="_blank" className="text-[#4F46E5] hover:underline">Terms</Link> and <Link to="/privacy" target="_blank" className="text-[#4F46E5] hover:underline">Privacy Policy</Link>.</span>
         </label>
       )}
-
       {!isSignup && (
         <div className="mt-2 text-right">
-          <Link to="/forgot-password" className="text-[12px] text-on-surface-variant hover:text-primary transition-colors">
-            Forgot password?
-          </Link>
+          <Link to="/forgot-password" className="text-[12px] text-[#6b6b6b] hover:text-[#4F46E5] transition">Forgot password?</Link>
         </div>
       )}
 
-      {error && (
-        <div className="mt-4 text-[13px] text-error bg-[rgba(255,138,138,0.1)] border border-[rgba(255,138,138,0.25)] rounded-xl px-3 py-2">
-          {error}
-        </div>
-      )}
-      {notice && (
-        <div className="mt-4 text-[13px] text-success bg-[rgba(52,211,153,0.1)] border border-[rgba(52,211,153,0.25)] rounded-xl px-3 py-2">
-          {notice}
-        </div>
-      )}
+      {error && <div className="mt-4 text-[13px] text-[#b42318] bg-[#fef3f2] border border-[#fda29b] rounded-xl px-3 py-2">{error}</div>}
+      {notice && <div className="mt-4 text-[13px] text-[#067647] bg-[#ecfdf3] border border-[#abefc6] rounded-xl px-3 py-2">{notice}</div>}
 
-      <button
-        type="submit"
-        disabled={busy}
-        className="btn-primary w-full mt-4 py-3.5 rounded-full text-[13px] font-semibold uppercase tracking-widest disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
-      >
+      <button type="submit" disabled={busy}
+        className="w-full mt-4 py-3.5 rounded-full text-[13px] font-semibold uppercase tracking-widest bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-50 transition inline-flex items-center justify-center gap-2">
         {busy && <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>}
         {isSignup ? 'Create account' : 'Sign in'}
       </button>
 
-      <div className="flex items-center gap-3 my-4 text-[11px] text-outline uppercase tracking-widest">
-        <span className="flex-1 h-px bg-white/10" />or<span className="flex-1 h-px bg-white/10" />
+      <div className="flex items-center gap-3 my-4 text-[11px] text-[#9a968c] uppercase tracking-widest">
+        <span className="flex-1 h-px bg-[#e7e4dc]" />or<span className="flex-1 h-px bg-[#e7e4dc]" />
       </div>
-      <GoogleButton onClick={login} className="w-full !py-3.5" />
-      <p className="mt-3 text-[11px] text-outline text-center leading-relaxed">
-        By continuing you agree to our{' '}
-        <Link to="/terms" className="text-on-surface-variant hover:text-primary">Terms</Link> &{' '}
-        <Link to="/privacy" className="text-on-surface-variant hover:text-primary">Privacy Policy</Link>.
-      </p>
+      <button type="button" onClick={login}
+        className="w-full py-3.5 rounded-full border border-[#dcd8ce] bg-white text-[#141414] text-[13px] font-semibold hover:bg-[#f7f5f0] transition inline-flex items-center justify-center gap-3">
+        <span className="material-symbols-outlined text-[20px]">login</span>
+        Continue with Google
+      </button>
     </form>
   );
 }
 
+function Btn({ to, children, variant = 'solid', onClick }) {
+  const base = 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-semibold transition';
+  const styles = variant === 'solid'
+    ? 'bg-[#141414] text-white hover:bg-[#000]'
+    : 'border border-[#dcd8ce] text-[#141414] hover:bg-white';
+  return <a href={to} onClick={onClick} className={`${base} ${styles}`}>{children}</a>;
+}
+
 export default function LoginPage() {
-  const { login } = useSession();
-
   return (
-    <div className="min-h-screen w-full text-on-surface relative aurora-bg overflow-x-hidden">
-      <div className="absolute inset-0 grid-bg pointer-events-none" />
-      <div className="fixed top-[-15%] left-[20%] w-[700px] h-[700px] bg-primary-container rounded-full blur-[160px] opacity-[0.12] pointer-events-none animate-glow-drift" />
-      <div className="fixed bottom-[-20%] right-[14%] w-[600px] h-[600px] bg-tertiary rounded-full blur-[160px] opacity-[0.08] pointer-events-none animate-glow-drift-slow" />
-
-      {/* Top bar */}
-      <header className="relative z-20 max-w-[1200px] mx-auto px-5 sm:px-8 py-6 flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow">
-            <span className="material-symbols-outlined icon-filled text-[18px] text-white">bolt</span>
+    <div className="min-h-screen w-full bg-[#FAFAF7] text-[#141414] antialiased overflow-x-hidden" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+      {/* Nav */}
+      <header className="sticky top-0 z-30 backdrop-blur-md bg-[#FAFAF7]/85 border-b border-[#ece9e1]">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
+          <div className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-lg bg-[#141414] flex items-center justify-center">
+              <span className="material-symbols-outlined icon-filled text-[18px] text-white">bolt</span>
+            </div>
+            <span className="text-[17px] font-extrabold tracking-tight">ScoutSaaS</span>
           </div>
-          <span className="text-[17px] font-extrabold tracking-tight">ScoutSaaS</span>
+          <nav className="hidden md:flex items-center gap-8 text-[14px] text-[#5a5a5a]">
+            <a href="#how" className="hover:text-[#141414] transition">How it works</a>
+            <a href="#features" className="hover:text-[#141414] transition">Features</a>
+            <a href="#pricing" className="hover:text-[#141414] transition">Pricing</a>
+            <a href="#faq" className="hover:text-[#141414] transition">FAQ</a>
+          </nav>
+          <div className="flex items-center gap-3">
+            <a href="#get-started" className="hidden sm:inline text-[14px] font-medium text-[#5a5a5a] hover:text-[#141414] transition">Sign in</a>
+            <Btn to="#get-started">Get started</Btn>
+          </div>
         </div>
-        <a href="#how" className="hidden sm:inline-flex text-[12px] text-on-surface-variant hover:text-on-surface transition-colors items-center gap-1">
-          How it works
-          <span className="material-symbols-outlined text-[16px]">arrow_downward</span>
-        </a>
       </header>
 
       {/* Hero */}
-      <section className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 grid lg:grid-cols-2 gap-8 items-center min-h-[78vh]">
-        <div className="animate-fadeInUp">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full glass mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-success animate-pulse-soft" />
-            <span className="font-mono text-[11px] text-on-surface-variant uppercase tracking-[0.2em]">B2B Lead Engine</span>
+      <section className="max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center">
+        <div>
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#e7e4dc] text-[12px] font-medium text-[#5a5a5a] mb-6">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
+            B2B Lead Engine · now in beta
           </div>
-          <h1 className="text-[44px] md:text-[56px] font-extrabold leading-[1.05] tracking-tight">
-            Find clients who <span className="text-gradient">need you.</span>
+          <h1 className="text-[40px] sm:text-[56px] lg:text-[62px] font-extrabold leading-[1.02] tracking-[-0.02em]">
+            Find the clients<br />who <span className="italic font-bold text-[#4F46E5]">actually need you.</span>
           </h1>
-          <p className="text-lg text-on-surface-variant mt-5 max-w-lg leading-relaxed">
-            Discover local businesses with weak web presence, audit them with AI, and reach out — all in one premium workspace.
+          <p className="text-[17px] sm:text-[19px] text-[#5a5a5a] mt-6 max-w-xl leading-relaxed">
+            ScoutSaaS finds local businesses with a weak web presence, audits them with AI, and helps you reach out — from your own inbox. Freelancers and agencies, from cold city to signed client in one workspace.
           </p>
-          <div className="mt-8">
-            <AuthForm />
-            <a href="#how" className="mt-4 text-sm text-on-surface-variant hover:text-on-surface inline-flex items-center gap-1 transition-colors">
-              See how it works
-              <span className="material-symbols-outlined text-[18px]">arrow_downward</span>
-            </a>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <Btn to="#get-started">Start free — no card</Btn>
+            <Btn to="#how" variant="ghost">See how it works</Btn>
           </div>
-          <div className="mt-8 flex items-center gap-6 text-[12px] text-outline font-mono uppercase tracking-wider">
-            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px] text-success">verified</span>Starter credits free</span>
-            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px] text-primary">lock</span>No card required</span>
+          <div className="mt-7 flex items-center gap-6 text-[13px] text-[#6b6b6b]">
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#067647]">check_circle</span>Free starter credits</span>
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#4F46E5]">bolt</span>Send from your Gmail</span>
           </div>
         </div>
 
-        {/* 3D centrepiece — spins with scroll momentum */}
-        <div className="h-[340px] lg:h-[480px] relative">
-          <ErrorBoundary
-            fallback={
-              <div className="w-full h-full flex items-center justify-center">
-                <div className="w-32 h-32 rounded-full bg-gradient-to-br from-primary-container to-tertiary blur-2xl opacity-40" />
-              </div>
-            }
-          >
-            <Suspense
-              fallback={
-                <div className="w-full h-full flex items-center justify-center">
-                  <div className="w-32 h-32 rounded-full bg-gradient-to-br from-primary-container to-tertiary blur-2xl opacity-40 animate-pulse-soft" />
+        {/* Product preview mockup (light) */}
+        <div className="relative">
+          <div className="absolute -inset-6 bg-[#4F46E5]/[0.06] rounded-[2rem] blur-2xl" />
+          <div className="relative bg-white border border-[#e7e4dc] rounded-2xl shadow-[0_30px_70px_-30px_rgba(20,20,20,0.3)] overflow-hidden">
+            <div className="flex items-center gap-2 px-4 h-10 border-b border-[#f0ede6]">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#e6e3db]" /><span className="w-2.5 h-2.5 rounded-full bg-[#e6e3db]" /><span className="w-2.5 h-2.5 rounded-full bg-[#e6e3db]" />
+              <span className="ml-2 text-[12px] text-[#9a968c] font-mono">Delhi · Dentists</span>
+            </div>
+            <div className="p-4 space-y-2.5">
+              {[
+                { n: 'Smile Studio Dental', s: 92, t: 'No HTTPS · no mobile' },
+                { n: 'CityCare Clinic', s: 74, t: 'Weak SEO · no schema' },
+                { n: 'Bright Orthodontics', s: 58, t: 'Outdated site' },
+              ].map((r) => (
+                <div key={r.n} className="flex items-center gap-3 p-3 rounded-xl border border-[#f0ede6] hover:border-[#e0ddd4] transition">
+                  <div className="w-9 h-9 rounded-lg bg-[#f1efe9] flex items-center justify-center text-[#4F46E5] font-bold text-sm shrink-0">{r.n[0]}</div>
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[13px] font-semibold truncate">{r.n}</div>
+                    <div className="text-[11px] text-[#9a968c] truncate">{r.t}</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-[15px] font-extrabold text-[#4F46E5]">{r.s}</div>
+                    <div className="text-[9px] uppercase tracking-wider text-[#b6b2a8]">opportunity</div>
+                  </div>
                 </div>
-              }
-            >
-              <HeroObject />
-            </Suspense>
-          </ErrorBoundary>
-          <div className="absolute bottom-2 left-1/2 -translate-x-1/2 flex items-center gap-1.5 text-[11px] text-outline font-mono uppercase tracking-wider opacity-70">
-            <span className="material-symbols-outlined text-[14px]">swipe_vertical</span>
-            Scroll to spin
+              ))}
+              <div className="flex items-center justify-center gap-2 mt-1 py-2 rounded-xl bg-[#141414] text-white text-[12px] font-semibold">
+                <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+                Generate outreach
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-20">
-        <div className="grid md:grid-cols-3 gap-6">
-          {FEATURES.map((f, i) => (
-            <GlowCard key={f.title} className="rounded-3xl p-7" style={{ animationDelay: `${i * 80}ms` }}>
-              <div className="relative z-[2]">
-                <div className="w-12 h-12 rounded-2xl bg-[rgba(99,102,241,0.14)] border border-[rgba(166,168,255,0.2)] flex items-center justify-center mb-5">
-                  <span className="material-symbols-outlined text-primary">{f.icon}</span>
-                </div>
-                <h3 className="text-[20px] font-bold mb-2">{f.title}</h3>
-                <p className="text-sm text-on-surface-variant leading-relaxed">{f.body}</p>
-              </div>
-            </GlowCard>
-          ))}
+      {/* Trusted by */}
+      <section className="border-y border-[#ece9e1] bg-white/60">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-8">
+          <p className="text-center text-[12px] uppercase tracking-[0.2em] text-[#9a968c] mb-6">Built for the agencies winning local clients</p>
+          <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-4 opacity-70">
+            {TRUSTED_BY.map((name) => (
+              <span key={name} className="text-[18px] font-bold tracking-tight text-[#8a877d]">{name}</span>
+            ))}
+          </div>
         </div>
       </section>
 
       {/* How it works */}
-      <section id="how" className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-16">
-        <h2 className="text-[32px] font-extrabold tracking-tight text-center mb-3">From cold city to warm client</h2>
-        <p className="text-on-surface-variant text-center mb-12 max-w-xl mx-auto">Three steps. Minutes, not weeks.</p>
-        <div className="grid md:grid-cols-3 gap-6">
+      <section id="how" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div className="max-w-2xl mb-14">
+          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">How it works</p>
+          <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">From a cold city to a warm client, in three steps.</h2>
+        </div>
+        <div className="grid md:grid-cols-3 gap-10">
           {STEPS.map((s) => (
-            <div key={s.n} className="glass rounded-3xl p-7">
-              <div className="text-gradient text-[40px] font-extrabold leading-none mb-4">{s.n}</div>
-              <h3 className="text-[18px] font-bold mb-2">{s.title}</h3>
-              <p className="text-sm text-on-surface-variant leading-relaxed">{s.body}</p>
+            <div key={s.n} className="border-t border-[#141414] pt-5">
+              <div className="text-[14px] font-mono text-[#9a968c] mb-3">{s.n}</div>
+              <h3 className="text-[20px] font-bold mb-2.5">{s.title}</h3>
+              <p className="text-[15px] text-[#5a5a5a] leading-relaxed">{s.body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Final CTA */}
-      <section className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-20">
-        <div className="glass-strong rounded-[2rem] px-6 sm:px-10 py-12 sm:py-16 text-center relative overflow-hidden">
-          <div className="absolute top-[-40%] left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-primary-container rounded-full blur-[140px] opacity-20 pointer-events-none" />
-          <div className="relative z-[2]">
-            <h2 className="text-[26px] sm:text-[34px] font-extrabold tracking-tight mb-3">Your next client is one search away.</h2>
-            <p className="text-on-surface-variant mb-8 max-w-md mx-auto">Sign in and run your first extraction in under a minute.</p>
-            <GoogleButton onClick={login} className="mx-auto" />
+      {/* Features */}
+      <section id="features" className="bg-white border-y border-[#ece9e1]">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
+          <div className="max-w-2xl mb-14">
+            <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Why ScoutSaaS</p>
+            <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Everything between finding a lead and closing it.</h2>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-x-12 gap-y-10">
+            {FEATURES.map((f) => (
+              <div key={f.title} className="flex gap-4">
+                <div className="w-11 h-11 rounded-xl bg-[#f4f2ec] flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-[#4F46E5]">{f.icon}</span>
+                </div>
+                <div>
+                  <h3 className="text-[18px] font-bold mb-1.5">{f.title}</h3>
+                  <p className="text-[15px] text-[#5a5a5a] leading-relaxed">{f.body}</p>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      <footer className="relative z-10 max-w-[1200px] mx-auto px-5 sm:px-8 py-10 border-t border-white/[0.06] flex items-center justify-between text-[12px] text-outline gap-4 flex-wrap">
-        <span>© ScoutSaaS — B2B Lead Engine</span>
-        <div className="flex items-center gap-5">
-          <Link to="/guide" className="hover:text-on-surface transition-colors">Guide</Link>
-          <Link to="/terms" className="hover:text-on-surface transition-colors">Terms</Link>
-          <Link to="/privacy" className="hover:text-on-surface transition-colors">Privacy</Link>
+      {/* Pricing teaser (beta discount framing) */}
+      <section id="pricing" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
+        <div className="max-w-2xl mb-12">
+          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Pricing</p>
+          <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Simple credits. Beta prices locked in.</h2>
+          <p className="text-[16px] text-[#5a5a5a] mt-4">Start free. Top up when you're ready — beta pricing is roughly half of what it'll be at launch, and it's locked while you're early.</p>
+        </div>
+        <div className="grid md:grid-cols-3 gap-5">
+          {[
+            { name: 'Free', was: null, now: '₹0', credits: '20 credits', note: 'To try it', cta: 'Start free', highlight: false },
+            { name: 'Starter', was: '₹1,999', now: '₹999', credits: '200 credits', note: 'For freelancers', cta: 'Get Starter', highlight: true },
+            { name: 'Growth', was: '₹4,999', now: '₹2,499', credits: '600 credits', note: 'For small agencies', cta: 'Get Growth', highlight: false },
+          ].map((p) => (
+            <div key={p.name} className={`rounded-2xl p-7 border ${p.highlight ? 'border-[#141414] bg-white shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-[#e7e4dc] bg-white/70'}`}>
+              {p.highlight && <div className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#4F46E5] bg-[#4F46E5]/10 rounded-full px-2.5 py-1 mb-3">Most popular · 50% off</div>}
+              <div className="text-[15px] font-bold">{p.name}</div>
+              <div className="text-[13px] text-[#9a968c] mb-4">{p.note}</div>
+              <div className="flex items-end gap-2 mb-1">
+                {p.was && <span className="text-[18px] text-[#b6b2a8] line-through">{p.was}</span>}
+                <span className="text-[34px] font-extrabold leading-none">{p.now}</span>
+              </div>
+              <div className="text-[14px] text-[#5a5a5a] mb-6">{p.credits}</div>
+              <a href="#get-started" className={`block text-center py-2.5 rounded-full text-[13px] font-semibold transition ${p.highlight ? 'bg-[#4F46E5] text-white hover:bg-[#4338CA]' : 'border border-[#dcd8ce] hover:bg-white'}`}>{p.cta}</a>
+            </div>
+          ))}
+        </div>
+        <p className="text-[13px] text-[#9a968c] mt-5">A search costs 2 credits (refunded if it finds nothing new). Audits, outreach, and proposals are 1 credit each.</p>
+      </section>
+
+      {/* FAQ */}
+      <section id="faq" className="bg-white border-y border-[#ece9e1]">
+        <div className="max-w-[760px] mx-auto px-5 sm:px-8 py-20 sm:py-24">
+          <h2 className="text-[28px] sm:text-[36px] font-extrabold tracking-[-0.02em] mb-10">Questions, answered.</h2>
+          <div className="divide-y divide-[#ece9e1]">
+            {FAQS.map((f) => (
+              <details key={f.q} className="group py-5">
+                <summary className="flex items-center justify-between cursor-pointer list-none text-[17px] font-semibold">
+                  {f.q}
+                  <span className="material-symbols-outlined text-[#9a968c] group-open:rotate-45 transition">add</span>
+                </summary>
+                <p className="text-[15px] text-[#5a5a5a] leading-relaxed mt-3">{f.a}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Get started (auth) */}
+      <section id="get-started" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
+        <div>
+          <h2 className="text-[34px] sm:text-[46px] font-extrabold tracking-[-0.02em] leading-[1.05]">Your next client is one search away.</h2>
+          <p className="text-[17px] text-[#5a5a5a] mt-5 max-w-md leading-relaxed">Create your free workspace, run your first extraction in under a minute, and see who in your city needs what you sell.</p>
+          <div className="mt-7 flex items-center gap-6 text-[13px] text-[#6b6b6b]">
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#067647]">verified</span>20 free credits</span>
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#4F46E5]">lock</span>No card required</span>
+          </div>
+        </div>
+        <div className="w-full max-w-md justify-self-center lg:justify-self-end">
+          <AuthForm />
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="border-t border-[#ece9e1]">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#9a968c]">
+          <span>© {' '}ScoutSaaS — B2B Lead Engine</span>
+          <div className="flex items-center gap-6">
+            <Link to="/guide" className="hover:text-[#141414] transition">Guide</Link>
+            <Link to="/terms" className="hover:text-[#141414] transition">Terms</Link>
+            <Link to="/privacy" className="hover:text-[#141414] transition">Privacy</Link>
+          </div>
         </div>
       </footer>
     </div>

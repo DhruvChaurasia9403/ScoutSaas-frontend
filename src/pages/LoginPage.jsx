@@ -275,9 +275,11 @@ function WorkflowScroll() {
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
           <div className="absolute w-[620px] h-[620px] max-w-[78vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.08), transparent 66%)' }} />
           <img
-            src="/scoutsaas_bot.png"
+            src="/scoutsaas_bot.webp"
             alt=""
             aria-hidden="true"
+            loading="eager"
+            decoding="async"
             className="w-[440px] max-w-[52vw] drop-shadow-[0_40px_90px_rgba(20,20,20,0.18)] select-none"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />

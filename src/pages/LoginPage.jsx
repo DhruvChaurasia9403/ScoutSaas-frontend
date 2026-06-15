@@ -48,9 +48,10 @@ const REVIEWS = [
   { quote: 'Bulk auto-send turned outreach from a chore into a background job. I check the inbox, not a to-do list.', name: 'Ishita Verma', role: 'Two-person agency', initials: 'IV' },
 ];
 
-// A frosted-glass lens that follows the pointer (no scroll swell/shrink). Pure CSS glass:
-// a subtle backdrop blur + a glassy rim and highlight. Position is lerped for smoothness;
-// skipped on touch devices.
+// A frosted-glass lens halo around the pointer. Physics: it's rendered at 80px and only
+// scaled DOWN (so it stays crisp); a smoothed pointer-speed term drives the scale — it GROWS
+// while you move and SHRINKS to a small dot when still. It fades out over any [data-no-cursor]
+// region (e.g. the interactive dot-field hero, where the normal cursor should show). Touch skips it.
 function GlassCursor() {
   const ref = useRef(null);
   useEffect(() => {
@@ -58,10 +59,21 @@ function GlassCursor() {
     const el = ref.current;
     let raf = 0;
     let x = window.innerWidth / 2, y = window.innerHeight / 2, tx = x, ty = y;
-    const onMove = (e) => { tx = e.clientX; ty = e.clientY; };
+    let scale = 0.4, vel = 0, hidden = false;
+    const onMove = (e) => {
+      tx = e.clientX; ty = e.clientY;
+      hidden = !!(e.target && e.target.closest && e.target.closest('[data-no-cursor]'));
+    };
     const loop = () => {
-      x += (tx - x) * 0.22; y += (ty - y) * 0.22;
-      if (el) el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%)`;
+      const dx = tx - x, dy = ty - y;
+      x += dx * 0.22; y += dy * 0.22;
+      vel += (Math.hypot(dx, dy) - vel) * 0.25;          // smoothed pointer speed
+      const target = 0.4 + Math.min(vel * 0.05, 0.6);    // grow while moving (→1.0 = 80px), shrink idle (→0.4 = 32px)
+      scale += (target - scale) * 0.12;
+      if (el) {
+        el.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
+        el.style.opacity = hidden ? '0' : '1';
+      }
       raf = requestAnimationFrame(loop);
     };
     window.addEventListener('pointermove', onMove, { passive: true });
@@ -72,14 +84,15 @@ function GlassCursor() {
     <div
       ref={ref}
       aria-hidden="true"
-      className="hidden lg:block fixed top-0 left-0 w-9 h-9 rounded-full pointer-events-none z-[9999]"
+      className="hidden lg:block fixed top-0 left-0 w-20 h-20 rounded-full pointer-events-none z-[9999]"
       style={{
         backdropFilter: 'blur(3px) saturate(150%) brightness(1.05)',
         WebkitBackdropFilter: 'blur(3px) saturate(150%) brightness(1.05)',
-        background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.55), rgba(255,255,255,0.06) 60%)',
-        border: '1px solid rgba(255,255,255,0.7)',
-        boxShadow: 'inset 0 1px 6px rgba(255,255,255,0.5), 0 6px 18px rgba(20,20,20,0.16)',
-        willChange: 'transform',
+        background: 'radial-gradient(circle at 32% 28%, rgba(255,255,255,0.5), rgba(255,255,255,0.05) 60%)',
+        border: '1px solid rgba(255,255,255,0.65)',
+        boxShadow: 'inset 0 1px 10px rgba(255,255,255,0.45), 0 8px 24px rgba(20,20,20,0.16)',
+        transition: 'opacity 0.25s ease',
+        willChange: 'transform, opacity',
       }}
     />
   );
@@ -258,19 +271,15 @@ function WorkflowScroll() {
   return (
     <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-[#FAFAF7]">
       <div className="sticky top-0 h-screen overflow-hidden">
-        {/* Interactive dot field (React Bits) — dots bulge toward the cursor; sits behind the cards */}
-        <div className="absolute inset-0 z-0">
-          <DotField
-            dotRadius={1.5}
-            dotSpacing={16}
-            bulgeStrength={67}
-            glowRadius={160}
-            cursorRadius={420}
-            cursorForce={0.1}
-            bulgeOnly
-            gradientFrom="#A855F7"
-            gradientTo="#B497CF"
-            glowColor="#120F17"
+        {/* Static branded centrepiece (the ScoutSaaS orb) — the cards pan around it */}
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+          <div className="absolute w-[620px] h-[620px] max-w-[78vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.08), transparent 66%)' }} />
+          <img
+            src="/scoutsaas-orb.png"
+            alt=""
+            aria-hidden="true"
+            className="w-[440px] max-w-[52vw] drop-shadow-[0_40px_90px_rgba(20,20,20,0.18)] select-none"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
         </div>
 
@@ -467,8 +476,12 @@ export default function LoginPage() {
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center">
+      {/* Hero — interactive DotField background; the normal cursor shows here (data-no-cursor) */}
+      <section data-no-cursor className="relative overflow-hidden">
+        <div className="absolute inset-0 z-0">
+          <DotField dotRadius={1.5} dotSpacing={18} bulgeStrength={60} glowRadius={150} cursorRadius={380} cursorForce={0.1} bulgeOnly gradientFrom="rgba(168,85,247,0.4)" gradientTo="rgba(180,151,207,0.3)" glowColor="#ece7ff" />
+        </div>
+        <div className="relative z-10 max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#e7e4dc] text-[12px] font-medium text-[#5a5a5a] mb-6">
             <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
@@ -522,6 +535,7 @@ export default function LoginPage() {
               </div>
             </div>
           </div>
+        </div>
         </div>
       </section>
 

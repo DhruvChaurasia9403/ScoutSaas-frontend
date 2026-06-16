@@ -40,7 +40,7 @@ function ThreadListItem({ thread, active, onClick }) {
       className={`w-full text-left p-4 rounded-xl relative overflow-hidden transition-all ${
         active
           ? 'bg-[rgba(99,102,241,0.1)] border border-[rgba(166,168,255,0.25)]'
-          : 'hover:bg-[#f7f5f0] border border-transparent hover:border-[#e7e4dc]'
+          : 'hover:bg-surface-container border border-transparent hover:border-outline-variant'
       }`}
     >
       {active && <div className="absolute top-0 left-0 w-1 h-full bg-primary rounded-r" />}
@@ -129,12 +129,12 @@ export default function OutboundInboxPage() {
   return (
     <div className="flex-1 flex h-full overflow-hidden">
       {/* ── Thread list (full-width on mobile; hidden once a thread is open) ── */}
-      <div className={`${active ? 'hidden lg:flex' : 'flex'} w-full lg:w-[400px] h-full border-r border-[#e7e4dc] bg-[#f7f5f0] flex-col shrink-0`}>
-        <div className="h-20 px-6 flex items-center justify-between border-b border-[#e7e4dc] shrink-0">
+      <div className={`${active ? 'hidden lg:flex' : 'flex'} w-full lg:w-[400px] h-full border-r border-outline-variant bg-surface-container flex-col shrink-0`}>
+        <div className="h-20 px-6 flex items-center justify-between border-b border-outline-variant shrink-0">
           <h2 className="text-[22px] font-bold text-on-surface">Inbox</h2>
           <span className="font-mono text-[11px] text-outline uppercase tracking-wider">{threads.length} threads</span>
         </div>
-        <div className="px-4 py-3 border-b border-[#e7e4dc]">
+        <div className="px-4 py-3 border-b border-outline-variant">
           <div className="glass rounded-full flex items-center px-4 py-2.5">
             <span className="material-symbols-outlined text-outline text-[18px] mr-2">search</span>
             <input
@@ -166,12 +166,12 @@ export default function OutboundInboxPage() {
       <div className={`${active ? 'flex' : 'hidden lg:flex'} flex-1 flex-col h-full bg-surface relative overflow-hidden grid-bg`}>
         {active ? (
           <>
-            <div className="h-16 sm:h-20 px-3 sm:px-6 lg:px-8 flex items-center justify-between border-b border-[#e7e4dc] shrink-0 bg-white/90 backdrop-blur-sm z-10">
+            <div className="h-16 sm:h-20 px-3 sm:px-6 lg:px-8 flex items-center justify-between border-b border-outline-variant shrink-0 bg-surface/90 backdrop-blur-sm z-10">
               <div className="flex items-center gap-2 sm:gap-4 min-w-0">
                 <button
                   onClick={() => setActiveId(null)}
                   aria-label="Back to inbox"
-                  className="lg:hidden -ml-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-[#f1efe9] active:scale-95 transition shrink-0"
+                  className="lg:hidden -ml-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high active:scale-95 transition shrink-0"
                 >
                   <span className="material-symbols-outlined">arrow_back</span>
                 </button>
@@ -182,7 +182,7 @@ export default function OutboundInboxPage() {
                   <h2 className="text-[17px] font-bold text-on-surface truncate">{active.company}</h2>
                   <div className="flex items-center gap-2 text-on-surface-variant text-[12px]">
                     <span className="truncate">{active.contactEmail || active.contactPhone || active.city || '—'}</span>
-                    <span className="w-1 h-1 rounded-full bg-[#ece9e1] shrink-0" />
+                    <span className="w-1 h-1 rounded-full bg-surface-container-highest shrink-0" />
                     <StageBadge stage={active.stage} />
                   </div>
                 </div>

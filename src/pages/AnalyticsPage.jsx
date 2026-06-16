@@ -93,7 +93,7 @@ export default function AnalyticsPage() {
                         <span className="material-symbols-outlined text-[18px] text-primary">{step.icon}</span>
                         <span className="text-sm text-on-surface-variant">{step.label}</span>
                       </div>
-                      <div className="flex-1 h-9 rounded-lg bg-[#f7f5f0] overflow-hidden relative">
+                      <div className="flex-1 h-9 rounded-lg bg-surface-container overflow-hidden relative">
                         <div
                           className="h-full bg-gradient-to-r from-primary to-inverse-primary rounded-lg transition-all duration-700 ease-out"
                           style={{ width: `${widthPct}%` }}
@@ -119,7 +119,7 @@ export default function AnalyticsPage() {
                 label="Accepted"
                 value={data.proposals.accepted}
                 sub={data.proposals.sent ? `${pct(data.proposals.accepted, data.proposals.sent)}% of sent` : '—'}
-                accent="text-[#49de80]"
+                accent="text-success"
               />
               <StatCard
                 label="Reply rate"

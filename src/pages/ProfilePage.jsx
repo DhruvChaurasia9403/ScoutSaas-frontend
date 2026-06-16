@@ -4,7 +4,7 @@ import { useSession } from '../context/SessionContext';
 import { api } from '../lib/api';
 
 const FIELD =
-  'bg-white border border-[#e7e4dc] rounded-xl px-4 py-2.5 text-[14px] text-on-surface ' +
+  'bg-surface-container-low border border-outline-variant rounded-xl px-4 py-2.5 text-[14px] text-on-surface ' +
   'placeholder:text-outline outline-none focus:border-[rgba(166,168,255,0.55)] focus:ring-0 transition-colors';
 
 function Stat({ label, value, accent }) {
@@ -181,7 +181,7 @@ function DeleteAccountModal({ onClose }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md glass-panel-elevated bg-white border border-[rgba(255,138,138,0.2)] rounded-2xl p-7"
+        className="w-full max-w-md glass-panel-elevated bg-surface-container-low border border-[rgba(255,138,138,0.2)] rounded-2xl p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 mb-2 text-error">
@@ -281,7 +281,7 @@ export default function ProfilePage() {
         {/* Identity */}
         <section className="glass-panel-elevated rounded-2xl p-7 flex items-center gap-5">
           {user.avatarUrl ? (
-            <img src={user.avatarUrl} alt="" className="w-16 h-16 rounded-full border border-[#e7e4dc]" />
+            <img src={user.avatarUrl} alt="" className="w-16 h-16 rounded-full border border-outline-variant" />
           ) : (
             <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-inverse-primary flex items-center justify-center text-[24px] font-bold text-[#1000a9]">
               {initial}
@@ -305,7 +305,7 @@ export default function ProfilePage() {
           </div>
           <button
             onClick={logout}
-            className="glass-panel hover:bg-[#ece9e1] hover:text-error text-on-surface-variant px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 transition-colors"
+            className="glass-panel hover:bg-surface-container-highest hover:text-error text-on-surface-variant px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 transition-colors"
           >
             <span className="material-symbols-outlined text-[16px]">logout</span>
             Sign out
@@ -397,7 +397,7 @@ export default function ProfilePage() {
             <p className="text-sm text-outline">Download a copy of your account data, or review our policies.</p>
             <button
               onClick={downloadData}
-              className="glass-panel hover:bg-[#ece9e1] text-on-surface-variant hover:text-on-surface px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest inline-flex items-center gap-2 transition-colors"
+              className="glass-panel hover:bg-surface-container-highest text-on-surface-variant hover:text-on-surface px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest inline-flex items-center gap-2 transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]">download</span> My data
             </button>

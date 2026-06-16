@@ -103,11 +103,11 @@ export default function BuyCreditsModal({ open, onClose }) {
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg glass-panel-elevated bg-white border border-[#e7e4dc] rounded-2xl shadow-[0_20px_60px_rgba(20,20,20,0.15)] overflow-hidden"
+        className="w-full max-w-lg glass-panel-elevated bg-surface-container-low border border-outline-variant rounded-2xl shadow-[0_20px_60px_rgba(20,20,20,0.15)] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="px-7 py-6 border-b border-[#e7e4dc] flex justify-between items-center relative overflow-hidden">
+        <div className="px-7 py-6 border-b border-outline-variant flex justify-between items-center relative overflow-hidden">
           <div className="absolute top-0 right-0 w-56 h-56 bg-primary blur-[80px] opacity-10 rounded-full pointer-events-none" />
           <div>
             <div className="flex items-center gap-2 mb-1">
@@ -118,7 +118,7 @@ export default function BuyCreditsModal({ open, onClose }) {
           </div>
           <button
             onClick={onClose}
-            className="w-9 h-9 rounded-full glass-panel flex items-center justify-center hover:bg-[#ece9e1] transition-colors"
+            className="w-9 h-9 rounded-full glass-panel flex items-center justify-center hover:bg-surface-container-highest transition-colors"
           >
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
@@ -156,7 +156,7 @@ export default function BuyCreditsModal({ open, onClose }) {
                     key={pack.code}
                     onClick={() => handleBuy(pack)}
                     disabled={Boolean(busyPack)}
-                    className="group flex items-center justify-between gap-4 px-5 py-4 glass-panel rounded-xl border border-[#e7e4dc] hover:border-primary text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="group flex items-center justify-between gap-4 px-5 py-4 glass-panel rounded-xl border border-outline-variant hover:border-primary text-left transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                   >
                     <div>
                       <div className="text-on-surface font-semibold">{pack.label}</div>

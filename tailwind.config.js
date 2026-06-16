@@ -15,29 +15,30 @@ export default {
   theme: {
     extend: {
       colors: {
-        // LIGHT theme — "Iris on Linen" (matches the v2 landing page). Same Material-style
-        // token NAMES so the whole app re-themes from here; values are light now.
+        // Variable-driven theme (see :root / .dark in index.css). Same Material-style token
+        // NAMES; themeable surfaces/text/outline/primary resolve light or dark from CSS vars,
+        // so the app flips with the .dark class. rgb(var / <alpha>) keeps opacity modifiers.
         // ── Base surfaces ──────────────────────────────────────────────
-        background: "#FAFAF7",
-        "on-background": "#141414",
-        surface: "#FAFAF7",
-        "surface-dim": "#F1EFE9",
-        "surface-bright": "#FFFFFF",
-        "surface-container-lowest": "#FFFFFF",
-        "surface-container-low": "#FFFFFF",
-        "surface-container": "#F7F5F0",
-        "surface-container-high": "#F1EFE9",
-        "surface-container-highest": "#ECE9E1",
-        "surface-variant": "#F1EFE9",
-        "inverse-surface": "#141414",
-        "inverse-on-surface": "#FAFAF7",
-        "on-surface": "#141414",
-        "on-surface-variant": "#5A5A5A",
-        outline: "#9A968C",
-        "outline-variant": "#E7E4DC",
+        background: "rgb(var(--color-bg) / <alpha-value>)",
+        "on-background": "rgb(var(--color-on-surface) / <alpha-value>)",
+        surface: "rgb(var(--color-bg) / <alpha-value>)",
+        "surface-dim": "rgb(var(--color-bg) / <alpha-value>)",
+        "surface-bright": "rgb(var(--color-surface) / <alpha-value>)",
+        "surface-container-lowest": "rgb(var(--color-surface) / <alpha-value>)",
+        "surface-container-low": "rgb(var(--color-surface) / <alpha-value>)",
+        "surface-container": "rgb(var(--color-surface-2) / <alpha-value>)",
+        "surface-container-high": "rgb(var(--color-surface-3) / <alpha-value>)",
+        "surface-container-highest": "rgb(var(--color-surface-4) / <alpha-value>)",
+        "surface-variant": "rgb(var(--color-surface-3) / <alpha-value>)",
+        "inverse-surface": "rgb(var(--color-on-surface) / <alpha-value>)",
+        "inverse-on-surface": "rgb(var(--color-bg) / <alpha-value>)",
+        "on-surface": "rgb(var(--color-on-surface) / <alpha-value>)",
+        "on-surface-variant": "rgb(var(--color-on-surface-variant) / <alpha-value>)",
+        outline: "rgb(var(--color-outline) / <alpha-value>)",
+        "outline-variant": "rgb(var(--color-outline-variant) / <alpha-value>)",
 
         // ── Primary: Iris / Indigo (trust, action) ─────────────────────
-        primary: "#4F46E5",
+        primary: "rgb(var(--color-primary) / <alpha-value>)",
         "primary-container": "#6366F1",
         "primary-fixed": "#4F46E5",
         "primary-fixed-dim": "#6366F1",
@@ -46,10 +47,10 @@ export default {
         "on-primary-container": "#FFFFFF",
         "on-primary-fixed": "#FFFFFF",
         "on-primary-fixed-variant": "#ECEDFF",
-        "surface-tint": "#4F46E5",
+        "surface-tint": "rgb(var(--color-primary) / <alpha-value>)",
 
         // ── Secondary: Amber / Gold (VALUE — credits) ──────────────────
-        secondary: "#B45309",
+        secondary: "rgb(var(--color-secondary) / <alpha-value>)",
         "secondary-container": "#FEF3C7",
         "secondary-fixed": "#92400E",
         "secondary-fixed-dim": "#B45309",
@@ -58,22 +59,22 @@ export default {
         "on-secondary-fixed": "#FFFFFF",
         "on-secondary-fixed-variant": "#92400E",
 
-        // ── Tertiary / Accent: Cyan (AI energy) ────────────────────────
+        // ── Tertiary / Accent: Cyan (AI energy) — readable on light + dark ─
         tertiary: "#0891B2",
         "tertiary-container": "#CFFAFE",
         "tertiary-fixed": "#155E75",
-        "tertiary-fixed-dim": "#0891B2",
+        "tertiary-fixed-dim": "#22D3EE",
         "on-tertiary": "#FFFFFF",
         "on-tertiary-container": "#155E75",
         "on-tertiary-fixed": "#FFFFFF",
         "on-tertiary-fixed-variant": "#155E75",
         accent: "#06B6D4",
 
-        // ── States ─────────────────────────────────────────────────────
-        success: "#059669",
+        // ── States (mid-tones that read on both themes) ────────────────
+        success: "#10B981",
         "success-container": "#D1FAE5",
-        warning: "#D97706",
-        error: "#DC2626",
+        warning: "#F59E0B",
+        error: "#EF4444",
         "error-container": "#FEE2E2",
         "on-error": "#FFFFFF",
         "on-error-container": "#991B1B",

@@ -49,7 +49,7 @@ export default function LeadEnginePage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto relative bg-[#FAFAF7]">
+    <div className="flex-1 flex flex-col h-full overflow-y-auto relative bg-background">
       {/* faint ambient wash, top-right */}
       <div className="pointer-events-none absolute -top-32 right-[-10%] w-[680px] h-[680px] rounded-full z-0"
         style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.06), transparent 70%)' }} />
@@ -58,7 +58,7 @@ export default function LeadEnginePage() {
         {/* ── Header ── */}
         <Reveal as="header" className="flex items-end justify-between gap-6 flex-wrap">
           <div>
-            <div className="inline-flex items-center gap-2 mb-3 px-3 py-1 rounded-full bg-white border border-[#e7e4dc] text-[11px] font-semibold text-on-surface-variant">
+            <div className="inline-flex items-center gap-2 mb-3 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-[11px] font-semibold text-on-surface-variant">
               <span className="material-symbols-outlined text-primary text-[15px]">rocket_launch</span>
               Lead Engine
             </div>
@@ -73,7 +73,7 @@ export default function LeadEnginePage() {
 
         {/* ── Command bar (search) ── */}
         <Reveal delay={60}>
-          <div className="relative rounded-3xl border border-[#e7e4dc] bg-white p-5 sm:p-6 shadow-[0_24px_60px_-40px_rgba(20,20,20,0.3)] overflow-hidden">
+          <div className="relative rounded-3xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 shadow-[0_24px_60px_-40px_rgba(20,20,20,0.3)] overflow-hidden">
             <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-[#7C3AED] to-tertiary opacity-80" />
             <div className="flex flex-col gap-5">
               <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
@@ -99,7 +99,7 @@ export default function LeadEnginePage() {
 
               <NicheSelect value={niches} onChange={setNiches} disabled={running} />
 
-              <div className="flex items-center justify-between flex-wrap gap-3 border-t border-[#f0ede6] pt-4">
+              <div className="flex items-center justify-between flex-wrap gap-3 border-t border-outline-variant pt-4">
                 <div className="flex items-center gap-2 text-[12px] text-on-surface-variant">
                   <span className="material-symbols-outlined text-[16px] text-secondary">bolt</span>
                   Each run costs <span className="text-secondary font-semibold">{config.searchCost} credits</span>
@@ -127,9 +127,9 @@ export default function LeadEnginePage() {
 
         {/* ── Run result / error banners ── */}
         {lastRun && (
-          <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl border border-[#abefc6] bg-[#ecfdf3] text-success text-sm animate-fadeIn">
+          <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl border border-success/30 bg-success/10 text-success text-sm animate-fadeIn">
             <span className="material-symbols-outlined text-[18px]">check_circle</span>
-            <span className="text-[#065f46]">
+            <span className="text-success">
               <strong>{lastRun.label}</strong> — added <strong>{lastRun.summary.addedToOrg}</strong> new lead{lastRun.summary.addedToOrg === 1 ? '' : 's'} to your roster
               <span className="opacity-70"> ({lastRun.summary.found} businesses scanned)</span>
               {lastRun.summary.addedToOrg === 0 && <span className="opacity-70"> — credits refunded</span>}
@@ -137,9 +137,9 @@ export default function LeadEnginePage() {
           </div>
         )}
         {error && (
-          <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl border border-[#fda29b] bg-[#fef3f2] text-error text-sm">
+          <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl border border-error/30 bg-error/10 text-error text-sm">
             <span className="material-symbols-outlined text-[18px]">error</span>
-            <span className="text-[#b42318]">{error}</span>
+            <span className="text-error">{error}</span>
             {insufficientCredits && (
               <button onClick={() => setBuyOpen(true)} className="ml-auto text-secondary hover:underline font-semibold">Buy credits</button>
             )}
@@ -156,12 +156,12 @@ export default function LeadEnginePage() {
         </section>
 
         {/* ── Roster ── */}
-        <Reveal delay={40} className="rounded-2xl border border-[#e7e4dc] bg-white overflow-hidden shadow-[0_24px_60px_-44px_rgba(20,20,20,0.3)]">
-          <div className="px-5 sm:px-6 py-4 border-b border-[#f0ede6] flex justify-between items-center gap-4">
+        <Reveal delay={40} className="rounded-2xl border border-outline-variant bg-surface-container-low overflow-hidden shadow-[0_24px_60px_-44px_rgba(20,20,20,0.3)]">
+          <div className="px-5 sm:px-6 py-4 border-b border-outline-variant flex justify-between items-center gap-4">
             <h2 className="text-[16px] font-bold text-on-surface flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-[20px]">table_rows</span>
               Target roster
-              <span className="ml-1 text-[12px] font-semibold text-on-surface-variant bg-[#f1efe9] rounded-full px-2 py-0.5">{total.toLocaleString()}</span>
+              <span className="ml-1 text-[12px] font-semibold text-on-surface-variant bg-surface-container-high rounded-full px-2 py-0.5">{total.toLocaleString()}</span>
             </h2>
             <Pagination page={page} totalPages={totalPages} total={total} onPage={loadPage} />
           </div>
@@ -169,7 +169,7 @@ export default function LeadEnginePage() {
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse min-w-[720px]">
               <thead>
-                <tr className="font-mono text-[10px] text-outline uppercase tracking-[0.12em] border-b border-[#f0ede6] bg-[#faf8f4]">
+                <tr className="font-mono text-[10px] text-outline uppercase tracking-[0.12em] border-b border-outline-variant bg-surface-container">
                   <th className="px-5 sm:px-6 py-3.5 font-medium">Company</th>
                   <th className="px-6 py-3.5 font-medium">Niche</th>
                   <th className="px-6 py-3.5 font-medium">Location</th>
@@ -178,7 +178,7 @@ export default function LeadEnginePage() {
                   <th className="px-6 py-3.5 font-medium text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#f0ede6]">
+              <tbody className="divide-y divide-outline-variant">
                 {loading ? (
                   Array.from({ length: SKELETON_COUNT }).map((_, i) => <SkeletonRow key={i} />)
                 ) : leads.length === 0 ? (
@@ -194,7 +194,7 @@ export default function LeadEnginePage() {
                     <tr
                       key={lead.id}
                       onClick={() => setSelectedLead(lead)}
-                      className="group relative cursor-pointer transition-colors hover:bg-[#faf8f4]"
+                      className="group relative cursor-pointer transition-colors hover:bg-surface-container"
                     >
                       <td className="px-5 sm:px-6 py-4 relative">
                         <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -221,7 +221,7 @@ export default function LeadEnginePage() {
                       <td className="px-6 py-4 text-right">
                         <button
                           onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#e7e4dc] text-[12px] font-semibold text-on-surface-variant group-hover:border-primary group-hover:text-primary group-hover:bg-[rgba(99,102,241,0.06)] transition-all"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-outline-variant text-[12px] font-semibold text-on-surface-variant group-hover:border-primary group-hover:text-primary group-hover:bg-[rgba(99,102,241,0.06)] transition-all"
                         >
                           Inspect
                           <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -235,7 +235,7 @@ export default function LeadEnginePage() {
           </div>
 
           {!loading && leads.length > 0 && (
-            <div className="px-6 py-3 border-t border-[#f0ede6] flex justify-end">
+            <div className="px-6 py-3 border-t border-outline-variant flex justify-end">
               <Pagination page={page} totalPages={totalPages} total={total} onPage={loadPage} />
             </div>
           )}
@@ -251,7 +251,7 @@ export default function LeadEnginePage() {
 // Animated, hover-lifting stat card.
 function StatCard({ label, icon, accent, sub, subIcon, numeric, display, delay = 0 }) {
   const color = accent === 'secondary' ? 'text-secondary' : accent === 'success' ? 'text-success' : 'text-primary';
-  const ring = accent === 'secondary' ? 'bg-[#fef3c7]' : accent === 'success' ? 'bg-[#d1fae5]' : 'bg-[rgba(99,102,241,0.1)]';
+  const ring = accent === 'secondary' ? 'bg-secondary/15' : accent === 'success' ? 'bg-success/15' : 'bg-[rgba(99,102,241,0.1)]';
   return (
     <Reveal delay={delay}>
       <GlowCard className="rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1">

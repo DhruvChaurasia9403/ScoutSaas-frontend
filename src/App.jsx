@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './context/SessionContext';
 import Sidebar from './components/layout/Sidebar';
@@ -42,6 +42,14 @@ function AppShell() {
   const location = useLocation();
   // Close the drawer whenever the route changes (e.g. a nav tap on mobile).
   const closeNav = () => setNavOpen(false);
+
+  // The in-app experience is DARK; the public landing stays light. Toggle the theme on
+  // <html> (not a wrapper) so portaled modals/drawers are covered too. Removed on unmount
+  // (i.e. when signed out → back to the light landing).
+  useEffect(() => {
+    document.documentElement.classList.add('dark');
+    return () => document.documentElement.classList.remove('dark');
+  }, []);
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-background text-on-surface">

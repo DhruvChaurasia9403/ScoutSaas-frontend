@@ -16,7 +16,7 @@ function LayerPill({ active, color, label, onClick, title }) {
       onClick={onClick}
       title={title}
       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${
-        active ? 'bg-[#ece9e1] border-[#e7e4dc] text-on-surface' : 'bg-[#f7f5f0] border-[#e7e4dc] text-outline'
+        active ? 'bg-surface-container-highest border-outline-variant text-on-surface' : 'bg-surface-container border-outline-variant text-outline'
       }`}
     >
       <span
@@ -63,15 +63,15 @@ function AdjustModal({ org, onClose, onAdjusted }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
       <div
-        className="w-full max-w-lg glass-panel-elevated bg-white border border-[#e7e4dc] rounded-2xl overflow-hidden"
+        className="w-full max-w-lg glass-panel-elevated bg-surface-container-low border border-outline-variant rounded-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-7 py-5 border-b border-[#e7e4dc] flex justify-between items-center">
+        <div className="px-7 py-5 border-b border-outline-variant flex justify-between items-center">
           <div>
             <div className="text-[18px] font-bold text-on-surface">{org.name}</div>
             <div className="text-xs text-outline">{org.ownerEmail}</div>
           </div>
-          <button onClick={onClose} className="w-9 h-9 rounded-full glass-panel flex items-center justify-center hover:bg-[#ece9e1]">
+          <button onClick={onClose} className="w-9 h-9 rounded-full glass-panel flex items-center justify-center hover:bg-surface-container-highest">
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
@@ -87,7 +87,7 @@ function AdjustModal({ org, onClose, onAdjusted }) {
               <div className="font-mono text-[10px] text-outline uppercase mt-1">Leads</div>
             </div>
             <div className="glass-panel rounded-lg p-3 text-center">
-              <div className="text-[22px] font-bold text-[#49de80] leading-none">{org.dashboard?.funnel?.won ?? 0}</div>
+              <div className="text-[22px] font-bold text-success leading-none">{org.dashboard?.funnel?.won ?? 0}</div>
               <div className="font-mono text-[10px] text-outline uppercase mt-1">Won</div>
             </div>
           </div>
@@ -110,7 +110,7 @@ function AdjustModal({ org, onClose, onAdjusted }) {
             </div>
           )}
 
-          <div className="border-t border-[#e7e4dc] pt-4">
+          <div className="border-t border-outline-variant pt-4">
             <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Adjust credits</div>
             <div className="flex gap-2">
               <input
@@ -118,14 +118,14 @@ function AdjustModal({ org, onClose, onAdjusted }) {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="± amount"
-                className="w-28 bg-surface-container-low rounded-lg border border-[#e7e4dc] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+                className="w-28 bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
               />
               <input
                 type="text"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Reason (audited)"
-                className="flex-1 bg-surface-container-low rounded-lg border border-[#e7e4dc] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+                className="flex-1 bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
               />
               <button
                 onClick={submit}
@@ -240,7 +240,7 @@ export default function AdminPage() {
 
             {/* ── Global activity globe ── */}
             <section
-              className="relative rounded-2xl overflow-hidden glass-panel-elevated border border-[#e7e4dc]"
+              className="relative rounded-2xl overflow-hidden glass-panel-elevated border border-outline-variant"
               style={{ height: 520 }}
             >
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(99,102,241,0.14),transparent_62%)] pointer-events-none z-10" />
@@ -309,7 +309,7 @@ export default function AdminPage() {
               <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[640px]">
                 <thead>
-                  <tr className="text-left text-outline font-mono text-[10px] uppercase tracking-wider border-b border-[#e7e4dc]">
+                  <tr className="text-left text-outline font-mono text-[10px] uppercase tracking-wider border-b border-outline-variant">
                     <th className="px-5 py-3 font-medium">Organization</th>
                     <th className="px-5 py-3 font-medium">Owner</th>
                     <th className="px-5 py-3 font-medium text-center">Members</th>
@@ -322,7 +322,7 @@ export default function AdminPage() {
                     <tr
                       key={o.id}
                       onClick={() => openDetail(o.id)}
-                      className="border-b border-[#e7e4dc] hover:bg-[#f7f5f0] cursor-pointer transition-colors"
+                      className="border-b border-outline-variant hover:bg-surface-container cursor-pointer transition-colors"
                     >
                       <td className="px-5 py-3">
                         <span className="text-on-surface">{o.name}</span>
@@ -355,7 +355,7 @@ export default function AdminPage() {
               ) : (
                 <div className="flex flex-col gap-3">
                   {(tickets || []).map((t) => (
-                    <div key={t.id} className="rounded-xl border border-[#e7e4dc] p-4">
+                    <div key={t.id} className="rounded-xl border border-outline-variant p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="font-semibold text-on-surface text-[14px]">{t.subject}</div>
@@ -366,7 +366,7 @@ export default function AdminPage() {
                         <select
                           value={t.status}
                           onChange={(e) => setTicketStatus(t.id, e.target.value)}
-                          className="bg-surface-container-low border border-[#e7e4dc] rounded-lg px-2 py-1 text-[11px] text-on-surface focus:border-primary outline-none shrink-0"
+                          className="bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 text-[11px] text-on-surface focus:border-primary outline-none shrink-0"
                         >
                           <option value="OPEN">Open</option>
                           <option value="IN_PROGRESS">In progress</option>

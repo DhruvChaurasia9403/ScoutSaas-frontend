@@ -118,12 +118,12 @@ export default function SettingsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Token name (e.g. Claude desktop)"
-              className="flex-1 min-w-[200px] bg-surface-container-low rounded-lg border border-[#e7e4dc] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              className="flex-1 min-w-[200px] bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
             />
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value)}
-              className="bg-surface-container-low rounded-lg border border-[#e7e4dc] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
             >
               <option value="read">Read only</option>
               <option value="write">Read &amp; write</option>
@@ -140,7 +140,7 @@ export default function SettingsPage() {
           {pats.length === 0 ? (
             <p className="text-sm text-outline">No tokens yet.</p>
           ) : (
-            <ul className="divide-y divide-[#e7e4dc]">
+            <ul className="divide-y divide-outline-variant">
               {pats.map((p) => (
                 <li key={p.id} className="flex items-center justify-between py-3">
                   <div>

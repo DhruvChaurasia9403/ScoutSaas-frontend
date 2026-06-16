@@ -2,8 +2,8 @@ import { Link } from 'react-router-dom';
 
 // Shared input style for the standalone auth pages.
 export const FIELD =
-  'w-full bg-[#f7f5f0] border border-[#e7e4dc] rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
-  'placeholder:text-outline outline-none focus:border-[rgba(166,168,255,0.55)] focus:ring-0 transition-colors';
+  'w-full bg-surface-container-high border border-outline-variant rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
+  'placeholder:text-outline outline-none focus:border-primary focus:ring-0 transition-colors';
 
 /** Centered glass card on the brand background — used by the verify / reset / forgot pages. */
 export default function AuthCard({ icon, title, subtitle, children }) {

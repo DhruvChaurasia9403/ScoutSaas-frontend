@@ -3,6 +3,7 @@ import { NavLink } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import BuyCreditsModal from '../billing/BuyCreditsModal';
 import CreditMeter from '../credits/CreditMeter';
+import ThemeToggle from '../ui/ThemeToggle';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Lead Engine', icon: 'rocket_launch', end: true },
@@ -42,10 +43,11 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           <h1 className="text-[18px] font-extrabold text-on-surface leading-none tracking-tight">ScoutSaaS</h1>
           <p className="font-mono text-[10px] text-primary mt-1 opacity-80 uppercase tracking-[0.2em]">Lead Engine</p>
         </div>
+        <ThemeToggle className="ml-auto" />
         <button
           onClick={onClose}
           aria-label="Close menu"
-          className="lg:hidden ml-auto -mr-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high active:scale-95 transition"
+          className="lg:hidden -mr-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high active:scale-95 transition"
         >
           <span className="material-symbols-outlined text-[22px]">close</span>
         </button>

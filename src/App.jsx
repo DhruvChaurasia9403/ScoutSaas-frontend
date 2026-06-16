@@ -1,6 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './context/SessionContext';
+import { ThemeProvider } from './context/ThemeContext';
+import ThemeToggle from './components/ui/ThemeToggle';
 import Sidebar from './components/layout/Sidebar';
 import LeadEnginePage from './pages/LeadEnginePage';
 import OutboundInboxPage from './pages/OutboundInboxPage';
@@ -43,14 +45,6 @@ function AppShell() {
   // Close the drawer whenever the route changes (e.g. a nav tap on mobile).
   const closeNav = () => setNavOpen(false);
 
-  // The in-app experience is DARK; the public landing stays light. Toggle the theme on
-  // <html> (not a wrapper) so portaled modals/drawers are covered too. Removed on unmount
-  // (i.e. when signed out → back to the light landing).
-  useEffect(() => {
-    document.documentElement.classList.add('dark');
-    return () => document.documentElement.classList.remove('dark');
-  }, []);
-
   return (
     <div className="h-screen w-screen overflow-hidden bg-background text-on-surface">
       <Sidebar open={navOpen} onClose={closeNav} />
@@ -66,11 +60,11 @@ function AppShell() {
 
       <div className="flex flex-col h-screen lg:ml-[264px]">
         {/* Mobile top bar with the menu toggle (hidden on lg, where the rail is always visible) */}
-        <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-[#e7e4dc] bg-white/95 backdrop-blur-sm shrink-0 z-30">
+        <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-outline-variant bg-surface/95 backdrop-blur-sm shrink-0 z-30">
           <button
             onClick={() => setNavOpen(true)}
             aria-label="Open navigation menu"
-            className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-[#f1efe9] active:scale-95 transition"
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high active:scale-95 transition"
           >
             <span className="material-symbols-outlined">menu</span>
           </button>
@@ -80,6 +74,7 @@ function AppShell() {
             </div>
             <span className="text-[15px] font-extrabold tracking-tight">ScoutSaaS</span>
           </div>
+          <ThemeToggle className="ml-auto" />
         </header>
 
         <main className="flex-1 flex overflow-hidden min-h-0">
@@ -109,7 +104,8 @@ function Gate() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
       <SessionProvider>
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
@@ -124,6 +120,7 @@ export default function App() {
           <Route path="/*" element={<Gate />} />
         </Routes>
       </SessionProvider>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }

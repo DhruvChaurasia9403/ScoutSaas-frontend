@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 import DotField from '../components/landing/DotField';
+import ThemeToggle from '../components/ui/ThemeToggle';
 
 /*
- * Public marketing landing page (v2 — light editorial theme, inspired by the
- * noteworthy.studio direction). Self-contained light styling so it does NOT affect the
- * dark in-app theme. Reuses the existing auth (Google + email/password).
+ * Public marketing landing page (v2 — editorial theme). All colors are driven by the
+ * semantic theme tokens (see index.css + tailwind.config.js), so the page re-themes
+ * light↔dark with the rest of the product when `.dark` is toggled on <html>.
+ * Reuses the existing auth (Google + email/password).
  */
 
 const STEPS = [
@@ -110,7 +112,7 @@ function BrandMarquee({ items }) {
   const Group = () => (
     <ul className="flex items-center gap-x-14 pr-14 shrink-0">
       {items.map((name, i) => (
-        <li key={i} className="text-[20px] font-bold tracking-tight text-[#8a877d] whitespace-nowrap">{name}</li>
+        <li key={i} className="text-[20px] font-bold tracking-tight text-outline whitespace-nowrap">{name}</li>
       ))}
     </ul>
   );
@@ -125,7 +127,7 @@ function BrandMarquee({ items }) {
 }
 
 // Detailed capability cards for the horizontally-scrollable "closer look" widget.
-// Five stages of the engine, shown as a pinned, panning node-graph (a dark interlude).
+// Five stages of the engine, shown as a pinned, panning node-graph.
 const STAGES = [
   { label: 'Find & understand', desc: 'Lead discovery, the contact filter, and fair distribution fuse into one thing — the right business, reachable, in front of you.',
     cards: [
@@ -162,10 +164,10 @@ function HScroll({ children }) {
         {children}
       </div>
       <div className="hidden sm:flex gap-2 mt-6">
-        <button onClick={() => nudge(-1)} aria-label="Scroll left" className="w-10 h-10 rounded-full border border-[#dcd8ce] flex items-center justify-center hover:bg-white transition">
+        <button onClick={() => nudge(-1)} aria-label="Scroll left" className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface transition">
           <span className="material-symbols-outlined text-[20px]">arrow_back</span>
         </button>
-        <button onClick={() => nudge(1)} aria-label="Scroll right" className="w-10 h-10 rounded-full border border-[#dcd8ce] flex items-center justify-center hover:bg-white transition">
+        <button onClick={() => nudge(1)} aria-label="Scroll right" className="w-10 h-10 rounded-full border border-outline-variant flex items-center justify-center hover:bg-surface transition">
           <span className="material-symbols-outlined text-[20px]">arrow_forward</span>
         </button>
       </div>
@@ -175,14 +177,14 @@ function HScroll({ children }) {
 
 function StageCard({ c }) {
   return (
-    <article className="shrink-0 w-[320px] rounded-2xl border border-[#e7e4dc] bg-white p-6 shadow-[0_24px_60px_-34px_rgba(20,20,20,0.3)]">
-      <span className="inline-block text-[11px] font-bold uppercase tracking-[0.15em] text-[#4F46E5] mb-3">{c.tag}</span>
-      <h3 className="text-[19px] font-bold text-[#141414] leading-snug mb-2.5">{c.title}</h3>
-      <p className="text-[14px] text-[#5a5a5a] leading-relaxed mb-5">{c.body}</p>
+    <article className="shrink-0 w-[320px] rounded-2xl border border-outline-variant bg-surface p-6 shadow-[0_24px_60px_-34px_rgba(20,20,20,0.3)]">
+      <span className="inline-block text-[11px] font-bold uppercase tracking-[0.15em] text-primary mb-3">{c.tag}</span>
+      <h3 className="text-[19px] font-bold text-on-surface leading-snug mb-2.5">{c.title}</h3>
+      <p className="text-[14px] text-on-surface-variant leading-relaxed mb-5">{c.body}</p>
       <ul className="space-y-2">
         {c.points.map((p) => (
-          <li key={p} className="flex items-center gap-2 text-[13px] text-[#3a3a3a]">
-            <span className="material-symbols-outlined text-[16px] text-[#4F46E5]">check_circle</span>{p}
+          <li key={p} className="flex items-center gap-2 text-[13px] text-on-surface-variant">
+            <span className="material-symbols-outlined text-[16px] text-primary">check_circle</span>{p}
           </li>
         ))}
       </ul>
@@ -190,11 +192,11 @@ function StageCard({ c }) {
   );
 }
 
-// Pinned, LIGHT "node-graph" section (functionality borrowed from the reference, not its UI).
+// Pinned "node-graph" section (functionality borrowed from the reference, not its UI).
 // On desktop, scrolling DOWN pans the stage clusters sideways while the active stage brightens
-// (others dim), a static wireframe globe sits faint in the centre, and curved current-wires
-// converge on it — building to a soft discharge at the final stage. The sticky inner holds the
-// section on screen for the whole pan. Touch/mobile falls back to a stacked list.
+// (others dim), the ScoutSaaS orb sits faint in the centre, and a soft discharge fires at the
+// final stage. The sticky inner holds the section on screen for the whole pan. Touch/mobile
+// falls back to a stacked list. The orb swaps black↔white with the theme for contrast.
 function WorkflowScroll() {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
@@ -269,21 +271,21 @@ function WorkflowScroll() {
     return () => cancelAnimationFrame(raf);
   }, [desktop, dims]);
 
-  // Mobile / no-hover: stacked light stages (scroll-jacking feels broken on touch).
+  // Mobile / no-hover: stacked stages (scroll-jacking feels broken on touch).
   if (!desktop) {
     return (
-      <section className="bg-[#FAFAF7] py-20">
+      <section className="bg-background py-20">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8">
-          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3 reveal">A closer look</p>
+          <p className="text-[13px] uppercase tracking-[0.2em] text-primary font-semibold mb-3 reveal">A closer look</p>
           <h2 className="text-[30px] font-extrabold tracking-[-0.02em] leading-tight mb-10 reveal">The whole workflow.</h2>
           <div className="space-y-12">
             {STAGES.map((st, i) => (
               <div key={st.label} className="reveal">
                 <div className="flex items-baseline gap-3 mb-3">
-                  <span className="font-mono text-[12px] text-[#9a968c]">{String(i + 1).padStart(2, '0')}</span>
-                  <h3 className="text-[20px] font-bold text-[#141414]">{st.label}</h3>
+                  <span className="font-mono text-[12px] text-outline">{String(i + 1).padStart(2, '0')}</span>
+                  <h3 className="text-[20px] font-bold text-on-surface">{st.label}</h3>
                 </div>
-                <p className="text-[14px] text-[#5a5a5a] mb-5 max-w-md">{st.desc}</p>
+                <p className="text-[14px] text-on-surface-variant mb-5 max-w-md">{st.desc}</p>
                 <div className="grid gap-4">{st.cards.map((c) => <StageCard key={c.title} c={c} />)}</div>
               </div>
             ))}
@@ -293,37 +295,47 @@ function WorkflowScroll() {
     );
   }
 
-  // Desktop: pinned panning node-graph (light).
+  // Desktop: pinned panning node-graph.
   return (
-    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-[#FAFAF7]">
+    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-background">
       <div className="sticky top-0 h-screen overflow-hidden">
-        {/* Static branded centrepiece (the ScoutSaaS orb) — the cards pan around it */}
+        {/* Static branded centrepiece (the ScoutSaaS orb) — the cards pan around it.
+            Black orb in light mode, white orb in dark mode (for contrast). */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
-          <div className="absolute w-[620px] h-[620px] max-w-[78vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.08), transparent 66%)' }} />
+          <div className="absolute w-[620px] h-[620px] max-w-[78vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.10), transparent 66%)' }} />
           <img
             src="/scoutsaas_orb_black.webp"
             alt=""
             aria-hidden="true"
             loading="eager"
             decoding="async"
-            className="w-[440px] max-w-[52vw] drop-shadow-[0_40px_90px_rgba(20,20,20,0.18)] select-none"
+            className="block dark:hidden w-[440px] max-w-[52vw] drop-shadow-[0_40px_90px_rgba(20,20,20,0.18)] select-none"
+            onError={(e) => { e.currentTarget.style.display = 'none'; }}
+          />
+          <img
+            src="/scoutsaas_orb_white.webp"
+            alt=""
+            aria-hidden="true"
+            loading="eager"
+            decoding="async"
+            className="hidden dark:block w-[440px] max-w-[52vw] drop-shadow-[0_40px_90px_rgba(0,0,0,0.5)] select-none"
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
         </div>
 
         {/* Stage header — updates live as you scroll through the stages */}
-        <div className="absolute top-7 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-[#e7e4dc] bg-white/85 backdrop-blur-md px-6 py-4 shadow-[0_20px_50px_-30px_rgba(20,20,20,0.2)]">
+        <div className="absolute top-7 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-outline-variant bg-surface/85 backdrop-blur-md px-6 py-4 shadow-[0_20px_50px_-30px_rgba(20,20,20,0.2)]">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3 text-[12px]">
-              <span className="font-mono uppercase tracking-[0.2em] text-[#9a968c]">Stage {String(stage + 1).padStart(2, '0')} / {N}</span>
-              <span className="inline-flex items-center gap-1 text-[#067647] font-mono uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-[#22c55e]" />Live</span>
-              <span className="text-[#141414] font-bold text-[15px] ml-1">{STAGES[stage].label}</span>
+              <span className="font-mono uppercase tracking-[0.2em] text-outline">Stage {String(stage + 1).padStart(2, '0')} / {N}</span>
+              <span className="inline-flex items-center gap-1 text-success font-mono uppercase tracking-wider"><span className="w-1.5 h-1.5 rounded-full bg-success" />Live</span>
+              <span className="text-on-surface font-bold text-[15px] ml-1">{STAGES[stage].label}</span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
-              {STAGES.map((_, i) => <span key={i} className={`h-2.5 rounded-full transition-all duration-300 ${i === stage ? 'w-9 bg-[#4F46E5]' : 'w-2.5 bg-[#9a958a]'}`} />)}
+              {STAGES.map((_, i) => <span key={i} className={`h-2.5 rounded-full transition-all duration-300 ${i === stage ? 'w-9 bg-primary' : 'w-2.5 bg-outline'}`} />)}
             </div>
           </div>
-          <p className="text-[13px] text-[#5a5a5a] mt-2 leading-relaxed">{STAGES[stage].desc}</p>
+          <p className="text-[13px] text-on-surface-variant mt-2 leading-relaxed">{STAGES[stage].desc}</p>
         </div>
 
         {/* Panning track of stage clusters */}
@@ -335,12 +347,12 @@ function WorkflowScroll() {
           ))}
         </div>
 
-        {/* Discharge — a soft light bloom behind the cards + a 'fully charged' pill */}
+        {/* Discharge — a soft bloom behind the cards + a 'fully charged' pill */}
         {charged && (
           <>
             <div key={flashKey} className="discharge-flash absolute left-1/2 top-1/2 w-[70vw] h-[70vw] rounded-full pointer-events-none z-[2]"
-              style={{ background: 'radial-gradient(circle, rgba(79,70,229,.20), transparent 60%)' }} />
-            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[16] inline-flex items-center gap-1.5 text-[12px] font-semibold text-[#4F46E5] bg-white/85 border border-[#e7e4dc] rounded-full px-3 py-1 shadow-sm">
+              style={{ background: 'radial-gradient(circle, rgba(99,102,241,.20), transparent 60%)' }} />
+            <div className="absolute bottom-8 left-1/2 -translate-x-1/2 z-[16] inline-flex items-center gap-1.5 text-[12px] font-semibold text-primary bg-surface/85 border border-outline-variant rounded-full px-3 py-1 shadow-sm">
               <span className="material-symbols-outlined text-[16px]">bolt</span> fully charged
             </div>
           </>
@@ -363,8 +375,8 @@ function AuthForm() {
   const isSignup = mode === 'signup';
 
   const field =
-    'w-full bg-white border border-[#e3e0d8] rounded-xl px-4 py-3 text-[14px] text-[#141414] ' +
-    'placeholder:text-[#9a968c] outline-none focus:border-[#4F46E5] focus:ring-2 focus:ring-[#4F46E5]/15 transition';
+    'w-full bg-surface border border-outline-variant rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
+    'placeholder:text-outline outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition';
 
   async function submit(e) {
     e.preventDefault();
@@ -389,14 +401,14 @@ function AuthForm() {
   function switchMode(next) { setMode(next); setError(null); setNotice(null); }
 
   return (
-    <form onSubmit={submit} className="bg-white border border-[#e7e4dc] rounded-2xl p-6 shadow-[0_20px_50px_-24px_rgba(20,20,20,0.25)]">
-      <div className="flex gap-1 p-1 rounded-full bg-[#f1efe9] mb-5 text-[13px] font-semibold">
+    <form onSubmit={submit} className="bg-surface border border-outline-variant rounded-2xl p-6 shadow-[0_20px_50px_-24px_rgba(20,20,20,0.25)]">
+      <div className="flex gap-1 p-1 rounded-full bg-surface-container-high mb-5 text-[13px] font-semibold">
         <button type="button" onClick={() => switchMode('signup')}
-          className={`flex-1 py-2 rounded-full transition ${isSignup ? 'bg-white text-[#141414] shadow-sm' : 'text-[#6b6b6b]'}`}>
+          className={`flex-1 py-2 rounded-full transition ${isSignup ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant'}`}>
           Create account
         </button>
         <button type="button" onClick={() => switchMode('signin')}
-          className={`flex-1 py-2 rounded-full transition ${!isSignup ? 'bg-white text-[#141414] shadow-sm' : 'text-[#6b6b6b]'}`}>
+          className={`flex-1 py-2 rounded-full transition ${!isSignup ? 'bg-surface text-on-surface shadow-sm' : 'text-on-surface-variant'}`}>
           Sign in
         </button>
       </div>
@@ -415,31 +427,31 @@ function AuthForm() {
       </div>
 
       {isSignup && (
-        <label className="flex items-start gap-2 mt-3 text-[12px] text-[#6b6b6b] cursor-pointer select-none">
-          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-[#4F46E5]" />
-          <span>I agree to the <Link to="/terms" target="_blank" className="text-[#4F46E5] hover:underline">Terms</Link> and <Link to="/privacy" target="_blank" className="text-[#4F46E5] hover:underline">Privacy Policy</Link>.</span>
+        <label className="flex items-start gap-2 mt-3 text-[12px] text-on-surface-variant cursor-pointer select-none">
+          <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} className="mt-0.5 accent-primary" />
+          <span>I agree to the <Link to="/terms" target="_blank" className="text-primary hover:underline">Terms</Link> and <Link to="/privacy" target="_blank" className="text-primary hover:underline">Privacy Policy</Link>.</span>
         </label>
       )}
       {!isSignup && (
         <div className="mt-2 text-right">
-          <Link to="/forgot-password" className="text-[12px] text-[#6b6b6b] hover:text-[#4F46E5] transition">Forgot password?</Link>
+          <Link to="/forgot-password" className="text-[12px] text-on-surface-variant hover:text-primary transition">Forgot password?</Link>
         </div>
       )}
 
-      {error && <div className="mt-4 text-[13px] text-[#b42318] bg-[#fef3f2] border border-[#fda29b] rounded-xl px-3 py-2">{error}</div>}
-      {notice && <div className="mt-4 text-[13px] text-[#067647] bg-[#ecfdf3] border border-[#abefc6] rounded-xl px-3 py-2">{notice}</div>}
+      {error && <div className="mt-4 text-[13px] text-error bg-error/10 border border-error/30 rounded-xl px-3 py-2">{error}</div>}
+      {notice && <div className="mt-4 text-[13px] text-success bg-success/10 border border-success/30 rounded-xl px-3 py-2">{notice}</div>}
 
       <button type="submit" disabled={busy}
-        className="w-full mt-4 py-3.5 rounded-full text-[13px] font-semibold uppercase tracking-widest bg-[#4F46E5] text-white hover:bg-[#4338CA] disabled:opacity-50 transition inline-flex items-center justify-center gap-2">
+        className="w-full mt-4 py-3.5 rounded-full text-[13px] font-semibold uppercase tracking-widest bg-primary text-white hover:bg-primary/90 disabled:opacity-50 transition inline-flex items-center justify-center gap-2">
         {busy && <span className="material-symbols-outlined text-[18px] animate-spin">progress_activity</span>}
         {isSignup ? 'Create account' : 'Sign in'}
       </button>
 
-      <div className="flex items-center gap-3 my-4 text-[11px] text-[#9a968c] uppercase tracking-widest">
-        <span className="flex-1 h-px bg-[#e7e4dc]" />or<span className="flex-1 h-px bg-[#e7e4dc]" />
+      <div className="flex items-center gap-3 my-4 text-[11px] text-outline uppercase tracking-widest">
+        <span className="flex-1 h-px bg-outline-variant" />or<span className="flex-1 h-px bg-outline-variant" />
       </div>
       <button type="button" onClick={login}
-        className="w-full py-3.5 rounded-full border border-[#dcd8ce] bg-white text-[#141414] text-[13px] font-semibold hover:bg-[#f7f5f0] transition inline-flex items-center justify-center gap-3">
+        className="w-full py-3.5 rounded-full border border-outline-variant bg-surface text-on-surface text-[13px] font-semibold hover:bg-surface-container-high transition inline-flex items-center justify-center gap-3">
         <span className="material-symbols-outlined text-[20px]">login</span>
         Continue with Google
       </button>
@@ -458,10 +470,10 @@ function Btn({ to, children, variant = 'solid', onClick }) {
     el.style.transform = `translate(${(e.clientX - (r.left + r.width / 2)) * 0.3}px, ${(e.clientY - (r.top + r.height / 2)) * 0.45}px)`;
   };
   const reset = () => { if (ref.current) ref.current.style.transform = ''; };
-  const base = 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-semibold transition-[background,transform] duration-200 ease-out will-change-transform';
+  const base = 'inline-flex items-center justify-center gap-2 px-6 py-3 rounded-full text-[14px] font-semibold transition-[background,transform,opacity] duration-200 ease-out will-change-transform';
   const styles = variant === 'solid'
-    ? 'bg-[#141414] text-white hover:bg-[#000]'
-    : 'border border-[#dcd8ce] text-[#141414] hover:bg-white';
+    ? 'bg-inverse-surface text-inverse-on-surface hover:opacity-90'
+    : 'border border-outline-variant text-on-surface hover:bg-surface';
   return <a ref={ref} href={to} onClick={onClick} onPointerMove={move} onPointerLeave={reset} className={`${base} ${styles}`}>{children}</a>;
 }
 
@@ -479,25 +491,26 @@ export default function LoginPage() {
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-[#FAFAF7] text-[#141414] antialiased overflow-x-clip" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen w-full bg-background text-on-surface antialiased overflow-x-clip" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
       <GlassCursor />
       {/* Nav */}
-      <header className="sticky top-0 z-30 backdrop-blur-md bg-[#FAFAF7]/85 border-b border-[#ece9e1]">
+      <header className="sticky top-0 z-30 backdrop-blur-md bg-background/85 border-b border-outline-variant">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#141414] flex items-center justify-center">
-              <span className="material-symbols-outlined icon-filled text-[18px] text-white">bolt</span>
+            <div className="w-8 h-8 rounded-lg bg-inverse-surface flex items-center justify-center">
+              <span className="material-symbols-outlined icon-filled text-[18px] text-inverse-on-surface">bolt</span>
             </div>
             <span className="text-[17px] font-extrabold tracking-tight">ScoutSaaS</span>
           </div>
-          <nav className="hidden md:flex items-center gap-8 text-[14px] text-[#5a5a5a]">
-            <a href="#how" className="hover:text-[#141414] transition">How it works</a>
-            <a href="#features" className="hover:text-[#141414] transition">Features</a>
-            <a href="#pricing" className="hover:text-[#141414] transition">Pricing</a>
-            <a href="#faq" className="hover:text-[#141414] transition">FAQ</a>
+          <nav className="hidden md:flex items-center gap-8 text-[14px] text-on-surface-variant">
+            <a href="#how" className="hover:text-on-surface transition">How it works</a>
+            <a href="#features" className="hover:text-on-surface transition">Features</a>
+            <a href="#pricing" className="hover:text-on-surface transition">Pricing</a>
+            <a href="#faq" className="hover:text-on-surface transition">FAQ</a>
           </nav>
           <div className="flex items-center gap-3">
-            <a href="#get-started" className="hidden sm:inline text-[14px] font-medium text-[#5a5a5a] hover:text-[#141414] transition">Sign in</a>
+            <ThemeToggle />
+            <a href="#get-started" className="hidden sm:inline text-[14px] font-medium text-on-surface-variant hover:text-on-surface transition">Sign in</a>
             <Btn to="#get-started">Get started</Btn>
           </div>
         </div>
@@ -510,33 +523,33 @@ export default function LoginPage() {
         </div>
         <div className="relative z-10 max-w-[1180px] mx-auto px-5 sm:px-8 pt-16 sm:pt-24 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center">
         <div>
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white border border-[#e7e4dc] text-[12px] font-medium text-[#5a5a5a] mb-6">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#4F46E5]" />
+          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-surface border border-outline-variant text-[12px] font-medium text-on-surface-variant mb-6">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             B2B Lead Engine · now in beta
           </div>
           <h1 className="text-[40px] sm:text-[56px] lg:text-[62px] font-extrabold leading-[1.02] tracking-[-0.02em]">
-            Find the clients<br />who <span className="italic font-bold text-[#4F46E5]">actually need you.</span>
+            Find the clients<br />who <span className="italic font-bold text-primary">actually need you.</span>
           </h1>
-          <p className="text-[17px] sm:text-[19px] text-[#5a5a5a] mt-6 max-w-xl leading-relaxed">
+          <p className="text-[17px] sm:text-[19px] text-on-surface-variant mt-6 max-w-xl leading-relaxed">
             ScoutSaaS finds local businesses with a weak web presence, audits them with AI, and helps you reach out — from your own inbox. Freelancers and agencies, from cold city to signed client in one workspace.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-3">
             <Btn to="#get-started">Start free — no card</Btn>
             <Btn to="#how" variant="ghost">See how it works</Btn>
           </div>
-          <div className="mt-7 flex items-center gap-6 text-[13px] text-[#6b6b6b]">
-            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#067647]">check_circle</span>Free starter credits</span>
-            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#4F46E5]">bolt</span>Send from your Gmail</span>
+          <div className="mt-7 flex items-center gap-6 text-[13px] text-on-surface-variant">
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-success">check_circle</span>Free starter credits</span>
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-primary">bolt</span>Send from your Gmail</span>
           </div>
         </div>
 
-        {/* Product preview mockup (light) */}
+        {/* Product preview mockup */}
         <div className="relative">
-          <div className="absolute -inset-6 bg-[#4F46E5]/[0.06] rounded-[2rem] blur-2xl" />
-          <div className="relative bg-white border border-[#e7e4dc] rounded-2xl shadow-[0_30px_70px_-30px_rgba(20,20,20,0.3)] overflow-hidden">
-            <div className="flex items-center gap-2 px-4 h-10 border-b border-[#f0ede6]">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#e6e3db]" /><span className="w-2.5 h-2.5 rounded-full bg-[#e6e3db]" /><span className="w-2.5 h-2.5 rounded-full bg-[#e6e3db]" />
-              <span className="ml-2 text-[12px] text-[#9a968c] font-mono">Delhi · Dentists</span>
+          <div className="absolute -inset-6 bg-primary/[0.06] rounded-[2rem] blur-2xl" />
+          <div className="relative bg-surface border border-outline-variant rounded-2xl shadow-[0_30px_70px_-30px_rgba(20,20,20,0.3)] overflow-hidden">
+            <div className="flex items-center gap-2 px-4 h-10 border-b border-outline-variant">
+              <span className="w-2.5 h-2.5 rounded-full bg-outline-variant" /><span className="w-2.5 h-2.5 rounded-full bg-outline-variant" /><span className="w-2.5 h-2.5 rounded-full bg-outline-variant" />
+              <span className="ml-2 text-[12px] text-outline font-mono">Delhi · Dentists</span>
             </div>
             <div className="p-4 space-y-2.5">
               {[
@@ -544,19 +557,19 @@ export default function LoginPage() {
                 { n: 'CityCare Clinic', s: 74, t: 'Weak SEO · no schema' },
                 { n: 'Bright Orthodontics', s: 58, t: 'Outdated site' },
               ].map((r) => (
-                <div key={r.n} className="flex items-center gap-3 p-3 rounded-xl border border-[#f0ede6] hover:border-[#e0ddd4] transition">
-                  <div className="w-9 h-9 rounded-lg bg-[#f1efe9] flex items-center justify-center text-[#4F46E5] font-bold text-sm shrink-0">{r.n[0]}</div>
+                <div key={r.n} className="flex items-center gap-3 p-3 rounded-xl border border-outline-variant hover:border-outline transition">
+                  <div className="w-9 h-9 rounded-lg bg-surface-container-high flex items-center justify-center text-primary font-bold text-sm shrink-0">{r.n[0]}</div>
                   <div className="min-w-0 flex-1">
                     <div className="text-[13px] font-semibold truncate">{r.n}</div>
-                    <div className="text-[11px] text-[#9a968c] truncate">{r.t}</div>
+                    <div className="text-[11px] text-outline truncate">{r.t}</div>
                   </div>
                   <div className="text-right shrink-0">
-                    <div className="text-[15px] font-extrabold text-[#4F46E5]">{r.s}</div>
-                    <div className="text-[9px] uppercase tracking-wider text-[#b6b2a8]">opportunity</div>
+                    <div className="text-[15px] font-extrabold text-primary">{r.s}</div>
+                    <div className="text-[9px] uppercase tracking-wider text-outline">opportunity</div>
                   </div>
                 </div>
               ))}
-              <div className="flex items-center justify-center gap-2 mt-1 py-2 rounded-xl bg-[#141414] text-white text-[12px] font-semibold">
+              <div className="flex items-center justify-center gap-2 mt-1 py-2 rounded-xl bg-inverse-surface text-inverse-on-surface text-[12px] font-semibold">
                 <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
                 Generate outreach
               </div>
@@ -567,9 +580,9 @@ export default function LoginPage() {
       </section>
 
       {/* Trusted by */}
-      <section className="border-y border-[#ece9e1] bg-white/60">
+      <section className="border-y border-outline-variant bg-surface/60">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-8">
-          <p className="text-center text-[12px] uppercase tracking-[0.2em] text-[#9a968c] mb-6">Built for the agencies winning local clients</p>
+          <p className="text-center text-[12px] uppercase tracking-[0.2em] text-outline mb-6">Built for the agencies winning local clients</p>
           <BrandMarquee items={TRUSTED_BY} />
         </div>
       </section>
@@ -577,36 +590,36 @@ export default function LoginPage() {
       {/* How it works */}
       <section id="how" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div className="max-w-2xl mb-14">
-          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">How it works</p>
+          <p className="text-[13px] uppercase tracking-[0.2em] text-primary font-semibold mb-3">How it works</p>
           <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">From a cold city to a warm client, in three steps.</h2>
         </div>
         <div className="grid md:grid-cols-3 gap-10">
           {STEPS.map((s, i) => (
-            <div key={s.n} className="border-t border-[#141414] pt-5 reveal" style={{ transitionDelay: `${i * 90}ms` }}>
-              <div className="text-[14px] font-mono text-[#9a968c] mb-3">{s.n}</div>
+            <div key={s.n} className="border-t border-on-surface pt-5 reveal" style={{ transitionDelay: `${i * 90}ms` }}>
+              <div className="text-[14px] font-mono text-outline mb-3">{s.n}</div>
               <h3 className="text-[20px] font-bold mb-2.5">{s.title}</h3>
-              <p className="text-[15px] text-[#5a5a5a] leading-relaxed">{s.body}</p>
+              <p className="text-[15px] text-on-surface-variant leading-relaxed">{s.body}</p>
             </div>
           ))}
         </div>
       </section>
 
       {/* Features */}
-      <section id="features" className="bg-white border-y border-[#ece9e1]">
+      <section id="features" className="bg-surface border-y border-outline-variant">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
           <div className="max-w-2xl mb-14 reveal">
-            <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Why ScoutSaaS</p>
+            <p className="text-[13px] uppercase tracking-[0.2em] text-primary font-semibold mb-3">Why ScoutSaaS</p>
             <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Everything between finding a lead and closing it.</h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-10">
             {FEATURES.map((f, i) => (
               <div key={f.title} className="flex gap-4 reveal" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-                <div className="w-11 h-11 rounded-xl bg-[#f4f2ec] flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-[#4F46E5]">{f.icon}</span>
+                <div className="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-primary">{f.icon}</span>
                 </div>
                 <div>
                   <h3 className="text-[18px] font-bold mb-1.5">{f.title}</h3>
-                  <p className="text-[15px] text-[#5a5a5a] leading-relaxed">{f.body}</p>
+                  <p className="text-[15px] text-on-surface-variant leading-relaxed">{f.body}</p>
                 </div>
               </div>
             ))}
@@ -614,11 +627,11 @@ export default function LoginPage() {
         </div>
       </section>
 
-      {/* A closer look — pinned dark node-graph: scroll to pan stages, 3D core, discharge */}
+      {/* A closer look — pinned node-graph: scroll to pan stages, orb core, discharge */}
       <WorkflowScroll />
 
-      {/* Dark interlude — a bold statement that breaks up the light page */}
-      <section className="bg-[#0c0d10] text-white">
+      {/* Statement interlude — always-dark band that breaks up the page in both themes */}
+      <section className="bg-[#0c0d10] text-white border-y border-outline-variant">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-24 sm:py-32 text-center">
           <p className="text-[13px] uppercase tracking-[0.2em] text-[#9aa0ff] font-semibold mb-5 reveal">Why it works</p>
           <h2 className="text-[30px] sm:text-[44px] lg:text-[52px] font-extrabold tracking-[-0.02em] leading-[1.08] max-w-4xl mx-auto reveal">
@@ -639,21 +652,21 @@ export default function LoginPage() {
       {/* Reviews */}
       <section className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div className="max-w-2xl mb-12 reveal">
-          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Loved by operators</p>
+          <p className="text-[13px] uppercase tracking-[0.2em] text-primary font-semibold mb-3">Loved by operators</p>
           <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Freelancers and agencies, closing more.</h2>
         </div>
         <div className="columns-1 md:columns-2 lg:columns-3 gap-5 [column-fill:_balance]">
           {REVIEWS.map((r, i) => (
-            <figure key={r.name} className="reveal break-inside-avoid mb-5 rounded-2xl border border-[#e7e4dc] bg-white p-6 shadow-[0_20px_50px_-34px_rgba(20,20,20,0.25)]" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
-              <div className="flex gap-0.5 mb-3 text-[#f5b50a]">
+            <figure key={r.name} className="reveal break-inside-avoid mb-5 rounded-2xl border border-outline-variant bg-surface p-6 shadow-[0_20px_50px_-34px_rgba(20,20,20,0.25)]" style={{ transitionDelay: `${(i % 3) * 80}ms` }}>
+              <div className="flex gap-0.5 mb-3 text-warning">
                 {Array.from({ length: 5 }).map((_, s) => <span key={s} className="material-symbols-outlined icon-filled text-[16px]">star</span>)}
               </div>
-              <blockquote className="text-[15px] text-[#2a2a2a] leading-relaxed mb-5">“{r.quote}”</blockquote>
+              <blockquote className="text-[15px] text-on-surface leading-relaxed mb-5">“{r.quote}”</blockquote>
               <figcaption className="flex items-center gap-3">
-                <span className="w-9 h-9 rounded-full bg-[#f1efe9] text-[#4F46E5] font-bold text-[13px] flex items-center justify-center">{r.initials}</span>
+                <span className="w-9 h-9 rounded-full bg-surface-container-high text-primary font-bold text-[13px] flex items-center justify-center">{r.initials}</span>
                 <span>
-                  <span className="block text-[14px] font-semibold text-[#141414]">{r.name}</span>
-                  <span className="block text-[12px] text-[#9a968c]">{r.role}</span>
+                  <span className="block text-[14px] font-semibold text-on-surface">{r.name}</span>
+                  <span className="block text-[12px] text-outline">{r.role}</span>
                 </span>
               </figcaption>
             </figure>
@@ -664,9 +677,9 @@ export default function LoginPage() {
       {/* Pricing teaser (beta discount framing) */}
       <section id="pricing" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div className="max-w-2xl mb-12 reveal">
-          <p className="text-[13px] uppercase tracking-[0.2em] text-[#4F46E5] font-semibold mb-3">Pricing</p>
+          <p className="text-[13px] uppercase tracking-[0.2em] text-primary font-semibold mb-3">Pricing</p>
           <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Simple credits. Beta prices locked in.</h2>
-          <p className="text-[16px] text-[#5a5a5a] mt-4">Start free. Top up when you're ready — beta pricing is roughly half of what it'll be at launch, and it's locked while you're early.</p>
+          <p className="text-[16px] text-on-surface-variant mt-4">Start free. Top up when you're ready — beta pricing is roughly half of what it'll be at launch, and it's locked while you're early.</p>
         </div>
         <div className="grid md:grid-cols-3 gap-5">
           {[
@@ -674,34 +687,34 @@ export default function LoginPage() {
             { name: 'Starter', was: '₹1,999', now: '₹999', credits: '200 credits', note: 'For freelancers', cta: 'Get Starter', highlight: true },
             { name: 'Growth', was: '₹4,999', now: '₹2,499', credits: '600 credits', note: 'For small agencies', cta: 'Get Growth', highlight: false },
           ].map((p, i) => (
-            <div key={p.name} style={{ transitionDelay: `${i * 90}ms` }} className={`reveal rounded-2xl p-7 border ${p.highlight ? 'border-[#141414] bg-white shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-[#e7e4dc] bg-white/70'}`}>
-              {p.highlight && <div className="inline-block text-[11px] font-bold uppercase tracking-wider text-[#4F46E5] bg-[#4F46E5]/10 rounded-full px-2.5 py-1 mb-3">Most popular · 50% off</div>}
+            <div key={p.name} style={{ transitionDelay: `${i * 90}ms` }} className={`reveal rounded-2xl p-7 border ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
+              {p.highlight && <div className="inline-block text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 rounded-full px-2.5 py-1 mb-3">Most popular · 50% off</div>}
               <div className="text-[15px] font-bold">{p.name}</div>
-              <div className="text-[13px] text-[#9a968c] mb-4">{p.note}</div>
+              <div className="text-[13px] text-outline mb-4">{p.note}</div>
               <div className="flex items-end gap-2 mb-1">
-                {p.was && <span className="text-[18px] text-[#b6b2a8] line-through">{p.was}</span>}
+                {p.was && <span className="text-[18px] text-outline line-through">{p.was}</span>}
                 <span className="text-[34px] font-extrabold leading-none">{p.now}</span>
               </div>
-              <div className="text-[14px] text-[#5a5a5a] mb-6">{p.credits}</div>
-              <a href="#get-started" className={`block text-center py-2.5 rounded-full text-[13px] font-semibold transition ${p.highlight ? 'bg-[#4F46E5] text-white hover:bg-[#4338CA]' : 'border border-[#dcd8ce] hover:bg-white'}`}>{p.cta}</a>
+              <div className="text-[14px] text-on-surface-variant mb-6">{p.credits}</div>
+              <a href="#get-started" className={`block text-center py-2.5 rounded-full text-[13px] font-semibold transition ${p.highlight ? 'bg-primary text-white hover:bg-primary/90' : 'border border-outline-variant hover:bg-surface'}`}>{p.cta}</a>
             </div>
           ))}
         </div>
-        <p className="text-[13px] text-[#9a968c] mt-5">A search costs 2 credits (refunded if it finds nothing new). Audits, outreach, and proposals are 1 credit each.</p>
+        <p className="text-[13px] text-outline mt-5">A search costs 2 credits (refunded if it finds nothing new). Audits, outreach, and proposals are 1 credit each.</p>
       </section>
 
       {/* FAQ */}
-      <section id="faq" className="bg-white border-y border-[#ece9e1]">
+      <section id="faq" className="bg-surface border-y border-outline-variant">
         <div className="max-w-[760px] mx-auto px-5 sm:px-8 py-20 sm:py-24">
           <h2 className="text-[28px] sm:text-[36px] font-extrabold tracking-[-0.02em] mb-10">Questions, answered.</h2>
-          <div className="divide-y divide-[#ece9e1]">
+          <div className="divide-y divide-outline-variant">
             {FAQS.map((f) => (
               <details key={f.q} className="group py-5">
                 <summary className="flex items-center justify-between cursor-pointer list-none text-[17px] font-semibold">
                   {f.q}
-                  <span className="material-symbols-outlined text-[#9a968c] group-open:rotate-45 transition">add</span>
+                  <span className="material-symbols-outlined text-outline group-open:rotate-45 transition">add</span>
                 </summary>
-                <p className="text-[15px] text-[#5a5a5a] leading-relaxed mt-3">{f.a}</p>
+                <p className="text-[15px] text-on-surface-variant leading-relaxed mt-3">{f.a}</p>
               </details>
             ))}
           </div>
@@ -712,10 +725,10 @@ export default function LoginPage() {
       <section id="get-started" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
         <div>
           <h2 className="text-[34px] sm:text-[46px] font-extrabold tracking-[-0.02em] leading-[1.05]">Your next client is one search away.</h2>
-          <p className="text-[17px] text-[#5a5a5a] mt-5 max-w-md leading-relaxed">Create your free workspace, run your first extraction in under a minute, and see who in your city needs what you sell.</p>
-          <div className="mt-7 flex items-center gap-6 text-[13px] text-[#6b6b6b]">
-            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#067647]">verified</span>20 free credits</span>
-            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-[#4F46E5]">lock</span>No card required</span>
+          <p className="text-[17px] text-on-surface-variant mt-5 max-w-md leading-relaxed">Create your free workspace, run your first extraction in under a minute, and see who in your city needs what you sell.</p>
+          <div className="mt-7 flex items-center gap-6 text-[13px] text-on-surface-variant">
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-success">verified</span>20 free credits</span>
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-primary">lock</span>No card required</span>
           </div>
         </div>
         <div className="w-full max-w-md justify-self-center lg:justify-self-end">
@@ -724,13 +737,13 @@ export default function LoginPage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-[#ece9e1]">
-        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-[#9a968c]">
-          <span>© {' '}ScoutSaaS — B2B Lead Engine</span>
+      <footer className="border-t border-outline-variant">
+        <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[13px] text-outline">
+          <span>© {' '}ScoutSaaS — B2B Lead Engine</span>
           <div className="flex items-center gap-6">
-            <Link to="/guide" className="hover:text-[#141414] transition">Guide</Link>
-            <Link to="/terms" className="hover:text-[#141414] transition">Terms</Link>
-            <Link to="/privacy" className="hover:text-[#141414] transition">Privacy</Link>
+            <Link to="/guide" className="hover:text-on-surface transition">Guide</Link>
+            <Link to="/terms" className="hover:text-on-surface transition">Terms</Link>
+            <Link to="/privacy" className="hover:text-on-surface transition">Privacy</Link>
           </div>
         </div>
       </footer>

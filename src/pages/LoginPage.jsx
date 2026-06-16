@@ -303,8 +303,18 @@ function WorkflowScroll() {
 
   // Desktop: pinned panning node-graph.
   return (
-    <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-background">
+    <section ref={sectionRef} data-no-cursor style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-background">
       <div ref={stickyRef} className="sticky top-0 h-screen overflow-hidden">
+        {/* Subtle grid pattern behind the orb + cards (theme-aware via --grid-line),
+            masked to a soft centre so it fades out toward the section edges. */}
+        <div
+          className="absolute inset-0 grid-bg pointer-events-none z-0"
+          style={{
+            WebkitMaskImage: 'radial-gradient(circle at center, black, transparent 72%)',
+            maskImage: 'radial-gradient(circle at center, black, transparent 72%)',
+          }}
+        />
+
         {/* Static branded centrepiece (the ScoutSaaS orb) — the cards pan around it.
             Orb matches the theme: light (white) orb in light mode, dark (black) orb in dark mode. */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">

@@ -300,11 +300,11 @@ function WorkflowScroll() {
     <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-background">
       <div className="sticky top-0 h-screen overflow-hidden">
         {/* Static branded centrepiece (the ScoutSaaS orb) — the cards pan around it.
-            Black orb in light mode, white orb in dark mode (for contrast). */}
+            Orb matches the theme: light (white) orb in light mode, dark (black) orb in dark mode. */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
           <div className="absolute w-[620px] h-[620px] max-w-[78vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.10), transparent 66%)' }} />
           <img
-            src="/scoutsaas_orb_black.webp"
+            src="/scoutsaas_orb_white.webp"
             alt=""
             aria-hidden="true"
             loading="eager"
@@ -313,7 +313,7 @@ function WorkflowScroll() {
             onError={(e) => { e.currentTarget.style.display = 'none'; }}
           />
           <img
-            src="/scoutsaas_orb_white.webp"
+            src="/scoutsaas_orb_black.webp"
             alt=""
             aria-hidden="true"
             loading="eager"

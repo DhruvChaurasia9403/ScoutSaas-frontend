@@ -116,8 +116,8 @@ export async function demoResolve(path, method = 'GET', body) {
   if (p === '/discovery/config') return { searchCost: 2, resultsPerRun: 20, maxOrgsPerLead: 3 };
   if (p === '/discovery/niches') return NICHES;
   if (p === '/billing/packs') return [
-    { code: 'STARTER', credits: 200, priceMinor: 99900, currency: 'INR', label: 'Starter' },
-    { code: 'GROWTH', credits: 600, priceMinor: 249900, currency: 'INR', label: 'Growth' },
+    { code: 'STARTER', credits: 200, amountMinor: 99900, currency: 'INR', label: 'Starter' },
+    { code: 'GROWTH', credits: 600, amountMinor: 249900, currency: 'INR', label: 'Growth' },
   ];
   if (p === '/referrals/me') return { code: 'SCOUT-DEMO', referredCount: 2, creditsEarned: 30, rewardPerReferral: 15, inviteeReward: 10, dailyCap: 2 };
   if (p === '/pats') return [];

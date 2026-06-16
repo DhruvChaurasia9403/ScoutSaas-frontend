@@ -38,7 +38,7 @@ export default function CreditMeter({ balance, onBuy, target = 50, lowThreshold 
           <span className="text-[30px] font-extrabold leading-none text-gradient-amber tabular-nums">
             {loading ? '—' : value}
           </span>
-          <span className="text-[11px] text-outline">available</span>
+          <span className="text-[11px] text-outline">{loading ? 'available' : `≈ ${value} AI actions`}</span>
         </div>
         <div className="mt-3 h-1.5 rounded-full bg-surface-container-high overflow-hidden relative z-[2]">
           <div

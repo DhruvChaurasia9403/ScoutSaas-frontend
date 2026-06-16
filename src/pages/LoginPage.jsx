@@ -40,6 +40,25 @@ const FAQS = [
 // Placeholder agency wordmarks — swap for real, confirmed client logos once deals are signed.
 const TRUSTED_BY = ['Northbeam', 'Pixelforge', 'Loomwork', 'Vellum', 'Forge Labs', 'Studio Kern', 'Halcyon', 'Brightwork'];
 
+// Per-action credit rates — the heart of the "credits feel concrete" framing.
+// `free` actions are highlighted so the meter reads as generous, not metered.
+const CREDIT_ACTIONS = [
+  { icon: 'travel_explore', title: 'Browse your roster', cost: 'Free', free: true, note: 'View & filter leads anytime' },
+  { icon: 'search', title: 'Run a search', cost: '2 cr', free: false, note: 'Refunded if it finds nothing new' },
+  { icon: 'auto_awesome', title: 'AI digital-health audit', cost: '1 cr', free: false, note: 'Six scores + ranked gaps' },
+  { icon: 'edit_note', title: 'Generate outreach', cost: '1 cr', free: false, note: 'Email · LinkedIn · WhatsApp' },
+  { icon: 'description', title: 'AI proposal', cost: '1 cr', free: false, note: 'Client-ready, shareable link' },
+  { icon: 'schedule_send', title: 'Sending & follow-ups', cost: 'Free', free: true, note: 'From your own Gmail' },
+];
+
+// Trust strip under the packs — answers the "is this safe / will I get stuck" worries.
+const BILLING_TRUST = [
+  { icon: 'restart_alt', title: 'Refund on empty', note: "Searches that surface nothing new are auto-refunded" },
+  { icon: 'lock', title: 'Secure billing', note: 'Razorpay · UPI · cards · GST invoice' },
+  { icon: 'sell', title: 'No subscription', note: 'Prepaid credits — top up only when you need' },
+  { icon: 'bolt', title: 'Instant credits', note: 'Added the moment your payment clears' },
+];
+
 // Illustrative reviews — swap for real customer quotes (and avatars) once you have them.
 const REVIEWS = [
   { quote: 'Found 40 dentists with broken sites in my city in one afternoon. Closed two before the week was out.', name: 'Aarav Mehta', role: 'Freelance web developer', initials: 'AM' },
@@ -805,24 +824,66 @@ export default function LoginPage() {
         </div>
         <div className="grid md:grid-cols-3 gap-5">
           {[
-            { name: 'Free', was: null, now: '₹0', credits: '20 credits', note: 'To try it', cta: 'Start free', highlight: false },
-            { name: 'Starter', was: '₹1,999', now: '₹999', credits: '200 credits', note: 'For freelancers', cta: 'Get Starter', highlight: true },
-            { name: 'Growth', was: '₹4,999', now: '₹2,499', credits: '600 credits', note: 'For small agencies', cta: 'Get Growth', highlight: false },
+            { name: 'Free', was: null, now: '₹0', credits: '20 credits', perCredit: 'On the house', note: 'To try it', cta: 'Start free', highlight: false, badge: null },
+            { name: 'Starter', was: '₹1,999', now: '₹999', credits: '200 credits', perCredit: '≈ ₹5.0 / credit', note: 'For freelancers', cta: 'Get Starter', highlight: true, badge: 'Most popular · 50% off' },
+            { name: 'Growth', was: '₹4,999', now: '₹2,499', credits: '600 credits', perCredit: '≈ ₹4.2 / credit · save 17%', note: 'For small agencies', cta: 'Get Growth', highlight: false, badge: 'Best value' },
           ].map((p, i) => (
-            <div key={p.name} style={{ transitionDelay: `${i * 90}ms` }} className={`reveal rounded-2xl p-7 border ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
-              {p.highlight && <div className="inline-block text-[11px] font-bold uppercase tracking-wider text-primary bg-primary/10 rounded-full px-2.5 py-1 mb-3">Most popular · 50% off</div>}
+            <div key={p.name} style={{ transitionDelay: `${i * 90}ms` }} className={`reveal relative rounded-2xl p-7 border ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
+              {p.badge && (
+                <div className={`inline-block text-[11px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 mb-3 ${p.highlight ? 'text-primary bg-primary/10' : 'text-secondary bg-secondary/10'}`}>{p.badge}</div>
+              )}
               <div className="text-[15px] font-bold">{p.name}</div>
               <div className="text-[13px] text-outline mb-4">{p.note}</div>
               <div className="flex items-end gap-2 mb-1">
                 {p.was && <span className="text-[18px] text-outline line-through">{p.was}</span>}
                 <span className="text-[34px] font-extrabold leading-none">{p.now}</span>
               </div>
-              <div className="text-[14px] text-on-surface-variant mb-6">{p.credits}</div>
+              <div className="text-[14px] text-on-surface-variant">{p.credits}</div>
+              <div className="text-[12px] text-outline mb-6">{p.perCredit}</div>
               <a href="#get-started" className={`block text-center py-2.5 rounded-full text-[13px] font-semibold transition ${p.highlight ? 'bg-primary text-white hover:bg-primary/90' : 'border border-outline-variant hover:bg-surface'}`}>{p.cta}</a>
             </div>
           ))}
         </div>
-        <p className="text-[13px] text-outline mt-5">A search costs 2 credits (refunded if it finds nothing new). Audits, outreach, and proposals are 1 credit each.</p>
+
+        {/* What your credits buy — concrete per-action rates so credits feel tangible */}
+        <div className="mt-16 reveal">
+          <div className="flex items-end justify-between flex-wrap gap-3 mb-7">
+            <div>
+              <p className="text-[12px] uppercase tracking-[0.2em] text-outline font-semibold mb-2">Credit usage</p>
+              <h3 className="text-[24px] sm:text-[28px] font-extrabold tracking-[-0.02em]">What your credits buy</h3>
+            </div>
+            <p className="text-[14px] text-on-surface-variant max-w-sm sm:text-right">Mix and match however you like — these are the per-action rates. Finding and browsing leads is always free.</p>
+          </div>
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 rounded-2xl border border-outline-variant overflow-hidden bg-surface/60">
+            {CREDIT_ACTIONS.map((a) => (
+              <div key={a.title} className="p-6 border-b border-r border-outline-variant flex items-start gap-4">
+                <div className="w-10 h-10 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-primary text-[20px]">{a.icon}</span>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="text-[15px] font-bold leading-tight">{a.title}</h4>
+                    <span className={`shrink-0 inline-flex items-center px-2 py-0.5 rounded-md font-mono text-[11px] font-semibold border ${a.free ? 'text-success border-success/30 bg-success/10' : 'text-secondary border-secondary/30 bg-secondary/10'}`}>{a.cost}</span>
+                  </div>
+                  <p className="text-[13px] text-on-surface-variant mt-1 leading-relaxed">{a.note}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Trust strip */}
+        <div className="mt-5 grid grid-cols-2 lg:grid-cols-4 rounded-2xl border border-outline-variant overflow-hidden bg-surface/60 reveal">
+          {BILLING_TRUST.map((t) => (
+            <div key={t.title} className="p-5 sm:p-6 border-b border-r border-outline-variant flex items-start gap-3">
+              <span className="material-symbols-outlined text-primary text-[20px] shrink-0">{t.icon}</span>
+              <div>
+                <div className="text-[13px] font-bold">{t.title}</div>
+                <div className="text-[12px] text-on-surface-variant mt-0.5 leading-snug">{t.note}</div>
+              </div>
+            </div>
+          ))}
+        </div>
       </section>
 
       {/* FAQ */}

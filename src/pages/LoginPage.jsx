@@ -126,6 +126,59 @@ function BrandMarquee({ items }) {
   );
 }
 
+// Counts up to a target the FIRST time it scrolls into view (not on mount).
+function CountUp({ value, prefix = '', suffix = '', duration = 1500 }) {
+  const ref = useRef(null);
+  const [n, setN] = useState(0);
+  const ran = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const run = () => {
+      if (ran.current) return;
+      ran.current = true;
+      let raf = 0, start = 0;
+      const step = (t) => {
+        if (!start) start = t;
+        const prog = Math.min(1, (t - start) / duration);
+        setN(Math.round(value * (1 - Math.pow(1 - prog, 3))));
+        if (prog < 1) raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    };
+    if (typeof IntersectionObserver === 'undefined') { run(); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) run(); }, { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [value, duration]);
+  return <span ref={ref}>{prefix}{n.toLocaleString()}{suffix}</span>;
+}
+
+const PROOF_STATS = [
+  { value: 17, suffix: '', label: 'Niches, by city' },
+  { value: 20, suffix: '', label: 'Contactable leads / run' },
+  { value: 3, suffix: '', label: 'Automated follow-ups' },
+  { value: 100, suffix: '%', label: 'Contactable, always' },
+];
+
+// Big proof numbers — each counts up from zero as the band scrolls into view.
+function StatBand() {
+  return (
+    <section className="border-y border-outline-variant bg-surface">
+      <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-12 sm:py-14 grid grid-cols-2 md:grid-cols-4 gap-y-10">
+        {PROOF_STATS.map((s, i) => (
+          <div key={s.label} className={`text-center md:text-left md:px-8 ${i > 0 ? 'md:border-l md:border-outline-variant' : ''}`}>
+            <div className="text-[44px] sm:text-[56px] font-extrabold text-on-surface leading-none tracking-[-0.03em]">
+              <CountUp value={s.value} suffix={s.suffix} />
+            </div>
+            <div className="text-[11px] sm:text-[12px] uppercase tracking-[0.18em] text-outline mt-3">{s.label}</div>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
 // Detailed capability cards for the horizontally-scrollable "closer look" widget.
 // Five stages of the engine, shown as a pinned, panning node-graph.
 const STAGES = [
@@ -197,10 +250,13 @@ function StageCard({ c }) {
 // (others dim), the ScoutSaaS orb sits faint in the centre, and a soft discharge fires at the
 // final stage. The sticky inner holds the section on screen for the whole pan. Touch/mobile
 // falls back to a stacked list. The orb swaps black↔white with the theme for contrast.
+const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+
 function WorkflowScroll() {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
   const stickyRef = useRef(null);
+  const zoomRef = useRef(null);
   const [desktop, setDesktop] = useState(false);
   const [dims, setDims] = useState({ start: 0, end: 0, height: 0 });
   const [stage, setStage] = useState(0);
@@ -230,7 +286,8 @@ function WorkflowScroll() {
       const first = clusters[0], last = clusters[clusters.length - 1];
       const start = first.offsetLeft + first.offsetWidth / 2;
       const end = last.offsetLeft + last.offsetWidth / 2;
-      setDims({ start, end, height: (end - start) + window.innerHeight });
+      const width = last.offsetLeft + last.offsetWidth; // full track content width (for the zoom-out overview)
+      setDims({ start, end, width, height: (end - start) + window.innerHeight });
     };
     measure();
     const t = setTimeout(measure, 400); // re-measure once fonts settle
@@ -243,33 +300,59 @@ function WorkflowScroll() {
     if (!desktop || dims.height <= 0) return undefined;
     let raf = 0, chargedLocal = false, lastStage = -1;
     const loop = () => {
-      const section = sectionRef.current, track = trackRef.current;
-      if (section && track) {
+      const section = sectionRef.current, track = trackRef.current, zoom = zoomRef.current;
+      if (section && track && zoom) {
         const vw = window.innerWidth, vh = window.innerHeight;
         const total = dims.height - vh;
         const rectTop = section.getBoundingClientRect().top;
         const p = total > 0 ? Math.min(1, Math.max(0, -rectTop / total)) : 0;
-        const focus = dims.start + p * (dims.end - dims.start);   // track-local x that should sit dead-centre
+
+        // Whole-track zoom. At both ends we're zoomed OUT to an overview (every cluster
+        // visible, centred on the middle); through the middle we sit at 1:1 and pan the
+        // focus across the clusters. The zoom scales about the viewport centre, so the
+        // focused point stays dead-centre at any scale (panX = vw/2 - focus).
+        const trackW = dims.width || vw;
+        const sOverview = Math.max(0.34, Math.min(0.6, (vw * 0.9) / trackW));
+        const mid = (dims.start + dims.end) / 2;
+        const IN = 0.12, OUT = 0.88;
+        let scale, focus;
+        if (p < IN) {                                   // zoom in: overview -> cluster 1
+          const t = easeOutCubic(p / IN);
+          scale = sOverview + (1 - sOverview) * t;
+          focus = mid + (dims.start - mid) * t;
+        } else if (p > OUT) {                           // zoom out: cluster 5 -> overview
+          const t = easeOutCubic((p - OUT) / (1 - OUT));
+          scale = 1 + (sOverview - 1) * t;
+          focus = dims.end + (mid - dims.end) * t;
+        } else {                                        // pan: cluster 1 -> cluster 5 at 1:1
+          scale = 1;
+          focus = dims.start + ((p - IN) / (OUT - IN)) * (dims.end - dims.start);
+        }
+        zoom.style.transform = `scale(${scale.toFixed(4)})`;
         track.style.transform = `translate3d(${(vw / 2 - focus).toFixed(1)}px,0,0)`;
-        // Entrance fade: the panel materialises as the section scrolls up into the pin
-        // (instead of sitting there fully-formed), reaching full opacity right as it pins.
+
+        // Entrance fade: the panel materialises as the section scrolls up into the pin.
         const entrance = Math.min(1, Math.max(0, 1 - rectTop / (vh * 0.6)));
         if (stickyRef.current) stickyRef.current.style.opacity = entrance.toFixed(3);
-        // Center-focus: the cluster nearest the viewport centre is sharp; others fade, blur and shrink.
+
+        // Center-focus dimming is tied to how zoomed-in we are: 0 at the overview (all
+        // clusters bright), full during the 1:1 pan (neighbours fade, blur and shrink).
+        const focusStrength = Math.max(0, Math.min(1, (scale - sOverview) / (1 - sOverview)));
         const clusters = track.querySelectorAll('[data-cluster]');
         let best = 0, bestDist = Infinity;
         clusters.forEach((el, i) => {
           const r = el.getBoundingClientRect();
           const dist = Math.abs(r.left + r.width / 2 - vw / 2);
-          const norm = Math.min(1, dist / (vw * 0.42));
-          el.style.opacity = String(Math.max(0.14, 1 - norm * 1.15));
-          el.style.transform = `scale(${(1 - norm * 0.12).toFixed(3)})`;
-          el.style.filter = norm > 0.45 ? `blur(${((norm - 0.45) * 5).toFixed(1)}px)` : '';
+          const dim = Math.min(1, dist / (vw * 0.42)) * focusStrength;
+          el.style.opacity = String(Math.max(0.14, 1 - dim * 1.15));
+          el.style.transform = `scale(${(1 - dim * 0.12).toFixed(3)})`;
+          el.style.filter = dim > 0.45 ? `blur(${((dim - 0.45) * 5).toFixed(1)}px)` : '';
           if (dist < bestDist) { bestDist = dist; best = i; }
         });
         if (best !== lastStage) { lastStage = best; setStage(best); }
-        if (p > 0.96 && !chargedLocal) { chargedLocal = true; setCharged(true); setFlashKey((k) => k + 1); }
-        else if (p < 0.9 && chargedLocal) { chargedLocal = false; setCharged(false); }
+
+        if (p > 0.85 && !chargedLocal) { chargedLocal = true; setCharged(true); setFlashKey((k) => k + 1); }
+        else if (p < 0.8 && chargedLocal) { chargedLocal = false; setCharged(false); }
       }
       raf = requestAnimationFrame(loop);
     };
@@ -305,10 +388,10 @@ function WorkflowScroll() {
   return (
     <section ref={sectionRef} data-no-cursor style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-background">
       <div ref={stickyRef} className="sticky top-0 h-screen overflow-hidden">
-        {/* Subtle grid pattern behind the orb + cards (theme-aware via --grid-line),
+        {/* Grid pattern behind the orb + cards (theme-aware via --grid-line-strong),
             masked to a soft centre so it fades out toward the section edges. */}
         <div
-          className="absolute inset-0 grid-bg pointer-events-none z-0"
+          className="absolute inset-0 grid-bg-strong pointer-events-none z-0"
           style={{
             WebkitMaskImage: 'radial-gradient(circle at center, black, transparent 72%)',
             maskImage: 'radial-gradient(circle at center, black, transparent 72%)',
@@ -355,13 +438,17 @@ function WorkflowScroll() {
           <p className="text-[13px] text-on-surface-variant mt-2 leading-relaxed">{STAGES[stage].desc}</p>
         </div>
 
-        {/* Panning track of stage clusters */}
-        <div ref={trackRef} className="absolute inset-0 flex items-center gap-[12vw] z-[5] will-change-transform">
-          {STAGES.map((st) => (
-            <div key={st.label} data-cluster className="shrink-0 flex flex-col gap-4 will-change-[transform,opacity]">
-              {st.cards.map((c) => <StageCard key={c.title} c={c} />)}
-            </div>
-          ))}
+        {/* Zoom layer (scales the whole track about the viewport centre) wrapping the
+            panning track. The track sits in the lower band (top-56) so its cards never
+            collide with the stage header pinned up top. */}
+        <div ref={zoomRef} className="absolute inset-0 z-[5] will-change-transform" style={{ transformOrigin: 'center 60%' }}>
+          <div ref={trackRef} className="absolute left-0 right-0 top-56 bottom-6 flex items-center gap-[12vw] will-change-transform">
+            {STAGES.map((st) => (
+              <div key={st.label} data-cluster className="shrink-0 flex flex-col gap-4 will-change-[transform,opacity]">
+                {st.cards.map((c) => <StageCard key={c.title} c={c} />)}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Discharge — a soft bloom behind the cards + a 'fully charged' pill */}
@@ -603,6 +690,9 @@ export default function LoginPage() {
           <BrandMarquee items={TRUSTED_BY} />
         </div>
       </section>
+
+      {/* Proof numbers — count up from zero on scroll */}
+      <StatBand />
 
       {/* How it works */}
       <section id="how" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">

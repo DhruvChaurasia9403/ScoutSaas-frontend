@@ -41,12 +41,22 @@ const COMPANIES = [
   ['FitZone Studio', 'gym', 'Noida', 'hello@fitzone.in', '+91 98100 00012', 'http://fitzone.in', true, 'NEW'],
 ];
 
+// Mutable in-session state so the demo's Save/star and pipeline drag actually persist
+// (the request resolver is otherwise stateless). Reset on full page reload.
+const savedIds = new Set(['demo-lead-2', 'demo-lead-10']); // a couple pre-starred
+const stageOverrides = {};
+
 const leadItems = () =>
-  COMPANIES.map((c, i) => ({
-    orgLeadId: `demo-lead-${i}`, leadId: `demo-g-${i}`, name: c[0], category: c[1],
-    address: `${100 + i} Connaught Pl`, city: c[2], country: 'India',
-    email: c[3], phone: c[4], website: c[5], hasWebsite: c[6], stage: c[7],
-  }));
+  COMPANIES.map((c, i) => {
+    const orgLeadId = `demo-lead-${i}`;
+    return {
+      orgLeadId, leadId: `demo-g-${i}`, name: c[0], category: c[1],
+      address: `${100 + i} Connaught Pl`, city: c[2], country: 'India',
+      email: c[3], phone: c[4], website: c[5], hasWebsite: c[6],
+      stage: stageOverrides[orgLeadId] || c[7],
+      saved: savedIds.has(orgLeadId),
+    };
+  });
 
 const threads = () => [
   {
@@ -123,8 +133,29 @@ export async function demoResolve(path, method = 'GET', body) {
     { id: 't2', status: 'RESOLVED', subject: 'Credit refund question', createdAt: '2026-06-11T07:00:00Z', pageUrl: '/', userEmail: 'ops@northbeam.io', description: 'A run found 0 leads — was I refunded?' },
   ];
 
+  // Saved bucket (wishlist) — must be checked before the generic /leads handler.
+  if (p.endsWith('/saved-leads')) {
+    const items = leadItems().filter((l) => l.saved);
+    return { items, page: 0, size: 20, total: items.length, totalPages: 1, hasMore: false };
+  }
+  // Star / unstar a lead.
+  const savedMatch = p.match(/\/leads\/([^/]+)\/saved$/);
+  if (savedMatch && M === 'PUT') {
+    const id = savedMatch[1];
+    if (body?.saved) savedIds.add(id); else savedIds.delete(id);
+    return leadItems().find((l) => l.orgLeadId === id) || null;
+  }
+  // Stage change (CRM drawer + kanban board drag) — persists in-session.
+  const stageMatch = p.match(/\/leads\/([^/]+)\/stage$/);
+  if (stageMatch && M === 'PATCH') {
+    stageOverrides[stageMatch[1]] = body?.stage;
+    return null;
+  }
+
   if (/\/leads(\?|$)/.test(path) && p.endsWith('/leads')) {
-    const items = leadItems();
+    let items = leadItems();
+    const stage = new URLSearchParams(path.split('?')[1] || '').get('stage');
+    if (stage) items = items.filter((l) => l.stage === stage);
     return { items, page: 0, size: 20, total: items.length, totalPages: 1, hasMore: false };
   }
   if (p.endsWith('/inbox')) return threads();

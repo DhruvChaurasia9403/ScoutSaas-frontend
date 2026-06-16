@@ -7,6 +7,8 @@ import ThemeToggle from '../ui/ThemeToggle';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Lead Engine', icon: 'rocket_launch', end: true },
+  { to: '/pipeline', label: 'Pipeline', icon: 'view_kanban' },
+  { to: '/saved', label: 'Saved', icon: 'bookmark' },
   { to: '/inbox', label: 'Outbound Inbox', icon: 'forward_to_inbox' },
   { to: '/analytics', label: 'Analytics', icon: 'monitoring' },
 ];

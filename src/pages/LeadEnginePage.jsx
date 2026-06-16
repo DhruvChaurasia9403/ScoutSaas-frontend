@@ -10,6 +10,7 @@ import PlaceAutocomplete from '../components/discovery/PlaceAutocomplete';
 import NicheSelect from '../components/discovery/NicheSelect';
 import BulkSendPanel from '../components/discovery/BulkSendPanel';
 import IntelDrawer from '../components/leads/IntelDrawer';
+import StarButton from '../components/leads/StarButton';
 import BuyCreditsModal from '../components/billing/BuyCreditsModal';
 
 const SKELETON_COUNT = 6;
@@ -25,7 +26,7 @@ export default function LeadEnginePage() {
 
   const {
     leads, total, page, totalPages, loading, running, error, lastRun,
-    runDiscovery, loadPage, reload,
+    runDiscovery, loadPage, reload, patchLead,
   } = useLeads();
 
   useEffect(() => {
@@ -219,13 +220,20 @@ export default function LeadEnginePage() {
                         </div>
                       </td>
                       <td className="px-6 py-4 text-right">
-                        <button
-                          onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }}
-                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-outline-variant text-[12px] font-semibold text-on-surface-variant group-hover:border-primary group-hover:text-primary group-hover:bg-[rgba(99,102,241,0.06)] transition-all"
-                        >
-                          Inspect
-                          <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
-                        </button>
+                        <div className="inline-flex items-center gap-1.5">
+                          <StarButton
+                            orgLeadId={lead.orgLeadId}
+                            saved={lead.saved}
+                            onToggled={(next) => patchLead(lead.id, { saved: next })}
+                          />
+                          <button
+                            onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }}
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-outline-variant text-[12px] font-semibold text-on-surface-variant group-hover:border-primary group-hover:text-primary group-hover:bg-[rgba(99,102,241,0.06)] transition-all"
+                          >
+                            Inspect
+                            <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))

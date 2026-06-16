@@ -5,6 +5,8 @@ import { ThemeProvider } from './context/ThemeContext';
 import ThemeToggle from './components/ui/ThemeToggle';
 import Sidebar from './components/layout/Sidebar';
 import LeadEnginePage from './pages/LeadEnginePage';
+import PipelinePage from './pages/PipelinePage';
+import SavedLeadsPage from './pages/SavedLeadsPage';
 import OutboundInboxPage from './pages/OutboundInboxPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AdminPage from './pages/AdminPage';
@@ -80,6 +82,8 @@ function AppShell() {
         <main className="flex-1 flex overflow-hidden min-h-0">
           <Routes location={location}>
             <Route path="/" element={<LeadEnginePage />} />
+            <Route path="/pipeline" element={<PipelinePage />} />
+            <Route path="/saved" element={<SavedLeadsPage />} />
             <Route path="/inbox" element={<OutboundInboxPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />

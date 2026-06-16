@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { api } from '../../lib/api';
 import { StageBadge } from '../ui/index';
+import StarButton from './StarButton';
 
 function HealthScoreRing({ score }) {
   const radius = 40;
@@ -95,6 +96,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
   const [stage, setStage] = useState('NEW');
   const [changingStage, setChangingStage] = useState(false);
   const [stageError, setStageError] = useState(null);
+  const [saved, setSaved] = useState(false);
 
   const [channel, setChannel] = useState('EMAIL');
   const [draftsByChannel, setDraftsByChannel] = useState({});
@@ -129,6 +131,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
       setAnalyzeError(null);
       setStage(lead.stage || 'NEW');
       setStageError(null);
+      setSaved(Boolean(lead.saved));
       setChannel('EMAIL');
       setDraftsByChannel({});
       setOutreachError(null);
@@ -400,12 +403,21 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                   {lead.industry}{lead.city ? ` · ${lead.city}` : ''}
                 </p>
               </div>
-              <button
-                onClick={handleClose}
-                className="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-surface-container-highest transition-colors"
-              >
-                <span className="material-symbols-outlined">close</span>
-              </button>
+              <div className="flex items-center gap-2 relative">
+                <StarButton
+                  orgLeadId={lead.orgLeadId}
+                  saved={saved}
+                  size={22}
+                  onToggled={(next) => { setSaved(next); onChanged?.(); }}
+                  className="w-10 h-10 glass-panel hover:bg-surface-container-highest"
+                />
+                <button
+                  onClick={handleClose}
+                  className="w-10 h-10 rounded-full glass-panel flex items-center justify-center hover:bg-surface-container-highest transition-colors"
+                >
+                  <span className="material-symbols-outlined">close</span>
+                </button>
+              </div>
             </div>
 
             {/* Scrollable Content */}

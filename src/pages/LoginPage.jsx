@@ -400,7 +400,7 @@ function WorkflowScroll() {
 
         {/* Static branded centrepiece (the ScoutSaaS orb) — the cards pan around it.
             Orb matches the theme: light (white) orb in light mode, dark (black) orb in dark mode. */}
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0 translate-y-[40px]">
           <div className="absolute w-[620px] h-[620px] max-w-[78vw] rounded-full" style={{ background: 'radial-gradient(circle, rgba(99,102,241,0.10), transparent 66%)' }} />
           <img
             src="/scoutsaas_orb_white.webp"

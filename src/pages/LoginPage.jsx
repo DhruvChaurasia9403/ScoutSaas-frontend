@@ -200,6 +200,7 @@ function StageCard({ c }) {
 function WorkflowScroll() {
   const sectionRef = useRef(null);
   const trackRef = useRef(null);
+  const stickyRef = useRef(null);
   const [desktop, setDesktop] = useState(false);
   const [dims, setDims] = useState({ start: 0, end: 0, height: 0 });
   const [stage, setStage] = useState(0);
@@ -246,9 +247,14 @@ function WorkflowScroll() {
       if (section && track) {
         const vw = window.innerWidth, vh = window.innerHeight;
         const total = dims.height - vh;
-        const p = total > 0 ? Math.min(1, Math.max(0, -section.getBoundingClientRect().top / total)) : 0;
+        const rectTop = section.getBoundingClientRect().top;
+        const p = total > 0 ? Math.min(1, Math.max(0, -rectTop / total)) : 0;
         const focus = dims.start + p * (dims.end - dims.start);   // track-local x that should sit dead-centre
         track.style.transform = `translate3d(${(vw / 2 - focus).toFixed(1)}px,0,0)`;
+        // Entrance fade: the panel materialises as the section scrolls up into the pin
+        // (instead of sitting there fully-formed), reaching full opacity right as it pins.
+        const entrance = Math.min(1, Math.max(0, 1 - rectTop / (vh * 0.6)));
+        if (stickyRef.current) stickyRef.current.style.opacity = entrance.toFixed(3);
         // Center-focus: the cluster nearest the viewport centre is sharp; others fade, blur and shrink.
         const clusters = track.querySelectorAll('[data-cluster]');
         let best = 0, bestDist = Infinity;
@@ -298,7 +304,7 @@ function WorkflowScroll() {
   // Desktop: pinned panning node-graph.
   return (
     <section ref={sectionRef} style={{ height: dims.height ? `${dims.height}px` : '300vh' }} className="relative bg-background">
-      <div className="sticky top-0 h-screen overflow-hidden">
+      <div ref={stickyRef} className="sticky top-0 h-screen overflow-hidden">
         {/* Static branded centrepiece (the ScoutSaaS orb) — the cards pan around it.
             Orb matches the theme: light (white) orb in light mode, dark (black) orb in dark mode. */}
         <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
@@ -323,8 +329,9 @@ function WorkflowScroll() {
           />
         </div>
 
-        {/* Stage header — updates live as you scroll through the stages */}
-        <div className="absolute top-7 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-outline-variant bg-surface/85 backdrop-blur-md px-6 py-4 shadow-[0_20px_50px_-30px_rgba(20,20,20,0.2)]">
+        {/* Stage header — updates live as you scroll. Sits at top-24 so it clears the
+            sticky nav (h-16) that's pinned above this section. */}
+        <div className="absolute top-24 left-1/2 -translate-x-1/2 z-20 w-[min(900px,92vw)] rounded-2xl border border-outline-variant bg-surface/85 backdrop-blur-md px-6 py-4 shadow-[0_20px_50px_-30px_rgba(20,20,20,0.2)]">
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <div className="flex items-center gap-3 text-[12px]">
               <span className="font-mono uppercase tracking-[0.2em] text-outline">Stage {String(stage + 1).padStart(2, '0')} / {N}</span>

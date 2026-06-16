@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import {
   GlowCard, Button, IndustryBadge, ContactIcon, SkeletonRow, StageBadge, Pagination, EmptyState,
 } from '../components/ui/index';
+import { Reveal, AnimatedNumber } from '../components/ui/motion';
 import PlaceAutocomplete from '../components/discovery/PlaceAutocomplete';
 import NicheSelect from '../components/discovery/NicheSelect';
 import BulkSendPanel from '../components/discovery/BulkSendPanel';
@@ -48,92 +49,97 @@ export default function LeadEnginePage() {
   }
 
   return (
-    <div className="flex-1 flex flex-col h-full overflow-y-auto relative grid-bg">
-      <div className="fixed top-[-20%] left-[24%] w-[820px] h-[820px] bg-primary-container rounded-full blur-[160px] opacity-[0.05] pointer-events-none z-0 animate-glow-drift" />
+    <div className="flex-1 flex flex-col h-full overflow-y-auto relative bg-[#FAFAF7]">
+      {/* faint ambient wash, top-right */}
+      <div className="pointer-events-none absolute -top-32 right-[-10%] w-[680px] h-[680px] rounded-full z-0"
+        style={{ background: 'radial-gradient(circle, rgba(79,70,229,0.06), transparent 70%)' }} />
 
-      <div className="max-w-[1480px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-7 z-10 relative">
+      <div className="max-w-[1320px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-7 lg:py-10 flex flex-col gap-7 z-10 relative">
         {/* ── Header ── */}
-        <header className="flex items-end justify-between gap-6 flex-wrap">
+        <Reveal as="header" className="flex items-end justify-between gap-6 flex-wrap">
           <div>
-            <div className="flex items-center gap-2 mb-1">
-              <span className="material-symbols-outlined text-primary text-[20px]">rocket_launch</span>
-              <span className="font-mono text-[11px] text-primary uppercase tracking-[0.25em]">Lead Engine</span>
+            <div className="inline-flex items-center gap-2 mb-3 px-3 py-1 rounded-full bg-white border border-[#e7e4dc] text-[11px] font-semibold text-on-surface-variant">
+              <span className="material-symbols-outlined text-primary text-[15px]">rocket_launch</span>
+              Lead Engine
             </div>
-            <h1 className="text-[22px] sm:text-[30px] font-extrabold text-on-surface tracking-tight">Discover clients who need you</h1>
-            <p className="text-sm text-outline mt-1">
+            <h1 className="text-[28px] sm:text-[36px] font-extrabold text-on-surface tracking-[-0.02em] leading-[1.05]">
+              Discover clients who <span className="text-primary">need you.</span>
+            </h1>
+            <p className="text-[15px] text-on-surface-variant mt-2 max-w-xl leading-relaxed">
               Pick a city and your niches — we surface up to {config.resultsPerRun} contactable, fairly-distributed businesses per run.
             </p>
           </div>
-        </header>
+        </Reveal>
 
-        {/* ── Search Console ── */}
-        <GlowCard className="rounded-3xl p-6 flex flex-col gap-5">
-          <div className="relative z-[2] flex flex-col gap-5">
-            <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
-              <PlaceAutocomplete
-                value={city}
-                onChange={setCity}
-                onSelect={(s) => { setCity(s.city); setPlace({ country: s.country, state: s.state }); }}
-                onEnter={handleRun}
-                disabled={running}
-              />
-              <Button
-                onClick={handleRun}
-                disabled={!canRun}
-                loading={running}
-                size="lg"
-                icon={running ? undefined : 'auto_awesome'}
-                title={disabledReason || 'Run extraction'}
-                className="shrink-0 w-full md:w-auto"
-              >
-                {running ? 'Extracting…' : 'Run extraction'}
-              </Button>
-            </div>
-
-            <NicheSelect value={niches} onChange={setNiches} disabled={running} />
-
-            <div className="flex items-center justify-between flex-wrap gap-3 border-t border-[#e7e4dc] pt-4">
-              <div className="flex items-center gap-2 text-[12px] text-outline">
-                <span className="material-symbols-outlined text-[16px] text-secondary">bolt</span>
-                Each run costs <span className="text-secondary font-semibold">{config.searchCost} credits</span>
-                <span className="opacity-50">·</span>
-                refunded automatically if nothing new is found
+        {/* ── Command bar (search) ── */}
+        <Reveal delay={60}>
+          <div className="relative rounded-3xl border border-[#e7e4dc] bg-white p-5 sm:p-6 shadow-[0_24px_60px_-40px_rgba(20,20,20,0.3)] overflow-hidden">
+            <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-[#7C3AED] to-tertiary opacity-80" />
+            <div className="flex flex-col gap-5">
+              <div className="flex flex-col md:flex-row md:items-center gap-3 md:gap-4">
+                <PlaceAutocomplete
+                  value={city}
+                  onChange={setCity}
+                  onSelect={(s) => { setCity(s.city); setPlace({ country: s.country, state: s.state }); }}
+                  onEnter={handleRun}
+                  disabled={running}
+                />
+                <Button
+                  onClick={handleRun}
+                  disabled={!canRun}
+                  loading={running}
+                  size="lg"
+                  icon={running ? undefined : 'auto_awesome'}
+                  title={disabledReason || 'Run extraction'}
+                  className="shrink-0 w-full md:w-auto"
+                >
+                  {running ? 'Extracting…' : 'Run extraction'}
+                </Button>
               </div>
-              {disabledReason && !running && (
-                <div className="flex items-center gap-2 text-[12px] text-outline">
-                  <span className="material-symbols-outlined text-[16px]">info</span>
-                  {disabledReason}
-                  {insufficientCredits && (
-                    <button onClick={() => setBuyOpen(true)} className="text-secondary hover:underline font-semibold ml-1">
-                      Top up
-                    </button>
-                  )}
+
+              <NicheSelect value={niches} onChange={setNiches} disabled={running} />
+
+              <div className="flex items-center justify-between flex-wrap gap-3 border-t border-[#f0ede6] pt-4">
+                <div className="flex items-center gap-2 text-[12px] text-on-surface-variant">
+                  <span className="material-symbols-outlined text-[16px] text-secondary">bolt</span>
+                  Each run costs <span className="text-secondary font-semibold">{config.searchCost} credits</span>
+                  <span className="text-outline">·</span>
+                  refunded automatically if nothing new is found
                 </div>
-              )}
+                {disabledReason && !running && (
+                  <div className="flex items-center gap-2 text-[12px] text-outline">
+                    <span className="material-symbols-outlined text-[16px]">info</span>
+                    {disabledReason}
+                    {insufficientCredits && (
+                      <button onClick={() => setBuyOpen(true)} className="text-secondary hover:underline font-semibold ml-1">
+                        Top up
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </GlowCard>
+        </Reveal>
 
         {/* ── Bulk auto-send ── */}
-        <BulkSendPanel />
+        <Reveal delay={90}><BulkSendPanel /></Reveal>
 
-        {/* ── Run result banner ── */}
+        {/* ── Run result / error banners ── */}
         {lastRun && (
-          <div className="flex items-center gap-3 px-5 py-3 glass rounded-xl border border-[rgba(52,211,153,0.2)] text-success text-sm animate-fadeIn">
+          <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl border border-[#abefc6] bg-[#ecfdf3] text-success text-sm animate-fadeIn">
             <span className="material-symbols-outlined text-[18px]">check_circle</span>
-            <span className="text-on-surface">
+            <span className="text-[#065f46]">
               <strong>{lastRun.label}</strong> — added <strong>{lastRun.summary.addedToOrg}</strong> new lead{lastRun.summary.addedToOrg === 1 ? '' : 's'} to your roster
-              <span className="text-outline"> ({lastRun.summary.found} businesses scanned)</span>
-              {lastRun.summary.addedToOrg === 0 && <span className="text-outline"> — credits refunded</span>}
+              <span className="opacity-70"> ({lastRun.summary.found} businesses scanned)</span>
+              {lastRun.summary.addedToOrg === 0 && <span className="opacity-70"> — credits refunded</span>}
             </span>
           </div>
         )}
-
-        {/* ── Error ── */}
         {error && (
-          <div className="flex items-center gap-3 px-5 py-3 glass rounded-xl border border-[rgba(255,138,138,0.25)] text-error text-sm">
+          <div className="flex items-center gap-3 px-5 py-3.5 rounded-2xl border border-[#fda29b] bg-[#fef3f2] text-error text-sm">
             <span className="material-symbols-outlined text-[18px]">error</span>
-            <span>{error}</span>
+            <span className="text-[#b42318]">{error}</span>
             {insufficientCredits && (
               <button onClick={() => setBuyOpen(true)} className="ml-auto text-secondary hover:underline font-semibold">Buy credits</button>
             )}
@@ -141,38 +147,38 @@ export default function LeadEnginePage() {
         )}
 
         {/* ── Metrics ── */}
-        <section className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-          <MetricTile label="Leads in pipeline" value={total.toLocaleString()} icon="groups" accent="primary"
-            sub="across all niches" subIcon="hub" />
-          <MetricTile label="Last run" value={lastRun ? `+${lastRun.summary.addedToOrg}` : '—'} icon="bolt" accent="secondary"
-            sub={lastRun ? `${lastRun.summary.found} scanned` : 'run a search'} subIcon="travel_explore" />
-          <MetricTile label="Per run" value={config.resultsPerRun} icon="filter_center_focus" accent="success"
-            sub="contactable, distributed" subIcon="verified" />
+        <section className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-5">
+          <StatCard delay={0} label="Leads in pipeline" icon="groups" accent="primary" sub="across all niches" subIcon="hub" numeric={total} />
+          <StatCard delay={70} label="Last run" icon="bolt" accent="secondary"
+            sub={lastRun ? `${lastRun.summary.found} scanned` : 'run a search'} subIcon="travel_explore"
+            display={lastRun ? `+${lastRun.summary.addedToOrg}` : '—'} />
+          <StatCard delay={140} label="Per run" icon="filter_center_focus" accent="success" sub="contactable · distributed" subIcon="verified" numeric={config.resultsPerRun} />
         </section>
 
         {/* ── Roster ── */}
-        <section className="glass rounded-2xl overflow-hidden flex flex-col">
-          <div className="px-6 py-4 border-b border-[#e7e4dc] flex justify-between items-center bg-[#f7f5f0]">
-            <h2 className="text-[17px] font-semibold text-on-surface flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary">table_rows</span>
-              Target Roster
+        <Reveal delay={40} className="rounded-2xl border border-[#e7e4dc] bg-white overflow-hidden shadow-[0_24px_60px_-44px_rgba(20,20,20,0.3)]">
+          <div className="px-5 sm:px-6 py-4 border-b border-[#f0ede6] flex justify-between items-center gap-4">
+            <h2 className="text-[16px] font-bold text-on-surface flex items-center gap-2">
+              <span className="material-symbols-outlined text-primary text-[20px]">table_rows</span>
+              Target roster
+              <span className="ml-1 text-[12px] font-semibold text-on-surface-variant bg-[#f1efe9] rounded-full px-2 py-0.5">{total.toLocaleString()}</span>
             </h2>
             <Pagination page={page} totalPages={totalPages} total={total} onPage={loadPage} />
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse">
+            <table className="w-full text-left border-collapse min-w-[720px]">
               <thead>
-                <tr className="font-mono text-[11px] text-outline uppercase tracking-wider border-b border-[#e7e4dc]">
-                  <th className="px-6 py-4 font-medium">Company</th>
-                  <th className="px-6 py-4 font-medium">Niche</th>
-                  <th className="px-6 py-4 font-medium">Location</th>
-                  <th className="px-6 py-4 font-medium">Stage</th>
-                  <th className="px-6 py-4 font-medium">Contact</th>
-                  <th className="px-6 py-4 font-medium text-right">Action</th>
+                <tr className="font-mono text-[10px] text-outline uppercase tracking-[0.12em] border-b border-[#f0ede6] bg-[#faf8f4]">
+                  <th className="px-5 sm:px-6 py-3.5 font-medium">Company</th>
+                  <th className="px-6 py-3.5 font-medium">Niche</th>
+                  <th className="px-6 py-3.5 font-medium">Location</th>
+                  <th className="px-6 py-3.5 font-medium">Stage</th>
+                  <th className="px-6 py-3.5 font-medium">Contact</th>
+                  <th className="px-6 py-3.5 font-medium text-right">Action</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#e7e4dc]">
+              <tbody className="divide-y divide-[#f0ede6]">
                 {loading ? (
                   Array.from({ length: SKELETON_COUNT }).map((_, i) => <SkeletonRow key={i} />)
                 ) : leads.length === 0 ? (
@@ -188,35 +194,37 @@ export default function LeadEnginePage() {
                     <tr
                       key={lead.id}
                       onClick={() => setSelectedLead(lead)}
-                      className="hover:bg-[#f7f5f0] transition-colors cursor-pointer group"
+                      className="group relative cursor-pointer transition-colors hover:bg-[#faf8f4]"
                     >
-                      <td className="px-6 py-5">
+                      <td className="px-5 sm:px-6 py-4 relative">
+                        <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div className="font-semibold text-on-surface group-hover:text-primary transition-colors">{lead.companyName}</div>
                         {lead.website && (
-                          <div className="text-xs text-outline font-mono mt-1 truncate max-w-[220px]">{lead.website.replace(/^https?:\/\//, '')}</div>
+                          <div className="text-[11px] text-outline font-mono mt-0.5 truncate max-w-[220px]">{lead.website.replace(/^https?:\/\//, '')}</div>
                         )}
                       </td>
-                      <td className="px-6 py-5"><IndustryBadge industry={lead.industry} /></td>
-                      <td className="px-6 py-5 text-on-surface-variant">
-                        <div className="flex items-center gap-2">
+                      <td className="px-6 py-4"><IndustryBadge industry={lead.industry} /></td>
+                      <td className="px-6 py-4 text-on-surface-variant text-[13px]">
+                        <span className="inline-flex items-center gap-1.5">
                           <span className="material-symbols-outlined text-[16px] text-outline">location_on</span>
                           {lead.address}
-                        </div>
+                        </span>
                       </td>
-                      <td className="px-6 py-5"><StageBadge stage={lead.stage} /></td>
-                      <td className="px-6 py-5">
-                        <div className="flex gap-2">
+                      <td className="px-6 py-4"><StageBadge stage={lead.stage} /></td>
+                      <td className="px-6 py-4">
+                        <div className="flex gap-1.5">
                           <ContactIcon icon="mail" active={lead.hasEmail} title={lead.hasEmail ? lead.email : 'No email'} />
                           <ContactIcon icon="call" active={lead.hasPhone} title={lead.hasPhone ? lead.phone : 'No phone'} />
                           <ContactIcon icon="language" active={lead.hasWebsite} title={lead.hasWebsite ? lead.website : 'No website'} />
                         </div>
                       </td>
-                      <td className="px-6 py-5 text-right">
+                      <td className="px-6 py-4 text-right">
                         <button
                           onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }}
-                          className="px-4 py-2 rounded-lg glass text-sm font-semibold hover:bg-[#ece9e1] transition-colors"
+                          className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-[#e7e4dc] text-[12px] font-semibold text-on-surface-variant group-hover:border-primary group-hover:text-primary group-hover:bg-[rgba(99,102,241,0.06)] transition-all"
                         >
                           Inspect
+                          <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
                         </button>
                       </td>
                     </tr>
@@ -227,11 +235,11 @@ export default function LeadEnginePage() {
           </div>
 
           {!loading && leads.length > 0 && (
-            <div className="px-6 py-3 border-t border-[#e7e4dc] flex justify-end bg-[#f7f5f0]">
+            <div className="px-6 py-3 border-t border-[#f0ede6] flex justify-end">
               <Pagination page={page} totalPages={totalPages} total={total} onPage={loadPage} />
             </div>
           )}
-        </section>
+        </Reveal>
       </div>
 
       <IntelDrawer lead={selectedLead} onClose={() => setSelectedLead(null)} onChanged={reload} />
@@ -240,21 +248,29 @@ export default function LeadEnginePage() {
   );
 }
 
-function MetricTile({ label, value, icon, accent, sub, subIcon }) {
+// Animated, hover-lifting stat card.
+function StatCard({ label, icon, accent, sub, subIcon, numeric, display, delay = 0 }) {
   const color = accent === 'secondary' ? 'text-secondary' : accent === 'success' ? 'text-success' : 'text-primary';
+  const ring = accent === 'secondary' ? 'bg-[#fef3c7]' : accent === 'success' ? 'bg-[#d1fae5]' : 'bg-[rgba(99,102,241,0.1)]';
   return (
-    <GlowCard className="rounded-2xl p-6 overflow-hidden">
-      <div className="flex justify-between items-start mb-4 relative z-[2]">
-        <span className="font-mono text-[11px] text-outline uppercase tracking-wider">{label}</span>
-        <span className={`material-symbols-outlined ${color}`}>{icon}</span>
-      </div>
-      <div className="text-[40px] font-extrabold leading-none text-gradient relative z-[2]">{value}</div>
-      {sub && (
-        <div className="mt-2 text-sm text-outline flex items-center gap-1 relative z-[2]">
-          {subIcon && <span className={`material-symbols-outlined text-[16px] ${color}`}>{subIcon}</span>}
-          <span>{sub}</span>
+    <Reveal delay={delay}>
+      <GlowCard className="rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1">
+        <div className="flex justify-between items-start mb-4 relative z-[2]">
+          <span className="font-mono text-[11px] text-outline uppercase tracking-wider">{label}</span>
+          <span className={`w-9 h-9 rounded-xl flex items-center justify-center ${ring}`}>
+            <span className={`material-symbols-outlined text-[20px] ${color}`}>{icon}</span>
+          </span>
         </div>
-      )}
-    </GlowCard>
+        <div className="text-[38px] font-extrabold leading-none text-on-surface relative z-[2]">
+          {numeric != null ? <AnimatedNumber value={numeric} /> : display}
+        </div>
+        {sub && (
+          <div className="mt-2.5 text-[13px] text-on-surface-variant flex items-center gap-1.5 relative z-[2]">
+            {subIcon && <span className={`material-symbols-outlined text-[16px] ${color}`}>{subIcon}</span>}
+            <span>{sub}</span>
+          </div>
+        )}
+      </GlowCard>
+    </Reveal>
   );
 }

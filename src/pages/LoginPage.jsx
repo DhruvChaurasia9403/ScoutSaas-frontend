@@ -287,7 +287,9 @@ function WorkflowScroll() {
       const start = first.offsetLeft + first.offsetWidth / 2;
       const end = last.offsetLeft + last.offsetWidth / 2;
       const width = last.offsetLeft + last.offsetWidth; // full track content width (for the zoom-out overview)
-      setDims({ start, end, width, height: (end - start) + window.innerHeight });
+      let maxH = 0;
+      clusters.forEach((c) => { maxH = Math.max(maxH, c.offsetHeight); }); // tallest cluster (for vertical fit)
+      setDims({ start, end, width, maxH, height: (end - start) + window.innerHeight });
     };
     measure();
     const t = setTimeout(measure, 400); // re-measure once fonts settle
@@ -312,20 +314,31 @@ function WorkflowScroll() {
         // focus across the clusters. The zoom scales about the viewport centre, so the
         // focused point stays dead-centre at any scale (panX = vw/2 - focus).
         const trackW = dims.width || vw;
-        const sOverview = Math.max(0.34, Math.min(0.6, (vw * 0.9) / trackW));
+        const maxH = dims.maxH || 1;
+        // Peak (pan-phase) scale: 1:1, but shrink just enough to keep the tallest cluster
+        // inside the band on short viewports (so cards are never clipped top/bottom).
+        const bandTop = 224, bandBottom = vh - 24;          // matches the track's top-56 / bottom-6
+        const availH = Math.max(160, bandBottom - bandTop);
+        const peakScale = Math.max(0.5, Math.min(1, (availH * 0.96) / maxH));
+        // Overview scale: small enough to show EVERY cluster across the width, and clearly
+        // below the peak so it reads as zoomed-out. Adapts to both axes.
+        const fitAll = (vw * 0.9) / trackW;
+        const sOverview = Math.max(0.26, Math.min(fitAll, peakScale * 0.82));
+        // Anchor the zoom to the band centre so cards grow/shrink in place (no vertical drift).
+        zoom.style.transformOrigin = `50% ${Math.round((bandTop + bandBottom) / 2)}px`;
         const mid = (dims.start + dims.end) / 2;
         const IN = 0.12, OUT = 0.88;
         let scale, focus;
         if (p < IN) {                                   // zoom in: overview -> cluster 1
           const t = easeOutCubic(p / IN);
-          scale = sOverview + (1 - sOverview) * t;
+          scale = sOverview + (peakScale - sOverview) * t;
           focus = mid + (dims.start - mid) * t;
         } else if (p > OUT) {                           // zoom out: cluster 5 -> overview
           const t = easeOutCubic((p - OUT) / (1 - OUT));
-          scale = 1 + (sOverview - 1) * t;
+          scale = peakScale + (sOverview - peakScale) * t;
           focus = dims.end + (mid - dims.end) * t;
-        } else {                                        // pan: cluster 1 -> cluster 5 at 1:1
-          scale = 1;
+        } else {                                        // pan: cluster 1 -> cluster 5 at peak scale
+          scale = peakScale;
           focus = dims.start + ((p - IN) / (OUT - IN)) * (dims.end - dims.start);
         }
         zoom.style.transform = `scale(${scale.toFixed(4)})`;
@@ -337,7 +350,9 @@ function WorkflowScroll() {
 
         // Center-focus dimming is tied to how zoomed-in we are: 0 at the overview (all
         // clusters bright), full during the 1:1 pan (neighbours fade, blur and shrink).
-        const focusStrength = Math.max(0, Math.min(1, (scale - sOverview) / (1 - sOverview)));
+        const focusStrength = peakScale > sOverview
+          ? Math.max(0, Math.min(1, (scale - sOverview) / (peakScale - sOverview)))
+          : 1;
         const clusters = track.querySelectorAll('[data-cluster]');
         let best = 0, bestDist = Infinity;
         clusters.forEach((el, i) => {

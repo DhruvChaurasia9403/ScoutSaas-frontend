@@ -46,7 +46,7 @@ function emptyReason(p, stage) {
   return `No leads ${where} yet — run a search or pick another stage.`;
 }
 
-function BulkModal({ orgId, initialStage, onClose, onStarted }) {
+function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted }) {
   const [preview, setPreview] = useState(null);
   const [notify, setNotify] = useState(true);
   const [stage, setStage] = useState(initialStage || '');
@@ -83,6 +83,16 @@ function BulkModal({ orgId, initialStage, onClose, onStarted }) {
           <span className="material-symbols-outlined text-secondary text-[20px]">forward_to_inbox</span>
           <h3 className="text-[17px] font-bold">Auto-send outreach</h3>
         </div>
+
+        {!entitled && (
+          <div className="flex items-start gap-2.5 mt-3 px-3.5 py-3 rounded-xl border border-secondary/30 bg-secondary/10 text-secondary text-[13px]">
+            <span className="material-symbols-outlined text-[18px] mt-px">workspace_premium</span>
+            <span>
+              Bulk auto-send is a <strong>Pro</strong> feature{planName ? ` (you're on ${planName})` : ''}. You can send leads one-by-one
+              from each lead, or upgrade to send to your whole roster at once.
+            </span>
+          </div>
+        )}
 
         <label className="block text-[11px] font-semibold uppercase tracking-widest text-outline mt-3 mb-1.5">Send to leads in</label>
         <select
@@ -130,10 +140,11 @@ function BulkModal({ orgId, initialStage, onClose, onStarted }) {
               </button>
               <button
                 onClick={start}
-                disabled={busy || noGmail || nothing}
+                disabled={busy || noGmail || nothing || !entitled}
+                title={!entitled ? 'Upgrade to Pro to use bulk auto-send' : undefined}
                 className="btn-primary px-6 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                {busy ? 'Starting…' : `Send to ${preview.eligible}`}
+                {!entitled ? 'Pro feature' : busy ? 'Starting…' : `Send to ${preview.eligible}`}
               </button>
             </div>
           </>
@@ -150,8 +161,9 @@ function BulkModal({ orgId, initialStage, onClose, onStarted }) {
  * Pass `hideIdleCard` to render only the modal + active/done states (no CTA card).
  */
 const BulkSendPanel = forwardRef(function BulkSendPanel({ initialStage = null, hideIdleCard = false }, ref) {
-  const { activeOrg, refreshCredits } = useSession();
+  const { activeOrg, refreshCredits, hasFeature, subscription } = useSession();
   const orgId = activeOrg?.organizationId;
+  const bulkEntitled = hasFeature('BULK');
   const [job, setJob] = useState(null);
   const [showModal, setShowModal] = useState(false);
   const [modalStage, setModalStage] = useState(initialStage);
@@ -272,6 +284,8 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ initialStage = null, h
         <BulkModal
           orgId={orgId}
           initialStage={modalStage}
+          entitled={bulkEntitled}
+          planName={subscription?.planName}
           onClose={() => setShowModal(false)}
           onStarted={(j) => {
             setShowModal(false);

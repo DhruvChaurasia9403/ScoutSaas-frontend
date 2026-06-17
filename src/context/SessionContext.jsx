@@ -13,6 +13,7 @@ export function SessionProvider({ children }) {
   const [user, setUser] = useState(null);
   const [credits, setCredits] = useState(null);
   const [gmail, setGmail] = useState(null); // { connected, email }
+  const [subscription, setSubscription] = useState(null); // { planCode, planName, maxRoster, features, ... }
 
   // Load the user profile + org credits + gmail status. Assumes an access token is set.
   async function loadSession() {
@@ -36,6 +37,11 @@ export function SessionProvider({ children }) {
         setCredits(balance.balance);
       } catch {
         setCredits(null);
+      }
+      try {
+        setSubscription(await api.getSubscription(org.organizationId));
+      } catch {
+        setSubscription(null);
       }
     }
     try {
@@ -117,6 +123,20 @@ export function SessionProvider({ children }) {
     }
   }
 
+  async function refreshSubscription() {
+    if (!activeOrg) return;
+    try {
+      setSubscription(await api.getSubscription(activeOrg.organizationId));
+    } catch {
+      /* keep previous */
+    }
+  }
+
+  // True if the active org's plan unlocks a feature (e.g. 'BULK', 'API', 'GMAIL_SEND').
+  function hasFeature(feature) {
+    return Boolean(subscription?.features?.includes(feature));
+  }
+
   async function connectGmail() {
     const { url } = await api.gmailConnect();
     window.location.href = url; // full-page redirect into Google consent
@@ -127,6 +147,7 @@ export function SessionProvider({ children }) {
     setUser(null);
     setCredits(null);
     setGmail(null);
+    setSubscription(null);
     setStatus('anonymous');
   }
 
@@ -136,6 +157,7 @@ export function SessionProvider({ children }) {
     setUser(null);
     setCredits(null);
     setGmail(null);
+    setSubscription(null);
     setStatus('anonymous');
   }
 
@@ -145,6 +167,9 @@ export function SessionProvider({ children }) {
     activeOrg,
     credits,
     gmail,
+    subscription,
+    hasFeature,
+    refreshSubscription,
     refreshCredits,
     refreshGmail,
     connectGmail,

@@ -4,8 +4,6 @@
 // token lives in an HttpOnly cookie the browser sends automatically; on a 401 we
 // transparently refresh once and retry.
 
-import { DEMO, demoResolve } from './demo';
-
 const BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8081/api/v1';
 
 let accessToken = null;
@@ -42,7 +40,6 @@ function rawRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
 
 // Exchange the refresh cookie for a fresh access token. Returns true on success.
 export async function refreshSession() {
-  if (DEMO) return false; // demo: start anonymous so the login screen shows; demo creds sign in
   const res = await rawRequest('/auth/token/refresh', { method: 'POST', auth: false });
   if (!res.ok) return false;
   const data = await res.json();
@@ -51,7 +48,6 @@ export async function refreshSession() {
 }
 
 async function request(path, opts = {}) {
-  if (DEMO) return demoResolve(path, opts.method || 'GET', opts.body); // branch-only demo data
   let res = await rawRequest(path, opts);
   if (res.status === 401 && opts.auth !== false) {
     const refreshed = await refreshSession();
@@ -66,7 +62,6 @@ async function request(path, opts = {}) {
 export const api = {
   // Full-page redirect into the Google OAuth flow.
   login() {
-    if (DEMO) { window.alert('Demo preview — sign in with the email + password form (12345@gmail.com / 123456789). Google sign-in only works on production.'); return; }
     window.location.href = `${BASE}/auth/google`;
   },
   refreshSession,

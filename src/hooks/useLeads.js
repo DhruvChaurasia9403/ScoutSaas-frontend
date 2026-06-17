@@ -5,7 +5,7 @@ import { useSession } from '../context/SessionContext';
 const PAGE_SIZE = 20;
 
 /** Maps a backend LeadView onto the shape the table + drawer expect. */
-function mapLead(view) {
+export function mapLead(view) {
   return {
     id: view.orgLeadId,
     orgLeadId: view.orgLeadId,
@@ -22,6 +22,7 @@ function mapLead(view) {
     hasEmail: Boolean(view.email),
     hasPhone: Boolean(view.phone),
     stage: view.stage,
+    saved: Boolean(view.saved),
     arr: null,
     digitalHealthScore: null,
     architectureGaps: [],
@@ -112,6 +113,11 @@ export function useLeads() {
     loadPage(0, niche);
   }, [loadPage]);
 
+  // Patch a single loaded lead in place (e.g. after a star/save toggle) without a refetch.
+  const patchLead = useCallback((id, partial) => {
+    setLeads((prev) => prev.map((l) => (l.id === id ? { ...l, ...partial } : l)));
+  }, []);
+
   return {
     leads,
     page,
@@ -127,6 +133,7 @@ export function useLeads() {
     runDiscovery,
     loadPage,
     filterByNiche,
+    patchLead,
     reload: () => loadPage(page),
   };
 }

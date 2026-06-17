@@ -38,9 +38,9 @@ export default function CreditMeter({ balance, onBuy, target = 50, lowThreshold 
           <span className="text-[30px] font-extrabold leading-none text-gradient-amber tabular-nums">
             {loading ? '—' : value}
           </span>
-          <span className="text-[11px] text-outline">available</span>
+          <span className="text-[11px] text-outline">{loading ? 'available' : `≈ ${value} AI actions`}</span>
         </div>
-        <div className="mt-3 h-1.5 rounded-full bg-white/[0.06] overflow-hidden relative z-[2]">
+        <div className="mt-3 h-1.5 rounded-full bg-surface-container-high overflow-hidden relative z-[2]">
           <div
             className={`h-full rounded-full bg-gradient-to-r ${barColor} transition-[width] duration-700`}
             style={{ width: `${loading ? 0 : Math.max(pct, value > 0 ? 6 : 0)}%` }}
@@ -84,7 +84,7 @@ export default function CreditMeter({ balance, onBuy, target = 50, lowThreshold 
           Top up
         </button>
       </div>
-      <div className="mt-4 h-2 rounded-full bg-white/[0.06] overflow-hidden relative z-[2]">
+      <div className="mt-4 h-2 rounded-full bg-surface-container-high overflow-hidden relative z-[2]">
         <div
           className={`h-full rounded-full bg-gradient-to-r ${barColor} transition-[width] duration-700`}
           style={{ width: `${loading ? 0 : Math.max(pct, value > 0 ? 6 : 0)}%` }}

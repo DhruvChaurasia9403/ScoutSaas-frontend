@@ -6,44 +6,80 @@
 @tailwind utilities;
 
 @layer base {
+  /* Theme is variable-driven. Default (:root) = LIGHT, used by the landing page and any
+     surface not under .dark. The in-app shell adds `.dark` → BLACK theme. Flipping the
+     whole app's theme is now just toggling that one class. RGB triplets so Tailwind's
+     /opacity modifiers keep working (rgb(var(--x) / <alpha-value>)). */
   :root {
+    color-scheme: light;
+    --color-bg: 250 250 247;
+    --color-surface: 255 255 255;
+    --color-surface-2: 247 245 240;
+    --color-surface-3: 241 239 233;
+    --color-surface-4: 236 233 225;
+    --color-on-surface: 20 20 20;
+    --color-on-surface-variant: 90 90 90;
+    --color-outline: 154 150 140;
+    --color-outline-variant: 231 228 220;
+    --color-primary: 79 70 229;
+    --color-secondary: 180 83 9;
+    --card-border: #E7E4DC;
+    --card-shadow: 0 1px 2px rgba(20,20,20,0.04), 0 14px 36px -26px rgba(20,20,20,0.18);
+    --card-shadow-lg: 0 30px 70px -30px rgba(20,20,20,0.30);
+    --grid-line: rgba(20,20,20,0.035);
+    --grid-line-strong: rgba(20,20,20,0.10);
+    --scroll-thumb: rgba(20,20,20,0.18);
+    --scroll-thumb-hover: rgba(20,20,20,0.32);
+  }
+  .dark {
     color-scheme: dark;
+    --color-bg: 9 9 11;
+    --color-surface: 22 22 26;
+    --color-surface-2: 28 28 33;
+    --color-surface-3: 38 38 44;
+    --color-surface-4: 50 50 57;
+    --color-on-surface: 244 244 243;
+    --color-on-surface-variant: 165 165 162;
+    --color-outline: 122 120 116;
+    --color-outline-variant: 42 42 48;
+    --color-primary: 129 140 248;
+    --color-secondary: 251 191 36;
+    --card-border: #2A2A30;
+    --card-shadow: 0 1px 2px rgba(0,0,0,0.4), 0 18px 44px -26px rgba(0,0,0,0.7);
+    --card-shadow-lg: 0 30px 80px -30px rgba(0,0,0,0.85);
+    --grid-line: rgba(255,255,255,0.04);
+    --grid-line-strong: rgba(255,255,255,0.11);
+    --scroll-thumb: rgba(255,255,255,0.16);
+    --scroll-thumb-hover: rgba(255,255,255,0.3);
   }
   html, body, #root { height: 100%; }
   body {
-    background-color: #060912;
-    color: #E9EDFB;
+    background-color: rgb(var(--color-bg));
+    color: rgb(var(--color-on-surface));
     font-family: 'Plus Jakarta Sans', sans-serif;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
   ::-webkit-scrollbar { width: 8px; height: 8px; }
   ::-webkit-scrollbar-track { background: transparent; }
-  ::-webkit-scrollbar-thumb { background: rgba(166,168,255,0.14); border-radius: 10px; }
-  ::-webkit-scrollbar-thumb:hover { background: rgba(166,168,255,0.28); }
-  ::selection { background: rgba(99,102,241,0.35); color: #fff; }
+  ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 10px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
+  ::selection { background: rgba(99,102,241,0.28); color: rgb(var(--color-on-surface)); }
 }
 
 @layer components {
-  /* ── Glassmorphism ─────────────────────────────────────────────────── */
-  /* No backdrop-filter: blurring the content behind every card re-rasterizes on each
-     scroll frame and was the main source of scroll jitter. A solid translucent surface
-     over the dark page reads the same but composites for free. */
-  .glass {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
-  }
-  /* keep legacy class name working everywhere it's already used */
-  .glass-panel {
-    background: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.07);
+  /* ── Cards (LIGHT theme) ───────────────────────────────────────────── */
+  /* "glass" is a legacy name; on the light theme these are clean white cards with a
+     hairline border and soft shadow (no backdrop-filter — cheaper + crisper). */
+  .glass, .glass-panel {
+    background: rgb(var(--color-surface));
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow);
   }
   .glass-strong, .glass-panel-elevated {
-    background: rgba(17, 20, 38, 0.95);
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    box-shadow: 0 40px 90px -28px rgba(0, 0, 0, 0.75), inset 0 1px 0 0 rgba(255, 255, 255, 0.14);
+    background: rgb(var(--color-surface));
+    border: 1px solid var(--card-border);
+    box-shadow: var(--card-shadow-lg);
   }
 
   /* ── Cursor-proximity glow card ────────────────────────────────────── */
@@ -64,7 +100,7 @@
     border-radius: inherit;
     padding: 1px;
     background: radial-gradient(220px circle at var(--mx) var(--my),
-      rgba(166,168,255,0.55), rgba(99,102,241,0.0) 60%);
+      rgba(99,102,241,0.6), rgba(99,102,241,0.0) 60%);
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
     -webkit-mask-composite: xor;
     mask-composite: exclude;
@@ -88,13 +124,13 @@
 
   /* ── Gradient text ─────────────────────────────────────────────────── */
   .text-gradient {
-    background: linear-gradient(110deg, #C9CAFF 0%, #A6A8FF 40%, #6FE3F5 100%);
+    background: linear-gradient(110deg, #4F46E5 0%, #7C3AED 50%, #0891B2 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
   }
   .text-gradient-amber {
-    background: linear-gradient(110deg, #FFE2A6 0%, #FFC65C 100%);
+    background: linear-gradient(110deg, #D97706 0%, #B45309 100%);
     -webkit-background-clip: text;
     background-clip: text;
     -webkit-text-fill-color: transparent;
@@ -112,7 +148,7 @@
   .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
 
   .skeleton-pulse {
-    background: linear-gradient(90deg, rgba(255,255,255,0.03) 25%, rgba(255,255,255,0.09) 50%, rgba(255,255,255,0.03) 75%);
+    background: linear-gradient(90deg, rgba(20,20,20,0.04) 25%, rgba(20,20,20,0.09) 50%, rgba(20,20,20,0.04) 75%);
     background-size: 200% 100%;
     animation: shimmer 1.8s infinite linear;
   }
@@ -140,14 +176,21 @@
 /* ── Ambient backgrounds ─────────────────────────────────────────────── */
 .grid-bg {
   background-image:
-    linear-gradient(rgba(166,168,255,0.025) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(166,168,255,0.025) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 44px 44px;
 }
+/* Bolder grid for feature/showcase backdrops where the lines should actually read. */
+.grid-bg-strong {
+  background-image:
+    linear-gradient(var(--grid-line-strong) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line-strong) 1px, transparent 1px);
+  background-size: 46px 46px;
+}
 .aurora-bg {
-  background: radial-gradient(1200px 600px at 15% -10%, rgba(99,102,241,0.16), transparent 60%),
-              radial-gradient(900px 500px at 90% 0%, rgba(34,211,238,0.10), transparent 55%),
-              radial-gradient(800px 600px at 70% 100%, rgba(124,58,237,0.12), transparent 60%);
+  background: radial-gradient(1200px 600px at 15% -10%, rgba(99,102,241,0.07), transparent 60%),
+              radial-gradient(900px 500px at 90% 0%, rgba(8,145,178,0.05), transparent 55%),
+              radial-gradient(800px 600px at 70% 100%, rgba(124,58,237,0.06), transparent 60%);
 }
 
 /* Ambient glows are STATIC. Continuously animating a 150px-blur layer makes the browser
@@ -155,9 +198,32 @@
    janks weaker GPUs. Static looks identical and costs nothing after the first paint. */
 .animate-glow-drift, .animate-glow-drift-slow { animation: none; }
 
+/* Infinite logo marquee (landing): two identical groups + translateX(-50%) = seamless loop. */
+@keyframes marquee { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.animate-marquee { animation: marquee 32s linear infinite; }
+
+/* Reveal-on-scroll (landing). JS toggles .reveal-in when the element enters the viewport. */
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s cubic-bezier(.16,1,.3,1), transform .7s cubic-bezier(.16,1,.3,1); }
+.reveal.reveal-in { opacity: 1; transform: none; }
+
+/* Electric wire discharge (landing workflow): a one-shot energy burst + a buzzing charged wire. */
+@keyframes discharge-flash {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(.3); }
+  12% { opacity: 1; }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(3.2); }
+}
+.discharge-flash { animation: discharge-flash 1.2s cubic-bezier(.16,1,.3,1) forwards; }
+@keyframes wire-buzz { 0%, 100% { opacity: .7; } 50% { opacity: 1; } }
+.wire-buzz { animation: wire-buzz .45s ease-in-out infinite; }
+/* Flowing current along the node-graph connector wires. */
+@keyframes wire-flow { to { stroke-dashoffset: -32; } }
+.wire-flow { animation: wire-flow 1s linear infinite; }
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-glow-drift, .animate-glow-drift-slow,
-  .animate-floaty, .animate-aurora, .animate-pulse-soft { animation: none !important; }
+  .animate-glow-drift, .animate-glow-drift-slow, .animate-marquee,
+  .animate-floaty, .animate-aurora, .animate-pulse-soft,
+  .discharge-flash, .wire-buzz { animation: none !important; }
+  .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
   .glow-card { transition: none; }
   html { scroll-behavior: auto; }
 }

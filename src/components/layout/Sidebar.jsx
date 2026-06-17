@@ -3,9 +3,13 @@ import { NavLink } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
 import BuyCreditsModal from '../billing/BuyCreditsModal';
 import CreditMeter from '../credits/CreditMeter';
+import ThemeToggle from '../ui/ThemeToggle';
+import BrandMark from '../ui/BrandMark';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Lead Engine', icon: 'rocket_launch', end: true },
+  { to: '/pipeline', label: 'Pipeline', icon: 'view_kanban' },
+  { to: '/saved', label: 'Saved', icon: 'bookmark' },
   { to: '/inbox', label: 'Outbound Inbox', icon: 'forward_to_inbox' },
   { to: '/analytics', label: 'Analytics', icon: 'monitoring' },
 ];
@@ -17,8 +21,8 @@ const FOOTER_ITEMS = [
 
 function navClass({ isActive }) {
   return isActive
-    ? 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-primary bg-[rgba(99,102,241,0.12)] border border-[rgba(166,168,255,0.2)] shadow-[inset_0_1px_0_rgba(255,255,255,0.06)]'
-    : 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-on-surface-variant hover:bg-white/[0.05] hover:text-on-surface transition-all duration-200 border border-transparent';
+    ? 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-primary bg-[rgba(99,102,241,0.1)] border border-[rgba(99,102,241,0.25)]'
+    : 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 border border-transparent';
 }
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
@@ -31,21 +35,20 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
 
   return (
     <nav
-      className={`fixed left-0 top-0 h-screen w-[264px] max-w-[85vw] bg-[rgba(10,13,24,0.98)] border-r border-white/[0.07] flex flex-col py-6 z-50 overflow-y-auto transform transition-transform duration-300 ease-out lg:translate-x-0 ${open ? 'translate-x-0 shadow-[0_0_60px_rgba(0,0,0,0.6)]' : '-translate-x-full'}`}
+      className={`fixed left-0 top-0 h-screen w-[264px] max-w-[85vw] bg-surface/95 backdrop-blur-sm border-r border-outline-variant flex flex-col py-6 z-50 overflow-y-auto transform transition-transform duration-300 ease-out lg:translate-x-0 ${open ? 'translate-x-0 shadow-[0_0_50px_rgba(20,20,20,0.18)]' : '-translate-x-full'}`}
     >
       {/* Logo + mobile close button */}
       <div className="px-6 mb-7 flex items-center gap-3 shrink-0">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow shrink-0">
-          <span className="material-symbols-outlined icon-filled text-[20px] text-white">bolt</span>
-        </div>
+        <BrandMark size={40} />
         <div>
           <h1 className="text-[18px] font-extrabold text-on-surface leading-none tracking-tight">ScoutSaaS</h1>
           <p className="font-mono text-[10px] text-primary mt-1 opacity-80 uppercase tracking-[0.2em]">Lead Engine</p>
         </div>
+        <ThemeToggle className="ml-auto" />
         <button
           onClick={onClose}
           aria-label="Close menu"
-          className="lg:hidden ml-auto -mr-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-white/[0.06] active:scale-95 transition"
+          className="lg:hidden -mr-1 w-9 h-9 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high active:scale-95 transition"
         >
           <span className="material-symbols-outlined text-[22px]">close</span>
         </button>
@@ -89,7 +92,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
         </ul>
 
         {user && (
-          <div className="mx-4 mt-3 pt-4 border-t border-white/[0.07]">
+          <div className="mx-4 mt-3 pt-4 border-t border-outline-variant">
             <div className="px-2 mb-3">
               <div className="text-sm font-semibold text-on-surface truncate">{user.name}</div>
               <div className="text-[11px] text-outline truncate">{user.email}</div>
@@ -129,7 +132,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
             </div>
             <button
               onClick={logout}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-white/[0.05] hover:text-error transition-all duration-200"
+              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-error transition-all duration-200"
             >
               <span className="material-symbols-outlined text-[20px]">logout</span>
               <span className="text-[14px] tracking-wide">Sign out</span>

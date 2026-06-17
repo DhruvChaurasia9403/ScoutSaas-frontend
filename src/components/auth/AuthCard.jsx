@@ -1,21 +1,20 @@
 import { Link } from 'react-router-dom';
+import BrandMark from '../ui/BrandMark';
 
 // Shared input style for the standalone auth pages.
 export const FIELD =
-  'w-full bg-white/[0.04] border border-white/10 rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
-  'placeholder:text-outline outline-none focus:border-[rgba(166,168,255,0.55)] focus:ring-0 transition-colors';
+  'w-full bg-surface-container-high border border-outline-variant rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
+  'placeholder:text-outline outline-none focus:border-primary focus:ring-0 transition-colors';
 
 /** Centered glass card on the brand background — used by the verify / reset / forgot pages. */
 export default function AuthCard({ icon, title, subtitle, children }) {
   return (
     <div className="min-h-screen w-full text-on-surface relative aurora-bg overflow-hidden flex items-center justify-center px-6 py-12">
       <div className="absolute inset-0 grid-bg pointer-events-none" />
-      <div className="fixed top-[-15%] left-[20%] w-[600px] h-[600px] bg-primary-container rounded-full blur-[160px] opacity-[0.12] pointer-events-none" />
+      <div className="fixed top-[-15%] left-[20%] w-[600px] h-[600px] bg-primary-container rounded-full blur-[160px] opacity-[0.05] pointer-events-none" />
       <div className="relative z-10 w-full max-w-md">
         <Link to="/" className="flex items-center gap-3 justify-center mb-6">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow">
-            <span className="material-symbols-outlined icon-filled text-[18px] text-white">bolt</span>
-          </div>
+          <BrandMark size={36} />
           <span className="text-[17px] font-extrabold tracking-tight">ScoutSaaS</span>
         </Link>
         <div className="glass-strong rounded-3xl p-8">

@@ -75,7 +75,7 @@ export default function SettingsPage() {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto relative grid-bg">
-      <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.07] pointer-events-none z-0 animate-glow-drift" />
+      <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.05] pointer-events-none z-0 animate-glow-drift" />
       <div className="max-w-[900px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-8 z-10 relative">
 
         <header>
@@ -118,12 +118,12 @@ export default function SettingsPage() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Token name (e.g. Claude desktop)"
-              className="flex-1 min-w-[200px] bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              className="flex-1 min-w-[200px] bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
             />
             <select
               value={scope}
               onChange={(e) => setScope(e.target.value)}
-              className="bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
             >
               <option value="read">Read only</option>
               <option value="write">Read &amp; write</option>
@@ -131,7 +131,7 @@ export default function SettingsPage() {
             <button
               onClick={handleCreate}
               disabled={busy}
-              className="bg-inverse-primary hover:bg-primary-container text-white px-5 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
+              className="bg-primary-container hover:bg-primary text-white px-5 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
             >
               {busy ? 'Creating…' : 'Create token'}
             </button>
@@ -140,7 +140,7 @@ export default function SettingsPage() {
           {pats.length === 0 ? (
             <p className="text-sm text-outline">No tokens yet.</p>
           ) : (
-            <ul className="divide-y divide-[rgba(255,255,255,0.05)]">
+            <ul className="divide-y divide-outline-variant">
               {pats.map((p) => (
                 <li key={p.id} className="flex items-center justify-between py-3">
                   <div>

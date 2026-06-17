@@ -54,7 +54,7 @@ export default function AnalyticsPage() {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto relative grid-bg">
-      <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.07] pointer-events-none z-0 animate-glow-drift" />
+      <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.05] pointer-events-none z-0 animate-glow-drift" />
       <div className="max-w-[1100px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-8 z-10 relative">
 
         <header>
@@ -93,7 +93,7 @@ export default function AnalyticsPage() {
                         <span className="material-symbols-outlined text-[18px] text-primary">{step.icon}</span>
                         <span className="text-sm text-on-surface-variant">{step.label}</span>
                       </div>
-                      <div className="flex-1 h-9 rounded-lg bg-[rgba(255,255,255,0.03)] overflow-hidden relative">
+                      <div className="flex-1 h-9 rounded-lg bg-surface-container overflow-hidden relative">
                         <div
                           className="h-full bg-gradient-to-r from-primary to-inverse-primary rounded-lg transition-all duration-700 ease-out"
                           style={{ width: `${widthPct}%` }}
@@ -119,7 +119,7 @@ export default function AnalyticsPage() {
                 label="Accepted"
                 value={data.proposals.accepted}
                 sub={data.proposals.sent ? `${pct(data.proposals.accepted, data.proposals.sent)}% of sent` : '—'}
-                accent="text-[#49de80]"
+                accent="text-success"
               />
               <StatCard
                 label="Reply rate"

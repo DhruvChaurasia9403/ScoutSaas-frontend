@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { SessionProvider, useSession } from './context/SessionContext';
+import { ThemeProvider } from './context/ThemeContext';
+import ThemeToggle from './components/ui/ThemeToggle';
+import BrandMark from './components/ui/BrandMark';
 import Sidebar from './components/layout/Sidebar';
 import LeadEnginePage from './pages/LeadEnginePage';
+import PipelinePage from './pages/PipelinePage';
+import SavedLeadsPage from './pages/SavedLeadsPage';
 import OutboundInboxPage from './pages/OutboundInboxPage';
 import AnalyticsPage from './pages/AnalyticsPage';
 import AdminPage from './pages/AdminPage';
@@ -58,25 +63,26 @@ function AppShell() {
 
       <div className="flex flex-col h-screen lg:ml-[264px]">
         {/* Mobile top bar with the menu toggle (hidden on lg, where the rail is always visible) */}
-        <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-white/[0.07] bg-[rgba(10,13,24,0.96)] shrink-0 z-30">
+        <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-outline-variant bg-surface/95 backdrop-blur-sm shrink-0 z-30">
           <button
             onClick={() => setNavOpen(true)}
             aria-label="Open navigation menu"
-            className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-white/[0.06] active:scale-95 transition"
+            className="w-10 h-10 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container-high active:scale-95 transition"
           >
             <span className="material-symbols-outlined">menu</span>
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined icon-filled text-[16px] text-white">bolt</span>
-            </div>
+            <BrandMark size={28} className="rounded-lg" />
             <span className="text-[15px] font-extrabold tracking-tight">ScoutSaaS</span>
           </div>
+          <ThemeToggle className="ml-auto" />
         </header>
 
         <main className="flex-1 flex overflow-hidden min-h-0">
           <Routes location={location}>
             <Route path="/" element={<LeadEnginePage />} />
+            <Route path="/pipeline" element={<PipelinePage />} />
+            <Route path="/saved" element={<SavedLeadsPage />} />
             <Route path="/inbox" element={<OutboundInboxPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
             <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
@@ -101,7 +107,8 @@ function Gate() {
 
 export default function App() {
   return (
-    <BrowserRouter>
+    <ThemeProvider>
+      <BrowserRouter>
       <SessionProvider>
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
@@ -116,6 +123,7 @@ export default function App() {
           <Route path="/*" element={<Gate />} />
         </Routes>
       </SessionProvider>
-    </BrowserRouter>
+      </BrowserRouter>
+    </ThemeProvider>
   );
 }

@@ -5,7 +5,7 @@ export default function DocPage({ icon = 'bolt', title, updated, children }) {
   return (
     <div className="min-h-screen w-full text-on-surface relative aurora-bg overflow-y-auto">
       <div className="absolute inset-0 grid-bg pointer-events-none" />
-      <div className="fixed top-[-15%] left-[20%] w-[600px] h-[600px] bg-primary-container rounded-full blur-[160px] opacity-[0.1] pointer-events-none" />
+      <div className="fixed top-[-15%] left-[20%] w-[600px] h-[600px] bg-primary-container rounded-full blur-[160px] opacity-[0.05] pointer-events-none" />
       <div className="relative z-10 max-w-3xl mx-auto px-6 py-12">
         <Link to="/" className="inline-flex items-center gap-2 text-sm text-on-surface-variant hover:text-on-surface mb-8 transition-colors">
           <span className="material-symbols-outlined text-[18px]">arrow_back</span> Back

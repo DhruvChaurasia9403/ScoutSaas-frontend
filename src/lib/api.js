@@ -136,6 +136,21 @@ export const api = {
     const qs = query.toString();
     return request(`/orgs/${organizationId}/leads${qs ? `?${qs}` : ''}`);
   },
+  // Star/unstar a lead into the org's Saved bucket (wishlist); returns the updated lead.
+  setLeadSaved(organizationId, orgLeadId, saved) {
+    return request(`/orgs/${organizationId}/leads/${orgLeadId}/saved`, {
+      method: 'PUT',
+      body: { saved },
+    });
+  },
+  // The org's Saved bucket — a LeadPage of starred leads, newest-saved first.
+  listSavedLeads(organizationId, params = {}) {
+    const query = new URLSearchParams();
+    if (params.page != null) query.set('page', params.page);
+    if (params.size != null) query.set('size', params.size);
+    const qs = query.toString();
+    return request(`/orgs/${organizationId}/saved-leads${qs ? `?${qs}` : ''}`);
+  },
   // The org's outbound inbox: threads (one per contacted lead) with their messages.
   listInbox(organizationId) {
     return request(`/orgs/${organizationId}/inbox`);
@@ -286,6 +301,10 @@ export const api = {
   },
   adminAdjustCredits(orgId, amount, reason) {
     return request(`/admin/orgs/${orgId}/credits`, { method: 'POST', body: { amount, reason } });
+  },
+  // Operator broadcast — emails a subject/message to every registered user. Returns { recipients }.
+  adminBroadcast(subject, message) {
+    return request('/admin/broadcast', { method: 'POST', body: { subject, message } });
   },
   listPats() {
     return request('/pats');

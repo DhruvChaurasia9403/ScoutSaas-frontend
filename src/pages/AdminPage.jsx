@@ -2,8 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { ErrorBoundary } from '../components/ui/index';
 
-// three.js is heavy — load the globe as its own chunk, after the console paints.
-const ActivityGlobe = lazy(() => import('../components/admin/ActivityGlobe'));
+// Lightweight cobe globe, lazy-loaded as its own chunk after the console paints.
+const CobeGlobe = lazy(() => import('../components/admin/CobeGlobe'));
 
 function fmtDate(iso) {
   if (!iso) return '—';
@@ -16,7 +16,7 @@ function LayerPill({ active, color, label, onClick, title }) {
       onClick={onClick}
       title={title}
       className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-full text-[11px] font-semibold border transition-all ${
-        active ? 'bg-white/[0.08] border-white/20 text-on-surface' : 'bg-white/[0.02] border-white/10 text-outline'
+        active ? 'bg-surface-container-highest border-outline-variant text-on-surface' : 'bg-surface-container border-outline-variant text-outline'
       }`}
     >
       <span
@@ -63,15 +63,15 @@ function AdjustModal({ org, onClose, onAdjusted }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
       <div
-        className="w-full max-w-lg glass-panel-elevated bg-[rgba(10,10,10,0.92)] border border-[rgba(255,255,255,0.1)] rounded-2xl overflow-hidden"
+        className="w-full max-w-lg glass-panel-elevated bg-surface-container-low border border-outline-variant rounded-2xl overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="px-7 py-5 border-b border-[rgba(255,255,255,0.08)] flex justify-between items-center">
+        <div className="px-7 py-5 border-b border-outline-variant flex justify-between items-center">
           <div>
             <div className="text-[18px] font-bold text-on-surface">{org.name}</div>
             <div className="text-xs text-outline">{org.ownerEmail}</div>
           </div>
-          <button onClick={onClose} className="w-9 h-9 rounded-full glass-panel flex items-center justify-center hover:bg-[rgba(255,255,255,0.1)]">
+          <button onClick={onClose} className="w-9 h-9 rounded-full glass-panel flex items-center justify-center hover:bg-surface-container-highest">
             <span className="material-symbols-outlined text-[20px]">close</span>
           </button>
         </div>
@@ -87,7 +87,7 @@ function AdjustModal({ org, onClose, onAdjusted }) {
               <div className="font-mono text-[10px] text-outline uppercase mt-1">Leads</div>
             </div>
             <div className="glass-panel rounded-lg p-3 text-center">
-              <div className="text-[22px] font-bold text-[#49de80] leading-none">{org.dashboard?.funnel?.won ?? 0}</div>
+              <div className="text-[22px] font-bold text-success leading-none">{org.dashboard?.funnel?.won ?? 0}</div>
               <div className="font-mono text-[10px] text-outline uppercase mt-1">Won</div>
             </div>
           </div>
@@ -110,7 +110,7 @@ function AdjustModal({ org, onClose, onAdjusted }) {
             </div>
           )}
 
-          <div className="border-t border-[rgba(255,255,255,0.05)] pt-4">
+          <div className="border-t border-outline-variant pt-4">
             <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Adjust credits</div>
             <div className="flex gap-2">
               <input
@@ -118,19 +118,19 @@ function AdjustModal({ org, onClose, onAdjusted }) {
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
                 placeholder="± amount"
-                className="w-28 bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+                className="w-28 bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
               />
               <input
                 type="text"
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 placeholder="Reason (audited)"
-                className="flex-1 bg-surface-container-low rounded-lg border border-[rgba(255,255,255,0.05)] px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+                className="flex-1 bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
               />
               <button
                 onClick={submit}
                 disabled={busy}
-                className="bg-inverse-primary hover:bg-primary-container text-white px-5 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
+                className="bg-primary-container hover:bg-primary text-white px-5 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
               >
                 {busy ? '…' : 'Apply'}
               </button>
@@ -140,6 +140,76 @@ function AdjustModal({ org, onClose, onAdjusted }) {
         </div>
       </div>
     </div>
+  );
+}
+
+// Operator broadcast — emails a one-off announcement to every registered user.
+function BroadcastCard() {
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null); // { recipients } | { error }
+
+  async function send() {
+    if (!message.trim()) { setResult({ error: 'Write a message first.' }); return; }
+    if (!window.confirm('Send this announcement email to ALL registered users?')) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await api.adminBroadcast(subject.trim(), message.trim());
+      setResult({ recipients: r.recipients });
+      setSubject('');
+      setMessage('');
+    } catch (e) {
+      setResult({ error: e.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="glass-panel rounded-2xl p-6">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="material-symbols-outlined text-primary text-[18px]">campaign</span>
+        <h2 className="text-[15px] font-bold text-on-surface">Broadcast to all users</h2>
+      </div>
+      <p className="text-[12px] text-outline mb-4">Sends a one-off announcement email from ScoutSaaS to every registered user.</p>
+      <div className="flex flex-col gap-3">
+        <input
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Subject (optional)"
+          className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+        />
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Your message to all users…"
+          rows={4}
+          className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0 resize-y"
+        />
+        <div className="flex items-center justify-between gap-3">
+          {result?.recipients != null ? (
+            <span className="text-success text-[13px] inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px]">check_circle</span>
+              Queued to {result.recipients} user{result.recipients === 1 ? '' : 's'}
+            </span>
+          ) : result?.error ? (
+            <span className="text-error text-[13px] inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px]">error</span>{result.error}
+            </span>
+          ) : <span />}
+          <button
+            onClick={send}
+            disabled={busy}
+            className="bg-primary-container hover:bg-primary text-white px-5 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          >
+            <span className={`material-symbols-outlined text-[16px] ${busy ? 'animate-spin' : ''}`}>{busy ? 'progress_activity' : 'send'}</span>
+            {busy ? 'Sending…' : 'Send to all'}
+          </button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -194,7 +264,7 @@ export default function AdminPage() {
 
   return (
     <div className="flex-1 flex flex-col h-full overflow-y-auto relative grid-bg">
-      <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.07] pointer-events-none z-0 animate-glow-drift" />
+      <div className="fixed top-[-20%] left-[20%] w-[800px] h-[800px] bg-primary rounded-full blur-[150px] opacity-[0.05] pointer-events-none z-0 animate-glow-drift" />
       <div className="max-w-[1100px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-6 lg:py-8 flex flex-col gap-6 lg:gap-8 z-10 relative">
 
         <header>
@@ -240,7 +310,7 @@ export default function AdminPage() {
 
             {/* ── Global activity globe ── */}
             <section
-              className="relative rounded-2xl overflow-hidden glass-panel-elevated border border-white/[0.08]"
+              className="relative rounded-2xl overflow-hidden glass-panel-elevated border border-outline-variant"
               style={{ height: 520 }}
             >
               <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(99,102,241,0.14),transparent_62%)] pointer-events-none z-10" />
@@ -274,7 +344,7 @@ export default function AdminPage() {
                 <ErrorBoundary fallback={<GlobeFallback />}>
                   <Suspense fallback={<GlobeFallback loading />}>
                     {geo ? (
-                      <ActivityGlobe
+                      <CobeGlobe
                         businesses={layers.businesses ? biz : []}
                         users={layers.users ? usr : []}
                       />
@@ -309,7 +379,7 @@ export default function AdminPage() {
               <div className="overflow-x-auto">
               <table className="w-full text-sm min-w-[640px]">
                 <thead>
-                  <tr className="text-left text-outline font-mono text-[10px] uppercase tracking-wider border-b border-[rgba(255,255,255,0.08)]">
+                  <tr className="text-left text-outline font-mono text-[10px] uppercase tracking-wider border-b border-outline-variant">
                     <th className="px-5 py-3 font-medium">Organization</th>
                     <th className="px-5 py-3 font-medium">Owner</th>
                     <th className="px-5 py-3 font-medium text-center">Members</th>
@@ -322,7 +392,7 @@ export default function AdminPage() {
                     <tr
                       key={o.id}
                       onClick={() => openDetail(o.id)}
-                      className="border-b border-[rgba(255,255,255,0.04)] hover:bg-[rgba(255,255,255,0.03)] cursor-pointer transition-colors"
+                      className="border-b border-outline-variant hover:bg-surface-container cursor-pointer transition-colors"
                     >
                       <td className="px-5 py-3">
                         <span className="text-on-surface">{o.name}</span>
@@ -342,6 +412,9 @@ export default function AdminPage() {
               </div>
             </section>
 
+            {/* ── Broadcast ── */}
+            <BroadcastCard />
+
             {/* ── Support tickets ── */}
             <section className="glass-panel rounded-2xl p-6">
               <div className="flex items-center justify-between mb-4">
@@ -355,7 +428,7 @@ export default function AdminPage() {
               ) : (
                 <div className="flex flex-col gap-3">
                   {(tickets || []).map((t) => (
-                    <div key={t.id} className="rounded-xl border border-white/[0.06] p-4">
+                    <div key={t.id} className="rounded-xl border border-outline-variant p-4">
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <div className="font-semibold text-on-surface text-[14px]">{t.subject}</div>
@@ -366,7 +439,7 @@ export default function AdminPage() {
                         <select
                           value={t.status}
                           onChange={(e) => setTicketStatus(t.id, e.target.value)}
-                          className="bg-surface-container-low border border-white/10 rounded-lg px-2 py-1 text-[11px] text-on-surface focus:border-primary outline-none shrink-0"
+                          className="bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 text-[11px] text-on-surface focus:border-primary outline-none shrink-0"
                         >
                           <option value="OPEN">Open</option>
                           <option value="IN_PROGRESS">In progress</option>

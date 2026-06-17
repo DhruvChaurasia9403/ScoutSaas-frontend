@@ -16,7 +16,7 @@ import BuyCreditsModal from '../components/billing/BuyCreditsModal';
 const SKELETON_COUNT = 6;
 
 export default function LeadEnginePage() {
-  const { credits } = useSession();
+  const { credits, activeOrg } = useSession();
   const [city, setCity] = useState('');
   const [place, setPlace] = useState({ country: null, state: null });
   const [niches, setNiches] = useState([]);
@@ -24,14 +24,26 @@ export default function LeadEnginePage() {
   const [buyOpen, setBuyOpen] = useState(false);
   const [config, setConfig] = useState({ searchCost: 2, resultsPerRun: 20 });
 
+  const [maxRoster, setMaxRoster] = useState(null);
+
   const {
-    leads, total, page, totalPages, loading, running, error, lastRun,
-    runDiscovery, loadPage, reload, patchLead,
+    leads, total, page, totalPages, loading, running, error, lastRun, stageFilter,
+    runDiscovery, loadPage, reload, patchLead, filterByStage, removeLead,
   } = useLeads();
 
   useEffect(() => {
     api.discoveryConfig().then(setConfig).catch(() => {});
   }, []);
+
+  useEffect(() => {
+    if (activeOrg?.organizationId) {
+      api.getSubscription(activeOrg.organizationId).then((s) => setMaxRoster(s?.maxRoster ?? null)).catch(() => {});
+    }
+  }, [activeOrg?.organizationId]);
+
+  // Roster cap: warn near the limit, hard-stop at it.
+  const rosterFull = maxRoster != null && total >= maxRoster;
+  const rosterNearFull = maxRoster != null && !rosterFull && total >= maxRoster - 10;
 
   const insufficientCredits = credits != null && credits < config.searchCost;
   const canRun = city.trim() && niches.length > 0 && !running && !insufficientCredits;
@@ -124,7 +136,7 @@ export default function LeadEnginePage() {
         </Reveal>
 
         {/* ── Bulk auto-send ── */}
-        <Reveal delay={90}><BulkSendPanel /></Reveal>
+        <Reveal delay={90}><BulkSendPanel initialStage={stageFilter} /></Reveal>
 
         {/* ── Run result / error banners ── */}
         {lastRun && (
@@ -156,15 +168,44 @@ export default function LeadEnginePage() {
           <StatCard delay={140} label="Per run" icon="filter_center_focus" accent="success" sub="contactable · distributed" subIcon="verified" numeric={config.resultsPerRun} />
         </section>
 
+        {/* ── Roster-cap banner ── */}
+        {(rosterNearFull || rosterFull) && (
+          <div className={`flex items-center gap-3 px-5 py-3.5 rounded-2xl border text-sm ${rosterFull ? 'border-error/30 bg-error/10 text-error' : 'border-secondary/30 bg-secondary/10 text-secondary'}`}>
+            <span className="material-symbols-outlined text-[18px]">{rosterFull ? 'inventory_2' : 'warning'}</span>
+            <span>
+              {rosterFull
+                ? `Your roster is full (${total}/${maxRoster}). Remove leads you're done with to discover more — or upgrade your plan.`
+                : `Roster almost full (${total}/${maxRoster}). Clear out leads you've finished with to keep discovering.`}
+            </span>
+            <button onClick={() => setBuyOpen(true)} className="ml-auto text-on-surface-variant hover:underline font-semibold shrink-0">Upgrade</button>
+          </div>
+        )}
+
         {/* ── Roster ── */}
         <Reveal delay={40} className="rounded-2xl border border-outline-variant bg-surface-container-low overflow-hidden shadow-[0_24px_60px_-44px_rgba(20,20,20,0.3)]">
-          <div className="px-5 sm:px-6 py-4 border-b border-outline-variant flex justify-between items-center gap-4">
+          <div className="px-5 sm:px-6 py-4 border-b border-outline-variant flex justify-between items-center gap-4 flex-wrap">
             <h2 className="text-[16px] font-bold text-on-surface flex items-center gap-2">
               <span className="material-symbols-outlined text-primary text-[20px]">table_rows</span>
               Target roster
-              <span className="ml-1 text-[12px] font-semibold text-on-surface-variant bg-surface-container-high rounded-full px-2 py-0.5">{total.toLocaleString()}</span>
+              <span className="ml-1 text-[12px] font-semibold text-on-surface-variant bg-surface-container-high rounded-full px-2 py-0.5">{maxRoster ? `${total.toLocaleString()} / ${maxRoster.toLocaleString()}` : total.toLocaleString()}</span>
             </h2>
-            <Pagination page={page} totalPages={totalPages} total={total} onPage={loadPage} />
+            <div className="flex items-center gap-3">
+              <select
+                value={stageFilter || ''}
+                onChange={(e) => filterByStage(e.target.value || null)}
+                title="Filter the roster by pipeline stage"
+                className="bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 text-[12px] text-on-surface focus:border-primary outline-none focus:ring-0"
+              >
+                <option value="">All stages</option>
+                <option value="NEW">New</option>
+                <option value="CONTACTED">Contacted</option>
+                <option value="QUALIFIED">Qualified</option>
+                <option value="PROPOSAL_SENT">Proposal</option>
+                <option value="WON">Won</option>
+                <option value="LOST">Lost</option>
+              </select>
+              <Pagination page={page} totalPages={totalPages} total={total} onPage={loadPage} />
+            </div>
           </div>
 
           <div className="overflow-x-auto">
@@ -232,6 +273,13 @@ export default function LeadEnginePage() {
                           >
                             Inspect
                             <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
+                          </button>
+                          <button
+                            onClick={(e) => { e.stopPropagation(); if (window.confirm(`Remove ${lead.companyName} from your roster? This frees a slot.`)) removeLead(lead.id); }}
+                            title="Remove from roster"
+                            className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-transparent text-outline hover:border-error/30 hover:text-error hover:bg-error/10 transition-all"
+                          >
+                            <span className="material-symbols-outlined text-[18px]">delete</span>
                           </button>
                         </div>
                       </td>

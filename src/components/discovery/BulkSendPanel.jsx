@@ -16,21 +16,33 @@ function Warn({ children }) {
   );
 }
 
-function BulkModal({ orgId, onClose, onStarted }) {
+const STAGE_OPTIONS = [
+  { value: '', label: 'Every un-contacted lead' },
+  { value: 'NEW', label: 'New only' },
+  { value: 'CONTACTED', label: 'Contacted' },
+  { value: 'QUALIFIED', label: 'Qualified' },
+  { value: 'PROPOSAL_SENT', label: 'Proposal sent' },
+  { value: 'WON', label: 'Won' },
+  { value: 'LOST', label: 'Lost' },
+];
+
+function BulkModal({ orgId, initialStage, onClose, onStarted }) {
   const [preview, setPreview] = useState(null);
   const [notify, setNotify] = useState(true);
+  const [stage, setStage] = useState(initialStage || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
   useEffect(() => {
-    api.bulkPreview(orgId).then(setPreview).catch(() => setError('Could not load the preview.'));
-  }, [orgId]);
+    setPreview(null);
+    api.bulkPreview(orgId, stage || undefined).then(setPreview).catch(() => setError('Could not load the preview.'));
+  }, [orgId, stage]);
 
   async function start() {
     setBusy(true);
     setError(null);
     try {
-      onStarted(await api.startBulkSend(orgId, notify));
+      onStarted(await api.startBulkSend(orgId, notify, stage || undefined));
     } catch (e) {
       setError(e.message || 'Could not start the auto-send.');
       setBusy(false);
@@ -51,6 +63,18 @@ function BulkModal({ orgId, onClose, onStarted }) {
           <span className="material-symbols-outlined text-secondary text-[20px]">forward_to_inbox</span>
           <h3 className="text-[17px] font-bold">Auto-send outreach</h3>
         </div>
+
+        <label className="block text-[11px] font-semibold uppercase tracking-widest text-outline mt-3 mb-1.5">Send to</label>
+        <select
+          value={stage}
+          onChange={(e) => setStage(e.target.value)}
+          className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-[13px] text-on-surface focus:border-primary outline-none"
+        >
+          {STAGE_OPTIONS.map((o) => (
+            <option key={o.value} value={o.value}>{o.label}</option>
+          ))}
+        </select>
+
         {!preview ? (
           <div className="py-8 flex justify-center">
             <span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>
@@ -92,7 +116,7 @@ function BulkModal({ orgId, onClose, onStarted }) {
 }
 
 /** Entry point + live progress for the background bulk auto-sender. */
-export default function BulkSendPanel() {
+export default function BulkSendPanel({ initialStage = null }) {
   const { activeOrg, refreshCredits } = useSession();
   const orgId = activeOrg?.organizationId;
   const [job, setJob] = useState(null);
@@ -207,6 +231,7 @@ export default function BulkSendPanel() {
       {showModal && (
         <BulkModal
           orgId={orgId}
+          initialStage={initialStage}
           onClose={() => setShowModal(false)}
           onStarted={(j) => {
             setShowModal(false);

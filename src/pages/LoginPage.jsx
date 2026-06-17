@@ -823,11 +823,11 @@ export default function LoginPage() {
         </div>
         <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {[
-            { name: 'Free', price: '$0', period: '', credits: '25 credits / mo', note: 'Try the full loop', feats: ['Find + audit + draft', 'No card required'], cta: 'Start free', highlight: false, badge: null },
-            { name: 'Freelancer', price: '$39', period: '/mo', credits: '600 credits / mo', note: 'Solo freelancers', feats: ['Send from your own Gmail', '1 seat'], cta: 'Start Freelancer', highlight: false, badge: null },
-            { name: 'Pro', price: '$99', period: '/mo', credits: '2,000 credits / mo', note: 'Full-time outbound', feats: ['Follow-up automation', 'Bulk auto-send', '2 seats'], cta: 'Start Pro', highlight: true, badge: 'Most popular' },
-            { name: 'Agency', price: '$299', period: '/mo', credits: '5,000 credits / mo', note: 'Agencies', feats: ['Team — 8 seats', 'Shared workspace', 'Bulk campaigns'], cta: 'Start Agency', highlight: false, badge: null },
-            { name: 'Scale', price: '$799', period: '/mo', credits: '15,000 credits / mo', note: 'Outbound at scale', feats: ['API + MCP access', 'White-label', '25 seats'], cta: 'Start Scale', highlight: false, badge: 'Best value' },
+            { name: 'Free', price: '$0', period: '', credits: '50 credits / mo', note: 'Try the full loop', feats: ['Find + audit + draft', 'No card required'], cta: 'Start free', highlight: false, badge: null },
+            { name: 'Freelancer', price: '$15', period: '/mo', credits: '500 credits / mo', note: 'Solo freelancers', feats: ['Send from your own Gmail', 'CRM pipeline', '1 seat'], cta: 'Start Freelancer', highlight: false, badge: null },
+            { name: 'Pro', price: '$39', period: '/mo', credits: '2,000 credits / mo', note: 'Full-time outbound', feats: ['Follow-up automation', 'Bulk campaigns', '2 seats'], cta: 'Start Pro', highlight: true, badge: 'Most popular' },
+            { name: 'Agency', price: '$99', period: '/mo', credits: '8,000 credits / mo', note: 'Agencies', feats: ['Team workspace', '5 seats', 'Bulk campaigns'], cta: 'Start Agency', highlight: false, badge: null },
+            { name: 'Scale', price: '$249', period: '/mo', credits: '25,000 credits / mo', note: 'Outbound at scale', feats: ['API + MCP access', 'White-label', 'Priority processing'], cta: 'Start Scale', highlight: false, badge: 'Best value' },
           ].map((p, i) => (
             <div key={p.name} style={{ transitionDelay: `${i * 70}ms` }} className={`reveal relative rounded-2xl p-6 border flex flex-col ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
               {p.badge && (

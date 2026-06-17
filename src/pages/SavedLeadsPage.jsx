@@ -6,6 +6,7 @@ import { IndustryBadge, ContactIcon, StageBadge, EmptyState, Spinner } from '../
 import { Reveal } from '../components/ui/motion';
 import IntelDrawer from '../components/leads/IntelDrawer';
 import StarButton from '../components/leads/StarButton';
+import { exportLeadsToPdf } from '../lib/exportLeads';
 
 /**
  * The Saved bucket (wishlist): leads the user starred from the roster, kept here so
@@ -45,18 +46,29 @@ export default function SavedLeadsPage() {
         style={{ background: 'radial-gradient(circle, rgba(245,158,11,0.06), transparent 70%)' }} />
 
       <div className="max-w-[1320px] mx-auto w-full px-4 sm:px-6 lg:px-10 py-7 lg:py-10 flex flex-col gap-7 z-10 relative">
-        <Reveal as="header">
-          <div className="inline-flex items-center gap-2 mb-3 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-[11px] font-semibold text-on-surface-variant">
-            <span className="material-symbols-outlined text-secondary text-[15px] icon-filled">bookmark</span>
-            Saved bucket
+        <Reveal as="header" className="flex items-end justify-between gap-5 flex-wrap">
+          <div>
+            <div className="inline-flex items-center gap-2 mb-3 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-[11px] font-semibold text-on-surface-variant">
+              <span className="material-symbols-outlined text-secondary text-[15px] icon-filled">bookmark</span>
+              Saved bucket
+            </div>
+            <h1 className="text-[28px] sm:text-[36px] font-extrabold text-on-surface tracking-[-0.02em] leading-[1.05]">
+              Your <span className="text-secondary">shortlist.</span>
+            </h1>
+            <p className="text-[15px] text-on-surface-variant mt-2 max-w-xl leading-relaxed">
+              Leads you starred from the roster — kept here so the good ones don't get lost between searches.
+              {leads.length > 0 && <span className="text-on-surface font-semibold"> {leads.length} saved.</span>}
+            </p>
           </div>
-          <h1 className="text-[28px] sm:text-[36px] font-extrabold text-on-surface tracking-[-0.02em] leading-[1.05]">
-            Your <span className="text-secondary">shortlist.</span>
-          </h1>
-          <p className="text-[15px] text-on-surface-variant mt-2 max-w-xl leading-relaxed">
-            Leads you starred from the roster — kept here so the good ones don't get lost between searches.
-            {leads.length > 0 && <span className="text-on-surface font-semibold"> {leads.length} saved.</span>}
-          </p>
+          {leads.length > 0 && (
+            <button
+              onClick={() => exportLeadsToPdf(leads, { title: 'Saved businesses', subtitle: 'Saved shortlist' })}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full text-[12px] font-semibold uppercase tracking-widest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary transition-all shrink-0"
+            >
+              <span className="material-symbols-outlined text-[18px]">picture_as_pdf</span>
+              Export PDF
+            </button>
+          )}
         </Reveal>
 
         {error && (

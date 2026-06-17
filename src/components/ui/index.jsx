@@ -1,4 +1,5 @@
 import { Component, useRef } from 'react';
+import { nicheMeta, NICHE_TONES } from '../../lib/niche';
 
 // ── GlowCard — cursor-proximity glow ──────────────────────────────────────────
 // A glass surface that reveals a soft iris glow + gradient ring tracking the cursor
@@ -158,19 +159,15 @@ export function EmptyState({ icon, title, children }) {
   );
 }
 
-// ── Badges ────────────────────────────────────────────────────────────────────
-const BADGE_STYLES = {
-  SaaS: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.25)]',
-  Fintech: 'bg-surface-container-highest text-on-surface border-outline-variant',
-  default: 'bg-[rgba(255,198,92,0.1)] text-secondary border-[rgba(255,198,92,0.22)]',
-};
-export function IndustryBadge({ industry }) {
-  const label = industry || 'Unknown';
-  const style = BADGE_STYLES[label] || BADGE_STYLES.default;
+// ── Niche / industry badge ────────────────────────────────────────────────────
+// A polished, icon-led chip resolved from the raw OSM category (see lib/niche.js):
+// title-cased label, category icon, and a colour tone — never a raw "fast_food" tag.
+export function IndustryBadge({ industry, className = '' }) {
+  const meta = nicheMeta(industry);
   return (
-    <span className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono border ${style}`}>
-      <span className="w-1.5 h-1.5 rounded-full bg-current opacity-70" />
-      {label}
+    <span className={`inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full text-[11px] font-semibold border ${NICHE_TONES[meta.tone]} ${className}`}>
+      <span className="material-symbols-outlined text-[14px] leading-none">{meta.icon}</span>
+      {meta.label}
     </span>
   );
 }

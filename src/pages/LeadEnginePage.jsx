@@ -1,17 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useLeads } from '../hooks/useLeads';
+import { useLeads, mapLead } from '../hooks/useLeads';
 import { useSession } from '../context/SessionContext';
 import { api } from '../lib/api';
 import {
   GlowCard, Button, IndustryBadge, ContactIcon, SkeletonRow, StageBadge, Pagination, EmptyState,
 } from '../components/ui/index';
+import ConfirmModal from '../components/ui/ConfirmModal';
 import { Reveal, AnimatedNumber } from '../components/ui/motion';
 import PlaceAutocomplete from '../components/discovery/PlaceAutocomplete';
 import NicheSelect from '../components/discovery/NicheSelect';
 import BulkSendPanel from '../components/discovery/BulkSendPanel';
+import RosterToolbar from '../components/discovery/RosterToolbar';
 import IntelDrawer from '../components/leads/IntelDrawer';
 import StarButton from '../components/leads/StarButton';
 import BuyCreditsModal from '../components/billing/BuyCreditsModal';
+import { exportLeadsToPdf } from '../lib/exportLeads';
 
 const SKELETON_COUNT = 6;
 
@@ -25,11 +28,113 @@ export default function LeadEnginePage() {
   const [config, setConfig] = useState({ searchCost: 2, resultsPerRun: 20 });
 
   const [maxRoster, setMaxRoster] = useState(null);
+  const [selectedIds, setSelectedIds] = useState(() => new Set());
+  const [confirm, setConfirm] = useState(null); // { kind, ids?, id?, title, message, confirmLabel }
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [exporting, setExporting] = useState(false);
 
   const {
-    leads, total, page, totalPages, loading, running, error, lastRun, stageFilter,
-    runDiscovery, loadPage, reload, patchLead, filterByStage, removeLead,
+    leads, total, page, totalPages, loading, running, error, lastRun, filters,
+    runDiscovery, loadPage, reload, patchLead, setFilter, clearFilters, removeLead, bulkDelete,
   } = useLeads();
+
+  // ── Roster selection (page-local Set, persists across pages) ──
+  const pageIds = leads.map((l) => l.id);
+  const allOnPageSelected = pageIds.length > 0 && pageIds.every((id) => selectedIds.has(id));
+  const someOnPageSelected = pageIds.some((id) => selectedIds.has(id));
+
+  function toggleSelect(id) {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+  function toggleSelectAllOnPage() {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (allOnPageSelected) pageIds.forEach((id) => next.delete(id));
+      else pageIds.forEach((id) => next.add(id));
+      return next;
+    });
+  }
+
+  // ── Confirm-gated removal (no more browser confirm popups) ──
+  function askDeleteSelected() {
+    const n = selectedIds.size;
+    setConfirm({
+      kind: 'SELECTED', ids: [...selectedIds], danger: true, icon: 'delete_sweep',
+      title: `Remove ${n} selected lead${n === 1 ? '' : 's'}?`,
+      message: 'They leave your roster and free up slots. Saved ones stay in your Saved bucket only if you keep them starred.',
+      confirmLabel: 'Remove selected',
+    });
+  }
+  function askDeleteUnsaved() {
+    setConfirm({
+      kind: 'UNSAVED', danger: true, icon: 'cleaning_services',
+      title: 'Clear all unsaved leads?',
+      message: 'Removes every lead you haven’t starred, keeping your Saved shortlist intact. Great for clearing space toward your roster cap.',
+      confirmLabel: 'Clear unsaved',
+    });
+  }
+  function askDeleteAll() {
+    setConfirm({
+      kind: 'ALL', danger: true, icon: 'delete_forever',
+      title: 'Empty the entire roster?',
+      message: `This permanently removes all ${total.toLocaleString()} leads (including saved). This can’t be undone.`,
+      confirmLabel: 'Delete everything',
+    });
+  }
+
+  function askRemoveOne(lead) {
+    setConfirm({
+      kind: 'ONE', id: lead.id, danger: true, icon: 'delete',
+      title: 'Remove this lead?',
+      message: <>Remove <strong className="text-on-surface">{lead.companyName}</strong> from your roster? This frees a slot toward your cap.</>,
+      confirmLabel: 'Remove',
+    });
+  }
+
+  async function runConfirm() {
+    if (!confirm) return;
+    if (confirm.infoOnly) { setConfirm(null); return; }
+    setBulkBusy(true);
+    try {
+      if (confirm.kind === 'ONE') await removeLead(confirm.id);
+      else if (confirm.kind === 'SELECTED') await bulkDelete('SELECTED', confirm.ids);
+      else if (confirm.kind === 'UNSAVED') await bulkDelete('UNSAVED');
+      else if (confirm.kind === 'ALL') await bulkDelete('ALL');
+      setSelectedIds(new Set());
+      setConfirm(null);
+    } catch {
+      /* error surfaces via the hook's error banner */
+    } finally {
+      setBulkBusy(false);
+    }
+  }
+
+  async function downloadSaved() {
+    if (!activeOrg?.organizationId) return;
+    setExporting(true);
+    try {
+      const data = await api.listSavedLeads(activeOrg.organizationId, { size: 500 });
+      const saved = (data.items || []).map(mapLead);
+      if (saved.length === 0) {
+        setConfirm({
+          kind: 'INFO', danger: false, icon: 'bookmark_border',
+          title: 'No saved businesses yet',
+          message: 'Star leads from your roster first — then export your shortlist with their contacts as a PDF.',
+          confirmLabel: 'Got it', infoOnly: true,
+        });
+        return;
+      }
+      exportLeadsToPdf(saved, { title: 'Saved businesses', subtitle: 'Saved shortlist' });
+    } catch {
+      /* ignore — export is best-effort */
+    } finally {
+      setExporting(false);
+    }
+  }
 
   useEffect(() => {
     api.discoveryConfig().then(setConfig).catch(() => {});
@@ -136,7 +241,7 @@ export default function LeadEnginePage() {
         </Reveal>
 
         {/* ── Bulk auto-send ── */}
-        <Reveal delay={90}><BulkSendPanel initialStage={stageFilter} /></Reveal>
+        <Reveal delay={90}><BulkSendPanel initialStage={filters.stage} /></Reveal>
 
         {/* ── Run result / error banners ── */}
         {lastRun && (
@@ -191,8 +296,8 @@ export default function LeadEnginePage() {
             </h2>
             <div className="flex items-center gap-3">
               <select
-                value={stageFilter || ''}
-                onChange={(e) => filterByStage(e.target.value || null)}
+                value={filters.stage || ''}
+                onChange={(e) => setFilter('stage', e.target.value || null)}
                 title="Filter the roster by pipeline stage"
                 className="bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 text-[12px] text-on-surface focus:border-primary outline-none focus:ring-0"
               >
@@ -208,11 +313,36 @@ export default function LeadEnginePage() {
             </div>
           </div>
 
+          {/* Filter + management toolbar (morphs into a selection bar when rows are picked) */}
+          <RosterToolbar
+            filters={filters}
+            setFilter={setFilter}
+            clearFilters={clearFilters}
+            total={total}
+            selectedCount={selectedIds.size}
+            onDeleteSelected={askDeleteSelected}
+            onClearSelection={() => setSelectedIds(new Set())}
+            onDeleteUnsaved={askDeleteUnsaved}
+            onDeleteAll={askDeleteAll}
+            onExport={downloadSaved}
+            exporting={exporting}
+          />
+
           <div className="overflow-x-auto">
-            <table className="w-full text-left border-collapse min-w-[720px]">
+            <table className="w-full text-left border-collapse min-w-[760px]">
               <thead>
                 <tr className="font-mono text-[10px] text-outline uppercase tracking-[0.12em] border-b border-outline-variant bg-surface-container">
-                  <th className="px-5 sm:px-6 py-3.5 font-medium">Company</th>
+                  <th className="pl-5 sm:pl-6 pr-1 py-3.5 font-medium w-9">
+                    <input
+                      type="checkbox"
+                      checked={allOnPageSelected}
+                      ref={(el) => { if (el) el.indeterminate = !allOnPageSelected && someOnPageSelected; }}
+                      onChange={toggleSelectAllOnPage}
+                      title="Select all on this page"
+                      className="accent-[#6366F1] w-4 h-4 cursor-pointer align-middle"
+                    />
+                  </th>
+                  <th className="px-4 py-3.5 font-medium">Company</th>
                   <th className="px-6 py-3.5 font-medium">Niche</th>
                   <th className="px-6 py-3.5 font-medium">Location</th>
                   <th className="px-6 py-3.5 font-medium">Stage</th>
@@ -222,23 +352,35 @@ export default function LeadEnginePage() {
               </thead>
               <tbody className="divide-y divide-outline-variant">
                 {loading ? (
-                  Array.from({ length: SKELETON_COUNT }).map((_, i) => <SkeletonRow key={i} />)
+                  Array.from({ length: SKELETON_COUNT }).map((_, i) => <SkeletonRow key={i} cols={[24, 200, 130, 150, 90, 90, 80]} />)
                 ) : leads.length === 0 ? (
                   <tr>
-                    <td colSpan={6}>
-                      <EmptyState icon="travel_explore" title="No leads yet">
-                        Pick a city and your target niches above, then run an extraction to populate your roster.
+                    <td colSpan={7}>
+                      <EmptyState icon="travel_explore" title="No leads here">
+                        {filters.stage || filters.hasEmail || filters.hasPhone || filters.hasWebsite || filters.city
+                          ? 'No leads match these filters. Adjust or clear them to see more.'
+                          : 'Pick a city and your target niches above, then run an extraction to populate your roster.'}
                       </EmptyState>
                     </td>
                   </tr>
                 ) : (
-                  leads.map((lead) => (
+                  leads.map((lead) => {
+                    const checked = selectedIds.has(lead.id);
+                    return (
                     <tr
                       key={lead.id}
                       onClick={() => setSelectedLead(lead)}
-                      className="group relative cursor-pointer transition-colors hover:bg-surface-container"
+                      className={`group relative cursor-pointer transition-colors hover:bg-surface-container ${checked ? 'bg-[rgba(99,102,241,0.05)]' : ''}`}
                     >
-                      <td className="px-5 sm:px-6 py-4 relative">
+                      <td className="pl-5 sm:pl-6 pr-1 py-4" onClick={(e) => e.stopPropagation()}>
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => toggleSelect(lead.id)}
+                          className="accent-[#6366F1] w-4 h-4 cursor-pointer align-middle"
+                        />
+                      </td>
+                      <td className="px-4 py-4 relative">
                         <span className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r bg-primary opacity-0 group-hover:opacity-100 transition-opacity" />
                         <div className="font-semibold text-on-surface group-hover:text-primary transition-colors">{lead.companyName}</div>
                         {lead.website && (
@@ -275,7 +417,7 @@ export default function LeadEnginePage() {
                             <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
                           </button>
                           <button
-                            onClick={(e) => { e.stopPropagation(); if (window.confirm(`Remove ${lead.companyName} from your roster? This frees a slot.`)) removeLead(lead.id); }}
+                            onClick={(e) => { e.stopPropagation(); askRemoveOne(lead); }}
                             title="Remove from roster"
                             className="inline-flex items-center justify-center w-8 h-8 rounded-full border border-transparent text-outline hover:border-error/30 hover:text-error hover:bg-error/10 transition-all"
                           >
@@ -284,7 +426,8 @@ export default function LeadEnginePage() {
                         </div>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>
@@ -300,6 +443,18 @@ export default function LeadEnginePage() {
 
       <IntelDrawer lead={selectedLead} onClose={() => setSelectedLead(null)} onChanged={reload} />
       <BuyCreditsModal open={buyOpen} onClose={() => setBuyOpen(false)} />
+      <ConfirmModal
+        open={!!confirm}
+        title={confirm?.title}
+        message={confirm?.message}
+        confirmLabel={confirm?.confirmLabel}
+        cancelLabel={confirm?.infoOnly ? 'Close' : 'Cancel'}
+        danger={confirm?.danger}
+        icon={confirm?.icon}
+        busy={bulkBusy}
+        onConfirm={runConfirm}
+        onClose={() => !bulkBusy && setConfirm(null)}
+      />
     </div>
   );
 }

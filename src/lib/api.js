@@ -273,8 +273,9 @@ export const api = {
   adminStats() {
     return request('/admin/stats');
   },
-  adminListOrgs() {
-    return request('/admin/orgs');
+  adminListOrgs(q) {
+    const qs = q && q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
+    return request(`/admin/orgs${qs}`);
   },
   // { businesses: [{lat,lng,label,count}], users: [...] } for the activity globe.
   adminGeo() {

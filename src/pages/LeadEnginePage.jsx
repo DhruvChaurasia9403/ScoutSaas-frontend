@@ -19,7 +19,7 @@ import { exportLeadsToPdf } from '../lib/exportLeads';
 const SKELETON_COUNT = 6;
 
 export default function LeadEnginePage() {
-  const { credits, activeOrg } = useSession();
+  const { credits, activeOrg, subscription } = useSession();
   const [city, setCity] = useState('');
   const [place, setPlace] = useState({ country: null, state: null });
   const [niches, setNiches] = useState([]);
@@ -27,7 +27,7 @@ export default function LeadEnginePage() {
   const [buyOpen, setBuyOpen] = useState(false);
   const [config, setConfig] = useState({ searchCost: 2, resultsPerRun: 20 });
 
-  const [maxRoster, setMaxRoster] = useState(null);
+  const maxRoster = subscription?.maxRoster ?? null;
   const [selectedIds, setSelectedIds] = useState(() => new Set());
   const [confirm, setConfirm] = useState(null); // { kind, ids?, id?, title, message, confirmLabel }
   const [bulkBusy, setBulkBusy] = useState(false);
@@ -139,12 +139,6 @@ export default function LeadEnginePage() {
   useEffect(() => {
     api.discoveryConfig().then(setConfig).catch(() => {});
   }, []);
-
-  useEffect(() => {
-    if (activeOrg?.organizationId) {
-      api.getSubscription(activeOrg.organizationId).then((s) => setMaxRoster(s?.maxRoster ?? null)).catch(() => {});
-    }
-  }, [activeOrg?.organizationId]);
 
   // Roster cap: warn near the limit, hard-stop at it.
   const rosterFull = maxRoster != null && total >= maxRoster;

@@ -22,8 +22,9 @@ function CopyButton({ text }) {
 }
 
 export default function SettingsPage() {
-  const { activeOrg } = useSession();
+  const { activeOrg, hasFeature, subscription } = useSession();
   const orgId = activeOrg?.organizationId;
+  const apiEntitled = hasFeature('API');
 
   const [pats, setPats] = useState([]);
   const [name, setName] = useState('');
@@ -90,7 +91,7 @@ export default function SettingsPage() {
         <section className="glass-panel-elevated rounded-2xl p-7">
           <h2 className="text-[16px] font-bold text-on-surface mb-1">Personal access tokens</h2>
           <p className="text-sm text-outline mb-5">
-            Tokens authenticate the MCP server (and future API clients). Each is scoped to this organization.
+            Tokens authenticate the MCP server (and future API clients). Each is scoped to this organization and expires 90 days after it's created.
           </p>
 
           {error && (
@@ -112,30 +113,41 @@ export default function SettingsPage() {
             </div>
           )}
 
-          <div className="flex flex-wrap gap-2 items-center mb-6">
-            <input
-              type="text"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Token name (e.g. Claude desktop)"
-              className="flex-1 min-w-[200px] bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
-            />
-            <select
-              value={scope}
-              onChange={(e) => setScope(e.target.value)}
-              className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
-            >
-              <option value="read">Read only</option>
-              <option value="write">Read &amp; write</option>
-            </select>
-            <button
-              onClick={handleCreate}
-              disabled={busy}
-              className="bg-primary-container hover:bg-primary text-white px-5 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
-            >
-              {busy ? 'Creating…' : 'Create token'}
-            </button>
-          </div>
+          {!apiEntitled ? (
+            <div className="flex items-start gap-2.5 mb-6 px-4 py-3.5 rounded-xl border border-secondary/30 bg-secondary/10 text-secondary text-sm">
+              <span className="material-symbols-outlined text-[18px] mt-px">workspace_premium</span>
+              <span>
+                API access (personal access tokens + the MCP server) is on the <strong>Scale</strong> plan
+                {subscription?.planName ? ` — you're on ${subscription.planName}` : ''}. Upgrade to drive your lead engine from Claude or any API client.
+                Tokens expire 90 days after creation.
+              </span>
+            </div>
+          ) : (
+            <div className="flex flex-wrap gap-2 items-center mb-6">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Token name (e.g. Claude desktop)"
+                className="flex-1 min-w-[200px] bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              />
+              <select
+                value={scope}
+                onChange={(e) => setScope(e.target.value)}
+                className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              >
+                <option value="read">Read only</option>
+                <option value="write">Read &amp; write</option>
+              </select>
+              <button
+                onClick={handleCreate}
+                disabled={busy}
+                className="bg-primary-container hover:bg-primary text-white px-5 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
+              >
+                {busy ? 'Creating…' : 'Create token'}
+              </button>
+            </div>
+          )}
 
           {pats.length === 0 ? (
             <p className="text-sm text-outline">No tokens yet.</p>

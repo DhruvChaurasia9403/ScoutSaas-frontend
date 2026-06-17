@@ -41,12 +41,12 @@ function GlobeFallback({ loading }) {
 
 const PLAN_CODES = ['FREE', 'FREELANCER', 'PRO', 'AGENCY', 'SCALE'];
 
-function AdjustModal({ org, onClose, onAdjusted }) {
+function AdjustModal({ org, onClose, onAdjusted, onPlanChanged }) {
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
-  const [planCode, setPlanCode] = useState('FREE');
+  const [planCode, setPlanCode] = useState(org.planCode || 'FREE');
   const [planBusy, setPlanBusy] = useState(false);
   const [planMsg, setPlanMsg] = useState(null);
 
@@ -54,8 +54,10 @@ function AdjustModal({ org, onClose, onAdjusted }) {
     setPlanBusy(true);
     setPlanMsg(null);
     try {
-      await api.adminAssignPlan(org.id, planCode);
-      setPlanMsg(`Assigned ${planCode}.`);
+      const view = await api.adminAssignPlan(org.id, planCode);
+      const code = view?.planCode || planCode;
+      setPlanMsg(`Now on ${code}. Monthly allowance granted.`);
+      onPlanChanged?.(org.id, code);
     } catch (e) {
       setPlanMsg(e.message);
     } finally {
@@ -157,7 +159,10 @@ function AdjustModal({ org, onClose, onAdjusted }) {
           </div>
 
           <div className="border-t border-outline-variant pt-4">
-            <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Plan</div>
+            <div className="flex items-center justify-between mb-2">
+              <span className="font-mono text-[10px] text-outline uppercase tracking-wider">Plan</span>
+              <span className="font-mono text-[10px] uppercase tracking-wider text-primary">Current: {org.planCode || 'FREE'}</span>
+            </div>
             <div className="flex gap-2">
               <select
                 value={planCode}
@@ -365,6 +370,8 @@ export default function AdminPage() {
   const [geo, setGeo] = useState(null);
   const [layers, setLayers] = useState({ businesses: true, users: true });
   const [tickets, setTickets] = useState(null);
+  const [search, setSearch] = useState('');
+  const [orgsLoading, setOrgsLoading] = useState(false);
 
   function load() {
     setStatus('loading');
@@ -375,6 +382,20 @@ export default function AdminPage() {
     api.adminGeo().then(setGeo).catch(() => setGeo({ businesses: [], users: [] }));
     api.adminTickets().then(setTickets).catch(() => setTickets([]));
   }
+
+  // Debounced server-side org search (by name / owner email).
+  useEffect(() => {
+    if (status !== 'ready') return undefined;
+    setOrgsLoading(true);
+    const t = setTimeout(() => {
+      api.adminListOrgs(search)
+        .then(setOrgs)
+        .catch(() => {})
+        .finally(() => setOrgsLoading(false));
+    }, 300);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [search]);
 
   async function setTicketStatus(id, status) {
     try {
@@ -398,6 +419,11 @@ export default function AdminPage() {
   function handleAdjusted(updated) {
     setDetail(updated);
     setOrgs((prev) => (prev || []).map((o) => (o.id === updated.id ? { ...o, creditBalance: updated.creditBalance } : o)));
+  }
+
+  function handlePlanChanged(orgId, planCode) {
+    setDetail((d) => (d && d.id === orgId ? { ...d, planCode } : d));
+    setOrgs((prev) => (prev || []).map((o) => (o.id === orgId ? { ...o, planCode } : o)));
   }
 
   const biz = geo?.businesses || [];
@@ -520,12 +546,32 @@ export default function AdminPage() {
             </section>
 
             <section className="glass-panel rounded-2xl overflow-hidden">
+              <div className="px-5 py-3 border-b border-outline-variant flex items-center gap-3">
+                <div className="relative flex-1 max-w-sm">
+                  <span className="material-symbols-outlined text-[18px] text-outline absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+                  <input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Search by org name or owner email…"
+                    className="w-full bg-surface-container-low border border-outline-variant rounded-lg pl-9 pr-8 py-2 text-sm text-on-surface placeholder:text-outline focus:border-primary outline-none focus:ring-0"
+                  />
+                  {search && (
+                    <button onClick={() => setSearch('')} title="Clear" className="absolute right-2 top-1/2 -translate-y-1/2 text-outline hover:text-on-surface">
+                      <span className="material-symbols-outlined text-[18px]">close</span>
+                    </button>
+                  )}
+                </div>
+                <span className="font-mono text-[10px] text-outline uppercase tracking-wider">
+                  {orgsLoading ? 'searching…' : `${(orgs || []).length} shown`}
+                </span>
+              </div>
               <div className="overflow-x-auto">
-              <table className="w-full text-sm min-w-[640px]">
+              <table className="w-full text-sm min-w-[720px]">
                 <thead>
                   <tr className="text-left text-outline font-mono text-[10px] uppercase tracking-wider border-b border-outline-variant">
                     <th className="px-5 py-3 font-medium">Organization</th>
                     <th className="px-5 py-3 font-medium">Owner</th>
+                    <th className="px-5 py-3 font-medium">Plan</th>
                     <th className="px-5 py-3 font-medium text-center">Members</th>
                     <th className="px-5 py-3 font-medium text-right">Credits</th>
                     <th className="px-5 py-3 font-medium">Created</th>
@@ -543,13 +589,20 @@ export default function AdminPage() {
                         {o.personal && <span className="ml-2 font-mono text-[9px] text-outline uppercase">personal</span>}
                       </td>
                       <td className="px-5 py-3 text-on-surface-variant">{o.ownerEmail}</td>
+                      <td className="px-5 py-3">
+                        <span className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+                          o.planCode && o.planCode !== 'FREE'
+                            ? 'text-primary border-[rgba(99,102,241,0.3)] bg-[rgba(99,102,241,0.08)]'
+                            : 'text-outline border-outline-variant'
+                        }`}>{o.planCode || 'FREE'}</span>
+                      </td>
                       <td className="px-5 py-3 text-center text-on-surface-variant">{o.memberCount}</td>
                       <td className="px-5 py-3 text-right font-mono text-secondary">{o.creditBalance}</td>
                       <td className="px-5 py-3 text-outline">{fmtDate(o.createdAt)}</td>
                     </tr>
                   ))}
                   {orgs?.length === 0 && (
-                    <tr><td colSpan={5} className="px-5 py-8 text-center text-outline">No organizations yet.</td></tr>
+                    <tr><td colSpan={6} className="px-5 py-8 text-center text-outline">{search ? 'No organizations match your search.' : 'No organizations yet.'}</td></tr>
                   )}
                 </tbody>
               </table>
@@ -603,7 +656,7 @@ export default function AdminPage() {
         )}
       </div>
 
-      {detail && <AdjustModal org={detail} onClose={() => setDetail(null)} onAdjusted={handleAdjusted} />}
+      {detail && <AdjustModal org={detail} onClose={() => setDetail(null)} onAdjusted={handleAdjusted} onPlanChanged={handlePlanChanged} />}
     </div>
   );
 }

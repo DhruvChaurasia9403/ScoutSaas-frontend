@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-route
 import { SessionProvider, useSession } from './context/SessionContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ThemeToggle from './components/ui/ThemeToggle';
+import BrandMark from './components/ui/BrandMark';
 import Sidebar from './components/layout/Sidebar';
 import LeadEnginePage from './pages/LeadEnginePage';
 import PipelinePage from './pages/PipelinePage';
@@ -71,9 +72,7 @@ function AppShell() {
             <span className="material-symbols-outlined">menu</span>
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined icon-filled text-[16px] text-white">bolt</span>
-            </div>
+            <BrandMark size={28} className="rounded-lg" />
             <span className="text-[15px] font-extrabold tracking-tight">ScoutSaaS</span>
           </div>
           <ThemeToggle className="ml-auto" />

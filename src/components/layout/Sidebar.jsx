@@ -4,6 +4,7 @@ import { useSession } from '../../context/SessionContext';
 import BuyCreditsModal from '../billing/BuyCreditsModal';
 import CreditMeter from '../credits/CreditMeter';
 import ThemeToggle from '../ui/ThemeToggle';
+import BrandMark from '../ui/BrandMark';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Lead Engine', icon: 'rocket_launch', end: true },
@@ -38,9 +39,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
     >
       {/* Logo + mobile close button */}
       <div className="px-6 mb-7 flex items-center gap-3 shrink-0">
-        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-container to-[#7C3AED] flex items-center justify-center shadow-glow shrink-0">
-          <span className="material-symbols-outlined icon-filled text-[20px] text-white">bolt</span>
-        </div>
+        <BrandMark size={40} />
         <div>
           <h1 className="text-[18px] font-extrabold text-on-surface leading-none tracking-tight">ScoutSaaS</h1>
           <p className="font-mono text-[10px] text-primary mt-1 opacity-80 uppercase tracking-[0.2em]">Lead Engine</p>

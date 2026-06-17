@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 import DotField from '../components/landing/DotField';
 import ThemeToggle from '../components/ui/ThemeToggle';
+import BrandMark from '../components/ui/BrandMark';
 
 /*
  * Public marketing landing page (v2 — editorial theme). All colors are driven by the
@@ -635,9 +636,7 @@ export default function LoginPage() {
       <header className="sticky top-0 z-30 backdrop-blur-md bg-background/85 border-b border-outline-variant">
         <div className="max-w-[1180px] mx-auto px-5 sm:px-8 h-16 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-inverse-surface flex items-center justify-center">
-              <span className="material-symbols-outlined icon-filled text-[18px] text-inverse-on-surface">bolt</span>
-            </div>
+            <BrandMark size={32} className="rounded-lg" />
             <span className="text-[17px] font-extrabold tracking-tight">ScoutSaaS</span>
           </div>
           <nav className="hidden md:flex items-center gap-8 text-[14px] text-on-surface-variant">

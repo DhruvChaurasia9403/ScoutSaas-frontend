@@ -302,6 +302,19 @@ export const api = {
   adminAdjustCredits(orgId, amount, reason) {
     return request(`/admin/orgs/${orgId}/credits`, { method: 'POST', body: { amount, reason } });
   },
+  // ── Subscription / plans ──────────────────────────────────────────────────────
+  // The org's current plan + period + allowance.
+  getSubscription(organizationId) {
+    return request(`/orgs/${organizationId}/subscription`);
+  },
+  // The plan catalog.
+  listSubscriptionPlans() {
+    return request('/subscription/plans');
+  },
+  // Admin: assign an org to a plan (manual until Stripe).
+  adminAssignPlan(orgId, planCode) {
+    return request(`/admin/orgs/${orgId}/plan`, { method: 'POST', body: { planCode } });
+  },
   // Operator broadcast — emails a subject/message to every registered user. Returns { recipients }.
   adminBroadcast(subject, message) {
     return request('/admin/broadcast', { method: 'POST', body: { subject, message } });

@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { NavLink } from 'react-router-dom';
 import { useSession } from '../../context/SessionContext';
+import { api } from '../../lib/api';
 import BuyCreditsModal from '../billing/BuyCreditsModal';
 import CreditMeter from '../credits/CreditMeter';
 import ThemeToggle from '../ui/ThemeToggle';
@@ -28,6 +29,13 @@ function navClass({ isActive }) {
 export default function Sidebar({ open = false, onClose = () => {} }) {
   const { user, activeOrg, credits, gmail, connectGmail, logout } = useSession();
   const [buyOpen, setBuyOpen] = useState(false);
+  const [plan, setPlan] = useState(null);
+
+  useEffect(() => {
+    const orgId = activeOrg?.organizationId;
+    if (!orgId) return;
+    api.getSubscription(orgId).then(setPlan).catch(() => {});
+  }, [activeOrg?.organizationId]);
 
   const navItems = user?.role === 'ADMIN'
     ? [...NAV_ITEMS, { to: '/admin', label: 'Admin', icon: 'shield_person' }]
@@ -72,6 +80,14 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
 
       {/* Account cluster — pinned to the bottom; the whole nav scrolls if the viewport is short */}
       <div className="mt-auto pt-6 shrink-0">
+        {plan && (
+          <div className="px-3 mb-2">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant bg-surface-container-high rounded-full px-2.5 py-1">
+              <span className="material-symbols-outlined text-[13px] text-primary">workspace_premium</span>
+              {plan.planName} plan
+            </span>
+          </div>
+        )}
         <div className="px-3 mb-4">
           <CreditMeter balance={credits} onBuy={() => setBuyOpen(true)} compact />
         </div>

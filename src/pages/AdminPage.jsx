@@ -39,11 +39,29 @@ function GlobeFallback({ loading }) {
   );
 }
 
+const PLAN_CODES = ['FREE', 'FREELANCER', 'PRO', 'AGENCY', 'SCALE'];
+
 function AdjustModal({ org, onClose, onAdjusted }) {
   const [amount, setAmount] = useState('');
   const [reason, setReason] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
+  const [planCode, setPlanCode] = useState('FREE');
+  const [planBusy, setPlanBusy] = useState(false);
+  const [planMsg, setPlanMsg] = useState(null);
+
+  async function assignPlan() {
+    setPlanBusy(true);
+    setPlanMsg(null);
+    try {
+      await api.adminAssignPlan(org.id, planCode);
+      setPlanMsg(`Assigned ${planCode}.`);
+    } catch (e) {
+      setPlanMsg(e.message);
+    } finally {
+      setPlanBusy(false);
+    }
+  }
 
   async function submit() {
     const value = parseInt(amount, 10);
@@ -136,6 +154,28 @@ function AdjustModal({ org, onClose, onAdjusted }) {
               </button>
             </div>
             <p className="text-[11px] text-outline mt-2">Use a negative amount to deduct. Recorded on the credit ledger.</p>
+          </div>
+
+          <div className="border-t border-outline-variant pt-4">
+            <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Plan</div>
+            <div className="flex gap-2">
+              <select
+                value={planCode}
+                onChange={(e) => setPlanCode(e.target.value)}
+                className="flex-1 bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+              >
+                {PLAN_CODES.map((c) => <option key={c} value={c}>{c}</option>)}
+              </select>
+              <button
+                onClick={assignPlan}
+                disabled={planBusy}
+                className="bg-primary-container hover:bg-primary text-white px-5 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40"
+              >
+                {planBusy ? '…' : 'Assign'}
+              </button>
+            </div>
+            {planMsg && <p className="text-[11px] text-on-surface-variant mt-2">{planMsg}</p>}
+            <p className="text-[11px] text-outline mt-1">Grants the plan's monthly allowance immediately. (Manual until Stripe.)</p>
           </div>
         </div>
       </div>

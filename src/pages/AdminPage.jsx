@@ -253,6 +253,110 @@ function BroadcastCard() {
   );
 }
 
+// Platform pricing: edit each plan's price + monthly credits, and schedule % offers.
+function PricingAdmin() {
+  const [plans, setPlans] = useState(null);
+  const [edits, setEdits] = useState({});
+  const [offers, setOffers] = useState([]);
+  const [savingCode, setSavingCode] = useState(null);
+  const [msg, setMsg] = useState(null);
+  const [percent, setPercent] = useState('');
+  const [label, setLabel] = useState('');
+  const [startsAt, setStartsAt] = useState('');
+  const [endsAt, setEndsAt] = useState('');
+  const [offerBusy, setOfferBusy] = useState(false);
+
+  function loadOffers() { api.adminListOffers().then(setOffers).catch(() => {}); }
+  function loadPlans() {
+    api.getPricing().then((p) => {
+      setPlans(p.plans || []);
+      const e = {};
+      (p.plans || []).forEach((pl) => { e[pl.code] = { price: (pl.priceUsdCents / 100).toString(), credits: String(pl.monthlyCredits) }; });
+      setEdits(e);
+    }).catch(() => {});
+  }
+  useEffect(() => { loadPlans(); loadOffers(); }, []);
+
+  async function savePlan(code) {
+    const e = edits[code];
+    if (!e) return;
+    setSavingCode(code);
+    setMsg(null);
+    try {
+      await api.adminUpdatePlan(code, Math.round(parseFloat(e.price || '0') * 100), parseInt(e.credits || '0', 10));
+      setMsg(`${code} saved.`);
+      loadPlans();
+    } catch (err) { setMsg(err.message); } finally { setSavingCode(null); }
+  }
+
+  async function schedule() {
+    setOfferBusy(true);
+    setMsg(null);
+    try {
+      await api.adminScheduleOffer(parseInt(percent, 10), label.trim() || null,
+        new Date(startsAt).toISOString(), new Date(endsAt).toISOString());
+      setPercent(''); setLabel(''); setStartsAt(''); setEndsAt('');
+      loadOffers();
+    } catch (err) { setMsg(err.message); } finally { setOfferBusy(false); }
+  }
+
+  async function cancel(id) {
+    await api.adminCancelOffer(id).catch(() => {});
+    loadOffers();
+  }
+
+  const field = 'bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0';
+
+  return (
+    <section className="glass-panel rounded-2xl p-6">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="material-symbols-outlined text-primary text-[18px]">sell</span>
+        <h2 className="text-[15px] font-bold text-on-surface">Plans &amp; offers</h2>
+      </div>
+      <p className="text-[12px] text-outline mb-4">Edit each plan's price + monthly credits, and schedule a limited-time % offer (all users are emailed when it starts).</p>
+      {msg && <p className="text-[12px] text-on-surface-variant mb-3">{msg}</p>}
+
+      {/* Plan editor */}
+      <div className="flex flex-col gap-2 mb-6">
+        {(plans || []).map((pl) => (
+          <div key={pl.code} className="flex items-center gap-2 flex-wrap">
+            <span className="w-24 text-[13px] font-semibold text-on-surface">{pl.name}</span>
+            <span className="text-[11px] text-outline">$</span>
+            <input type="number" value={edits[pl.code]?.price ?? ''} onChange={(e) => setEdits((s) => ({ ...s, [pl.code]: { ...s[pl.code], price: e.target.value } }))} className={`w-24 ${field}`} placeholder="price" />
+            <input type="number" value={edits[pl.code]?.credits ?? ''} onChange={(e) => setEdits((s) => ({ ...s, [pl.code]: { ...s[pl.code], credits: e.target.value } }))} className={`w-28 ${field}`} placeholder="credits/mo" />
+            <button onClick={() => savePlan(pl.code)} disabled={savingCode === pl.code} className="bg-primary-container hover:bg-primary text-white px-4 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40">{savingCode === pl.code ? '…' : 'Save'}</button>
+          </div>
+        ))}
+      </div>
+
+      {/* Offer scheduler */}
+      <div className="border-t border-outline-variant pt-4">
+        <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Schedule an offer</div>
+        <div className="flex items-end gap-2 flex-wrap">
+          <input type="number" value={percent} onChange={(e) => setPercent(e.target.value)} className={`w-20 ${field}`} placeholder="% off" />
+          <input type="text" value={label} onChange={(e) => setLabel(e.target.value)} className={`flex-1 min-w-[140px] ${field}`} placeholder="Label (e.g. Launch week)" />
+          <label className="text-[10px] text-outline">Start<input type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} className={`block ${field}`} /></label>
+          <label className="text-[10px] text-outline">End<input type="datetime-local" value={endsAt} onChange={(e) => setEndsAt(e.target.value)} className={`block ${field}`} /></label>
+          <button onClick={schedule} disabled={offerBusy || !percent || !startsAt || !endsAt} className="bg-primary-container hover:bg-primary text-white px-4 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40">{offerBusy ? '…' : 'Schedule'}</button>
+        </div>
+        {offers.length > 0 && (
+          <ul className="mt-4 space-y-2">
+            {offers.map((o) => (
+              <li key={o.id} className="flex items-center justify-between gap-3 text-sm">
+                <span className="text-on-surface-variant">
+                  <span className="text-secondary font-semibold">{o.percentOff}% off</span>{o.label ? ` · ${o.label}` : ''} · {new Date(o.startsAt).toLocaleDateString()}–{new Date(o.endsAt).toLocaleDateString()}
+                  {o.active && <span className="ml-2 text-[10px] font-mono uppercase text-success">live</span>}
+                </span>
+                <button onClick={() => cancel(o.id)} className="text-outline hover:text-error text-[11px] font-semibold uppercase tracking-widest">Cancel</button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
 export default function AdminPage() {
   const [stats, setStats] = useState(null);
   const [orgs, setOrgs] = useState(null);
@@ -451,6 +555,9 @@ export default function AdminPage() {
               </table>
               </div>
             </section>
+
+            {/* ── Plans & offers ── */}
+            <PricingAdmin />
 
             {/* ── Broadcast ── */}
             <BroadcastCard />

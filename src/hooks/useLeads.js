@@ -88,8 +88,13 @@ export function useLeads() {
     [organizationId, filters]
   );
 
-  // Auto-load page 0 on mount + when the org changes (filters reload explicitly below).
-  useEffect(() => { loadPage(0, EMPTY_FILTERS); /* eslint-disable-next-line react-hooks/exhaustive-deps */ }, [organizationId]);
+  // Auto-load page 0 on mount + when the org changes; reset filters so the toolbar
+  // matches the (unfiltered) data we load. Filter changes reload explicitly below.
+  useEffect(() => {
+    setFilters(EMPTY_FILTERS);
+    loadPage(0, EMPTY_FILTERS);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [organizationId]);
 
   const runDiscovery = useCallback(
     async ({ city, country, state, niches }) => {

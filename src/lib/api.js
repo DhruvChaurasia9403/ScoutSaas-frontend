@@ -302,6 +302,10 @@ export const api = {
   adminAdjustCredits(orgId, amount, reason) {
     return request(`/admin/orgs/${orgId}/credits`, { method: 'POST', body: { amount, reason } });
   },
+  // Operator broadcast — emails a subject/message to every registered user. Returns { recipients }.
+  adminBroadcast(subject, message) {
+    return request('/admin/broadcast', { method: 'POST', body: { subject, message } });
+  },
   listPats() {
     return request('/pats');
   },

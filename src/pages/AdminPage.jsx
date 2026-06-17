@@ -2,8 +2,8 @@ import { lazy, Suspense, useEffect, useState } from 'react';
 import { api } from '../lib/api';
 import { ErrorBoundary } from '../components/ui/index';
 
-// three.js is heavy — load the globe as its own chunk, after the console paints.
-const ActivityGlobe = lazy(() => import('../components/admin/ActivityGlobe'));
+// Lightweight cobe globe, lazy-loaded as its own chunk after the console paints.
+const CobeGlobe = lazy(() => import('../components/admin/CobeGlobe'));
 
 function fmtDate(iso) {
   if (!iso) return '—';
@@ -143,6 +143,76 @@ function AdjustModal({ org, onClose, onAdjusted }) {
   );
 }
 
+// Operator broadcast — emails a one-off announcement to every registered user.
+function BroadcastCard() {
+  const [subject, setSubject] = useState('');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState(null); // { recipients } | { error }
+
+  async function send() {
+    if (!message.trim()) { setResult({ error: 'Write a message first.' }); return; }
+    if (!window.confirm('Send this announcement email to ALL registered users?')) return;
+    setBusy(true);
+    setResult(null);
+    try {
+      const r = await api.adminBroadcast(subject.trim(), message.trim());
+      setResult({ recipients: r.recipients });
+      setSubject('');
+      setMessage('');
+    } catch (e) {
+      setResult({ error: e.message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="glass-panel rounded-2xl p-6">
+      <div className="flex items-center gap-2 mb-1">
+        <span className="material-symbols-outlined text-primary text-[18px]">campaign</span>
+        <h2 className="text-[15px] font-bold text-on-surface">Broadcast to all users</h2>
+      </div>
+      <p className="text-[12px] text-outline mb-4">Sends a one-off announcement email from ScoutSaaS to every registered user.</p>
+      <div className="flex flex-col gap-3">
+        <input
+          value={subject}
+          onChange={(e) => setSubject(e.target.value)}
+          placeholder="Subject (optional)"
+          className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0"
+        />
+        <textarea
+          value={message}
+          onChange={(e) => setMessage(e.target.value)}
+          placeholder="Your message to all users…"
+          rows={4}
+          className="bg-surface-container-low rounded-lg border border-outline-variant px-3 py-2 text-sm text-on-surface focus:border-primary outline-none focus:ring-0 resize-y"
+        />
+        <div className="flex items-center justify-between gap-3">
+          {result?.recipients != null ? (
+            <span className="text-success text-[13px] inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px]">check_circle</span>
+              Queued to {result.recipients} user{result.recipients === 1 ? '' : 's'}
+            </span>
+          ) : result?.error ? (
+            <span className="text-error text-[13px] inline-flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-[16px]">error</span>{result.error}
+            </span>
+          ) : <span />}
+          <button
+            onClick={send}
+            disabled={busy}
+            className="bg-primary-container hover:bg-primary text-white px-5 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed shrink-0"
+          >
+            <span className={`material-symbols-outlined text-[16px] ${busy ? 'animate-spin' : ''}`}>{busy ? 'progress_activity' : 'send'}</span>
+            {busy ? 'Sending…' : 'Send to all'}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 export default function AdminPage() {
   const [stats, setStats] = useState(null);
   const [orgs, setOrgs] = useState(null);
@@ -274,7 +344,7 @@ export default function AdminPage() {
                 <ErrorBoundary fallback={<GlobeFallback />}>
                   <Suspense fallback={<GlobeFallback loading />}>
                     {geo ? (
-                      <ActivityGlobe
+                      <CobeGlobe
                         businesses={layers.businesses ? biz : []}
                         users={layers.users ? usr : []}
                       />
@@ -341,6 +411,9 @@ export default function AdminPage() {
               </table>
               </div>
             </section>
+
+            {/* ── Broadcast ── */}
+            <BroadcastCard />
 
             {/* ── Support tickets ── */}
             <section className="glass-panel rounded-2xl p-6">

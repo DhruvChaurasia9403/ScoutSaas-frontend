@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { api } from '../../lib/api';
 
@@ -17,14 +17,34 @@ function Warn({ children }) {
 }
 
 const STAGE_OPTIONS = [
-  { value: '', label: 'Every un-contacted lead' },
-  { value: 'NEW', label: 'New only' },
+  { value: '', label: 'All stages' },
+  { value: 'NEW', label: 'New' },
   { value: 'CONTACTED', label: 'Contacted' },
   { value: 'QUALIFIED', label: 'Qualified' },
   { value: 'PROPOSAL_SENT', label: 'Proposal sent' },
   { value: 'WON', label: 'Won' },
   { value: 'LOST', label: 'Lost' },
 ];
+
+/**
+ * Explain a "0 to send" preview so it's never a mystery. The auto-sender only sends a
+ * genuine FIRST email — so it skips leads with no email, and leads we've already emailed.
+ * NB: dragging a card to the CONTACTED column by hand does NOT send anything, so those
+ * leads are still "awaiting their first email" here unless an email actually went out.
+ */
+function emptyReason(p, stage) {
+  const where = stage ? 'in this stage' : 'in your roster';
+  if (p.withoutEmail > 0 && p.alreadyEmailed === 0) {
+    return `The ${p.withoutEmail} lead${p.withoutEmail === 1 ? '' : 's'} ${where} ${p.withoutEmail === 1 ? 'has' : 'have'} no email address — reach them by phone or WhatsApp from each lead instead.`;
+  }
+  if (p.alreadyEmailed > 0 && p.withoutEmail === 0) {
+    return `You've already emailed everyone ${where}. (Moving a card to “Contacted” by hand doesn't send anything — this only sends real first emails.)`;
+  }
+  if (p.alreadyEmailed > 0 && p.withoutEmail > 0) {
+    return `Nothing new to send ${where}: ${p.withoutEmail} ${p.withoutEmail === 1 ? 'has' : 'have'} no email, ${p.alreadyEmailed} already emailed.`;
+  }
+  return `No leads ${where} yet — run a search or pick another stage.`;
+}
 
 function BulkModal({ orgId, initialStage, onClose, onStarted }) {
   const [preview, setPreview] = useState(null);
@@ -64,7 +84,7 @@ function BulkModal({ orgId, initialStage, onClose, onStarted }) {
           <h3 className="text-[17px] font-bold">Auto-send outreach</h3>
         </div>
 
-        <label className="block text-[11px] font-semibold uppercase tracking-widest text-outline mt-3 mb-1.5">Send to</label>
+        <label className="block text-[11px] font-semibold uppercase tracking-widest text-outline mt-3 mb-1.5">Send to leads in</label>
         <select
           value={stage}
           onChange={(e) => setStage(e.target.value)}
@@ -82,12 +102,20 @@ function BulkModal({ orgId, initialStage, onClose, onStarted }) {
         ) : (
           <>
             <p className="text-sm text-on-surface-variant my-3 leading-relaxed">
-              We'll audit and email <strong>{preview.eligible}</strong> un-contacted lead{preview.eligible === 1 ? '' : 's'}{' '}
-              from your Gmail — about <strong>{preview.estimatedCredits} credits</strong>. It runs in the background; Gmail
-              caps sends at ~40/day, so large batches finish over a couple of days.
+              We'll audit and send a first email to <strong>{preview.eligible}</strong> business{preview.eligible === 1 ? '' : 'es'}{' '}
+              awaiting outreach{stage ? ' in this stage' : ''} — about <strong>{preview.estimatedCredits} credits</strong>, from your Gmail.
+              It runs in the background; Gmail caps sends at ~40/day, so large batches finish over a couple of days.
             </p>
+            {/* Always show what's being skipped, so the count is transparent. */}
+            {!nothing && (preview.withoutEmail > 0 || preview.alreadyEmailed > 0) && (
+              <p className="text-[12px] text-outline -mt-1 mb-2">
+                Skipping{preview.withoutEmail > 0 ? ` ${preview.withoutEmail} with no email` : ''}
+                {preview.withoutEmail > 0 && preview.alreadyEmailed > 0 ? ' ·' : ''}
+                {preview.alreadyEmailed > 0 ? ` ${preview.alreadyEmailed} already emailed` : ''}.
+              </p>
+            )}
             {noGmail && <Warn>Connect your Gmail first (Profile → Email sending).</Warn>}
-            {nothing && <Warn>No contactable, un-contacted leads right now — run a search to find some.</Warn>}
+            {nothing && <Warn>{emptyReason(preview, stage)}</Warn>}
             {lowBalance && !nothing && (
               <Warn>Your balance ({preview.balance}) is below the estimate — the run will pause when credits run out.</Warn>
             )}
@@ -115,13 +143,25 @@ function BulkModal({ orgId, initialStage, onClose, onStarted }) {
   );
 }
 
-/** Entry point + live progress for the background bulk auto-sender. */
-export default function BulkSendPanel({ initialStage = null }) {
+/**
+ * Entry point + live progress for the background bulk auto-sender. Exposes an
+ * imperative `open(stage)` via ref so other surfaces (e.g. the Pipeline board's
+ * per-column buttons) can launch the send modal pre-seeded to a specific stage.
+ * Pass `hideIdleCard` to render only the modal + active/done states (no CTA card).
+ */
+const BulkSendPanel = forwardRef(function BulkSendPanel({ initialStage = null, hideIdleCard = false }, ref) {
   const { activeOrg, refreshCredits } = useSession();
   const orgId = activeOrg?.organizationId;
   const [job, setJob] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [modalStage, setModalStage] = useState(initialStage);
   const timer = useRef(null);
+
+  function openModal(stage) {
+    setModalStage(stage ?? null);
+    setShowModal(true);
+  }
+  useImperativeHandle(ref, () => ({ open: openModal }), []);
 
   async function refresh() {
     if (!orgId) return;
@@ -173,19 +213,19 @@ export default function BulkSendPanel({ initialStage = null }) {
 
   return (
     <>
-      {!active && (
+      {!active && !hideIdleCard && (
         <div className="glass rounded-2xl p-5 flex items-center justify-between gap-4 flex-wrap">
           <div className="flex items-center gap-3">
             <span className="material-symbols-outlined text-secondary text-[22px]">forward_to_inbox</span>
             <div>
               <div className="text-[14px] font-semibold text-on-surface">Auto-send outreach to your roster</div>
               <div className="text-[12px] text-outline">
-                We audit + email every un-contacted lead from your Gmail, in the background. ~2 credits each.
+                We audit + send a first email to every business awaiting outreach, from your Gmail. ~2 credits each.
               </div>
             </div>
           </div>
           <button
-            onClick={() => setShowModal(true)}
+            onClick={() => openModal(initialStage)}
             className="btn-primary px-5 py-2.5 rounded-full text-[12px] font-semibold uppercase tracking-widest inline-flex items-center gap-2 shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]">send</span> Auto-send
@@ -231,7 +271,7 @@ export default function BulkSendPanel({ initialStage = null }) {
       {showModal && (
         <BulkModal
           orgId={orgId}
-          initialStage={initialStage}
+          initialStage={modalStage}
           onClose={() => setShowModal(false)}
           onStarted={(j) => {
             setShowModal(false);
@@ -241,4 +281,6 @@ export default function BulkSendPanel({ initialStage = null }) {
       )}
     </>
   );
-}
+});
+
+export default BulkSendPanel;

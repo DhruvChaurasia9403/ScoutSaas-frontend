@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { useSession } from '../../context/SessionContext';
 import { api } from '../../lib/api';
 import { StageBadge } from '../ui/index';
+import { nicheMeta } from '../../lib/niche';
 import StarButton from './StarButton';
 
 function HealthScoreRing({ score }) {
@@ -413,7 +414,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                 </div>
                 <h2 className="text-[22px] font-bold text-on-surface">{lead.companyName}</h2>
                 <p className="text-sm text-outline mt-0.5">
-                  {lead.industry}{lead.city ? ` · ${lead.city}` : ''}
+                  {nicheMeta(lead.industry).label}{lead.city ? ` · ${lead.city}` : ''}
                 </p>
               </div>
               <div className="flex items-center gap-2 relative">

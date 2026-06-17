@@ -127,14 +127,26 @@ export const api = {
     return request(`/geo/autocomplete?q=${encodeURIComponent(q)}`, { signal });
   },
   // Returns a LeadPage: { items, page, size, total, totalPages, hasMore }.
+  // Filters: stage, niche, hasEmail/hasPhone/hasWebsite (booleans), city.
   listLeads(organizationId, params = {}) {
     const query = new URLSearchParams();
     if (params.stage) query.set('stage', params.stage);
     if (params.niche) query.set('niche', params.niche);
+    if (params.hasEmail != null) query.set('hasEmail', params.hasEmail);
+    if (params.hasPhone != null) query.set('hasPhone', params.hasPhone);
+    if (params.hasWebsite != null) query.set('hasWebsite', params.hasWebsite);
+    if (params.city) query.set('city', params.city);
     if (params.page != null) query.set('page', params.page);
     if (params.size != null) query.set('size', params.size);
     const qs = query.toString();
     return request(`/orgs/${organizationId}/leads${qs ? `?${qs}` : ''}`);
+  },
+  // Bulk-remove roster leads. scope: 'SELECTED' (with ids) | 'ALL' | 'UNSAVED'. Returns { removed }.
+  bulkDeleteLeads(organizationId, scope, ids = []) {
+    return request(`/orgs/${organizationId}/leads/bulk-delete`, {
+      method: 'POST',
+      body: { scope, ids },
+    });
   },
   // Star/unstar a lead into the org's Saved bucket (wishlist); returns the updated lead.
   setLeadSaved(organizationId, orgLeadId, saved) {

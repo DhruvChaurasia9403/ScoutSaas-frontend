@@ -4,6 +4,9 @@ import { useSession } from '../context/SessionContext';
 
 const PAGE_SIZE = 20;
 
+/** No filters active — a fresh, unfiltered roster view. */
+export const EMPTY_FILTERS = { stage: null, hasEmail: null, hasPhone: null, hasWebsite: null, city: null };
+
 /** Maps a backend LeadView onto the shape the table + drawer expect. */
 export function mapLead(view) {
   return {
@@ -35,8 +38,9 @@ export function mapLead(view) {
 
 /**
  * Drives lead extraction + the paginated roster against the secured, org-scoped
- * backend. Discovery now: charges credits, returns at most 20 distributed,
- * contactable leads per run, and refunds runs that surface nothing new.
+ * backend. Discovery charges credits, returns at most 20 distributed, contactable
+ * leads per run, and refunds runs that surface nothing new. The roster supports
+ * server-side filtering (stage + contact channels + city) and bulk removal.
  */
 export function useLeads() {
   const { activeOrg, refreshCredits } = useSession();
@@ -51,19 +55,24 @@ export function useLeads() {
   const [running, setRunning] = useState(false);
   const [error, setError] = useState(null);
   const [lastRun, setLastRun] = useState(null); // { summary, label }
-  const [nicheFilter, setNicheFilter] = useState(null);
-  const [stageFilter, setStageFilter] = useState(null);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
 
   const inFlight = useRef(false); // spam-click guard for discovery runs
 
   const loadPage = useCallback(
-    async (pageIndex = 0, niche = nicheFilter, stage = stageFilter) => {
+    async (pageIndex = 0, f = filters) => {
       if (!organizationId) return;
       setLoading(true);
       setError(null);
       try {
         const data = await api.listLeads(organizationId, {
-          page: pageIndex, size: PAGE_SIZE, niche: niche || undefined, stage: stage || undefined,
+          page: pageIndex,
+          size: PAGE_SIZE,
+          stage: f.stage || undefined,
+          hasEmail: f.hasEmail ?? undefined,
+          hasPhone: f.hasPhone ?? undefined,
+          hasWebsite: f.hasWebsite ?? undefined,
+          city: f.city || undefined,
         });
         setLeads((data.items || []).map(mapLead));
         setPage(data.page ?? pageIndex);
@@ -76,10 +85,16 @@ export function useLeads() {
         setLoading(false);
       }
     },
-    [organizationId, nicheFilter, stageFilter]
+    [organizationId, filters]
   );
 
-  useEffect(() => { loadPage(0); /* initial */ }, [loadPage]);
+  // Auto-load page 0 on mount + when the org changes; reset filters so the toolbar
+  // matches the (unfiltered) data we load. Filter changes reload explicitly below.
+  useEffect(() => {
+    setFilters(EMPTY_FILTERS);
+    loadPage(0, EMPTY_FILTERS);
+    /* eslint-disable-next-line react-hooks/exhaustive-deps */
+  }, [organizationId]);
 
   const runDiscovery = useCallback(
     async ({ city, country, state, niches }) => {
@@ -95,9 +110,8 @@ export function useLeads() {
           city: city.trim(), country: country || null, state: state || null, niches,
         });
         setLastRun({ summary, label: city.trim() });
-        setNicheFilter(null);
-        setStageFilter(null);
-        await loadPage(0, null, null);
+        setFilters(EMPTY_FILTERS);
+        await loadPage(0, EMPTY_FILTERS);
         refreshCredits?.(); // search may have spent credits
         return summary;
       } catch (err) {
@@ -112,17 +126,19 @@ export function useLeads() {
     [organizationId, loadPage, refreshCredits]
   );
 
-  const filterByNiche = useCallback((niche) => {
-    setNicheFilter(niche);
-    loadPage(0, niche, stageFilter);
-  }, [loadPage, stageFilter]);
+  // Merge one filter field and reload from page 0 (server-side filtering).
+  const setFilter = useCallback((key, value) => {
+    const next = { ...filters, [key]: value };
+    setFilters(next);
+    loadPage(0, next);
+  }, [filters, loadPage]);
 
-  const filterByStage = useCallback((stage) => {
-    setStageFilter(stage);
-    loadPage(0, nicheFilter, stage);
-  }, [loadPage, nicheFilter]);
+  const clearFilters = useCallback(() => {
+    setFilters(EMPTY_FILTERS);
+    loadPage(0, EMPTY_FILTERS);
+  }, [loadPage]);
 
-  // Remove a lead from the roster (frees a roster-cap slot). Optimistic local update.
+  // Remove one lead (frees a roster-cap slot). Optimistic local update.
   const removeLead = useCallback(async (id) => {
     if (!organizationId) return;
     try {
@@ -133,6 +149,15 @@ export function useLeads() {
       setError(err.message);
     }
   }, [organizationId]);
+
+  // Bulk remove by scope (SELECTED ids / ALL / UNSAVED). Reloads from server since
+  // counts + pages shift substantially. Returns the number removed.
+  const bulkDelete = useCallback(async (scope, ids = []) => {
+    if (!organizationId) return 0;
+    const res = await api.bulkDeleteLeads(organizationId, scope, ids);
+    await loadPage(0, filters);
+    return res?.removed ?? 0;
+  }, [organizationId, loadPage, filters]);
 
   // Patch a single loaded lead in place (e.g. after a star/save toggle) without a refetch.
   const patchLead = useCallback((id, partial) => {
@@ -149,15 +174,15 @@ export function useLeads() {
     running,
     error,
     lastRun,
-    nicheFilter,
+    filters,
     pageSize: PAGE_SIZE,
-    stageFilter,
     runDiscovery,
     loadPage,
-    filterByNiche,
-    filterByStage,
+    setFilter,
+    clearFilters,
     removeLead,
+    bulkDelete,
     patchLead,
-    reload: () => loadPage(page),
+    reload: () => loadPage(page, filters),
   };
 }

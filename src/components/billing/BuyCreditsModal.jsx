@@ -216,7 +216,7 @@ export default function BuyCreditsModal({ open, onClose }) {
 
               <p className="text-[11px] text-outline mt-4 flex items-center gap-1.5 justify-center text-center">
                 <span className="material-symbols-outlined text-[14px]">lock</span>
-                Secure via Razorpay · *searches that find nothing new are refunded · credits valid 12 months
+                Secure checkout · *searches that find nothing new are refunded · credits valid 12 months
               </p>
             </>
           )}

@@ -34,7 +34,7 @@ const FEATURES = [
 const FAQS = [
   { q: 'Where do the leads come from?', a: 'Public OpenStreetMap data — real local businesses by city and niche. We only keep the ones you can actually contact.' },
   { q: 'Do I send from a shared domain?', a: 'No. You connect your own Gmail and outreach is sent as you, which is far better for deliverability and trust.' },
-  { q: 'How does pricing work?', a: 'Prepaid credits. A search costs a couple of credits (refunded if it finds nothing new); audits, outreach, and proposals cost one each. You start with free credits.' },
+  { q: 'How does pricing work?', a: 'Every plan includes a monthly credit allowance. Finding and browsing leads is always free; a search costs 2 credits (refunded if it finds nothing new) and each AI action — audit, outreach, or proposal — costs 1. Run out mid-month and auto top-up kicks in at $20 / 200 credits. Start free with 25 credits, no card.' },
   { q: 'Is my data safe?', a: 'Your Gmail tokens are encrypted at rest, outreach is rate-limited and suppression-checked, and you can export or delete your data anytime.' },
 ];
 
@@ -52,12 +52,12 @@ const CREDIT_ACTIONS = [
   { icon: 'schedule_send', title: 'Sending & follow-ups', cost: 'Free', free: true, note: 'From your own Gmail' },
 ];
 
-// Trust strip under the packs — answers the "is this safe / will I get stuck" worries.
+// Trust strip under the plans — answers the "is this safe / will I get stuck" worries.
 const BILLING_TRUST = [
-  { icon: 'restart_alt', title: 'Refund on empty', note: "Searches that surface nothing new are auto-refunded" },
-  { icon: 'lock', title: 'Secure billing', note: 'Razorpay · UPI · cards · GST invoice' },
-  { icon: 'sell', title: 'No subscription', note: 'Prepaid credits — top up only when you need' },
-  { icon: 'bolt', title: 'Instant credits', note: 'Added the moment your payment clears' },
+  { icon: 'restart_alt', title: 'Refund on empty', note: 'Searches that surface nothing new are auto-refunded' },
+  { icon: 'lock', title: 'Secure checkout', note: 'Stripe · cards · 160+ currencies' },
+  { icon: 'event_repeat', title: 'Cancel anytime', note: 'Monthly or annual — no lock-in' },
+  { icon: 'bolt', title: 'Instant credits', note: 'Allowance + top-ups apply the moment you pay' },
 ];
 
 // Illustrative reviews — swap for real customer quotes (and avatars) once you have them.
@@ -818,31 +818,32 @@ export default function LoginPage() {
       <section id="pricing" className="max-w-[1180px] mx-auto px-5 sm:px-8 py-20 sm:py-28">
         <div className="max-w-2xl mb-12 reveal">
           <p className="text-[13px] uppercase tracking-[0.2em] text-primary font-semibold mb-3">Pricing</p>
-          <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Simple credits. Beta prices locked in.</h2>
-          <p className="text-[16px] text-on-surface-variant mt-4">Start free. Top up when you're ready — beta pricing is roughly half of what it'll be at launch, and it's locked while you're early.</p>
+          <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Plans that scale with your outreach.</h2>
+          <p className="text-[16px] text-on-surface-variant mt-4">Start free. Every plan includes a monthly credit allowance — auto top-up only kicks in if you run out. Cancel anytime.</p>
         </div>
-        <div className="grid md:grid-cols-3 gap-5">
+        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
           {[
-            { name: 'Free', was: null, now: '₹0', credits: '20 credits', perCredit: 'On the house', note: 'To try it', cta: 'Start free', highlight: false, badge: null },
-            { name: 'Starter', was: '₹1,999', now: '₹999', credits: '200 credits', perCredit: '≈ ₹5.0 / credit', note: 'For freelancers', cta: 'Get Starter', highlight: true, badge: 'Most popular · 50% off' },
-            { name: 'Growth', was: '₹4,999', now: '₹2,499', credits: '600 credits', perCredit: '≈ ₹4.2 / credit · save 17%', note: 'For small agencies', cta: 'Get Growth', highlight: false, badge: 'Best value' },
+            { name: 'Free', price: '$0', period: '', credits: '25 credits to start', note: 'Try the full loop', cta: 'Start free', highlight: false, badge: null },
+            { name: 'Starter', price: '$39', period: '/mo', credits: '400 credits / mo', note: 'Solo consultants', cta: 'Start Starter', highlight: false, badge: null },
+            { name: 'Growth', price: '$99', period: '/mo', credits: '1,500 credits / mo', note: 'Agencies', cta: 'Start Growth', highlight: true, badge: 'Most popular' },
+            { name: 'Scale', price: '$249', period: '/mo', credits: '4,000 credits / mo', note: 'Volume teams · API + MCP', cta: 'Start Scale', highlight: false, badge: 'Best value' },
           ].map((p, i) => (
-            <div key={p.name} style={{ transitionDelay: `${i * 90}ms` }} className={`reveal relative rounded-2xl p-7 border ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
+            <div key={p.name} style={{ transitionDelay: `${i * 80}ms` }} className={`reveal relative rounded-2xl p-7 border flex flex-col ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
               {p.badge && (
-                <div className={`inline-block text-[11px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 mb-3 ${p.highlight ? 'text-primary bg-primary/10' : 'text-secondary bg-secondary/10'}`}>{p.badge}</div>
+                <div className={`inline-block text-[11px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 mb-3 self-start ${p.highlight ? 'text-primary bg-primary/10' : 'text-secondary bg-secondary/10'}`}>{p.badge}</div>
               )}
               <div className="text-[15px] font-bold">{p.name}</div>
               <div className="text-[13px] text-outline mb-4">{p.note}</div>
-              <div className="flex items-end gap-2 mb-1">
-                {p.was && <span className="text-[18px] text-outline line-through">{p.was}</span>}
-                <span className="text-[34px] font-extrabold leading-none">{p.now}</span>
+              <div className="flex items-end gap-1 mb-1">
+                <span className="text-[34px] font-extrabold leading-none">{p.price}</span>
+                {p.period && <span className="text-[14px] text-outline mb-0.5">{p.period}</span>}
               </div>
-              <div className="text-[14px] text-on-surface-variant">{p.credits}</div>
-              <div className="text-[12px] text-outline mb-6">{p.perCredit}</div>
-              <a href="#get-started" className={`block text-center py-2.5 rounded-full text-[13px] font-semibold transition ${p.highlight ? 'bg-primary text-white hover:bg-primary/90' : 'border border-outline-variant hover:bg-surface'}`}>{p.cta}</a>
+              <div className="text-[14px] text-on-surface-variant mb-6">{p.credits}</div>
+              <a href="#get-started" className={`mt-auto block text-center py-2.5 rounded-full text-[13px] font-semibold transition ${p.highlight ? 'bg-primary text-white hover:bg-primary/90' : 'border border-outline-variant hover:bg-surface'}`}>{p.cta}</a>
             </div>
           ))}
         </div>
+        <p className="text-[13px] text-outline mt-5 reveal">Out of credits mid-month? Auto top-up at <span className="text-on-surface-variant font-semibold">$20 / 200 credits</span> ($0.10 each). Save ~17% on annual plans.</p>
 
         {/* What your credits buy — concrete per-action rates so credits feel tangible */}
         <div className="mt-16 reveal">
@@ -909,7 +910,7 @@ export default function LoginPage() {
           <h2 className="text-[34px] sm:text-[46px] font-extrabold tracking-[-0.02em] leading-[1.05]">Your next client is one search away.</h2>
           <p className="text-[17px] text-on-surface-variant mt-5 max-w-md leading-relaxed">Create your free workspace, run your first extraction in under a minute, and see who in your city needs what you sell.</p>
           <div className="mt-7 flex items-center gap-6 text-[13px] text-on-surface-variant">
-            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-success">verified</span>20 free credits</span>
+            <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-success">verified</span>25 free credits</span>
             <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[18px] text-primary">lock</span>No card required</span>
           </div>
         </div>

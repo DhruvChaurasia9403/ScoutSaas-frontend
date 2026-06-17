@@ -302,6 +302,33 @@ export const api = {
   adminAdjustCredits(orgId, amount, reason) {
     return request(`/admin/orgs/${orgId}/credits`, { method: 'POST', body: { amount, reason } });
   },
+  // ── Subscription / plans ──────────────────────────────────────────────────────
+  // The org's current plan + period + allowance.
+  getSubscription(organizationId) {
+    return request(`/orgs/${organizationId}/subscription`);
+  },
+  // Public pricing: { plans: [...], activeOffer: {...}|null }.
+  getPricing() {
+    return request('/subscription/plans', { auth: false });
+  },
+  // Admin: assign an org to a plan (manual until Stripe).
+  adminAssignPlan(orgId, planCode) {
+    return request(`/admin/orgs/${orgId}/plan`, { method: 'POST', body: { planCode } });
+  },
+  // Admin: edit a plan's price (USD cents) + monthly credits.
+  adminUpdatePlan(planCode, priceUsdCents, monthlyCredits) {
+    return request(`/admin/plans/${planCode}`, { method: 'PUT', body: { priceUsdCents, monthlyCredits } });
+  },
+  // Admin: scheduled offers.
+  adminListOffers() {
+    return request('/admin/offers');
+  },
+  adminScheduleOffer(percentOff, label, startsAt, endsAt) {
+    return request('/admin/offers', { method: 'POST', body: { percentOff, label, startsAt, endsAt } });
+  },
+  adminCancelOffer(offerId) {
+    return request(`/admin/offers/${offerId}`, { method: 'DELETE' });
+  },
   // Operator broadcast — emails a subject/message to every registered user. Returns { recipients }.
   adminBroadcast(subject, message) {
     return request('/admin/broadcast', { method: 'POST', body: { subject, message } });

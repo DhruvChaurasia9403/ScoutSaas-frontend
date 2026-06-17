@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
+import { api } from '../lib/api';
 import DotField from '../components/landing/DotField';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import BrandMark from '../components/ui/BrandMark';
@@ -271,6 +272,9 @@ function StageCard({ c }) {
 // final stage. The sticky inner holds the section on screen for the whole pan. Touch/mobile
 // falls back to a stacked list. The orb swaps black↔white with the theme for contrast.
 const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+
+// Format USD minor units → "$15" (whole) or "$14.99".
+const fmtUsd = (cents) => (cents % 100 === 0 ? `$${cents / 100}` : `$${(cents / 100).toFixed(2)}`);
 
 function WorkflowScroll() {
   const sectionRef = useRef(null);
@@ -617,6 +621,11 @@ function Btn({ to, children, variant = 'solid', onClick }) {
 }
 
 export default function LoginPage() {
+  // Live pricing (admin-edited prices + any active offer); falls back to the static tiers.
+  const [pricing, setPricing] = useState(null);
+  useEffect(() => { api.getPricing().then(setPricing).catch(() => {}); }, []);
+  const offer = pricing?.activeOffer || null;
+
   // Reveal-on-scroll: fade/slide elements with the `reveal` class in as they enter view.
   useEffect(() => {
     if (typeof window === 'undefined' || !('IntersectionObserver' in window)) return undefined;
@@ -821,29 +830,52 @@ export default function LoginPage() {
           <h2 className="text-[32px] sm:text-[42px] font-extrabold tracking-[-0.02em] leading-tight">Plans that scale with your outreach.</h2>
           <p className="text-[16px] text-on-surface-variant mt-4">Start free. Every plan includes a monthly credit allowance — auto top-up only kicks in if you run out. Cancel anytime.</p>
         </div>
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        {offer && (
+          <div className="mb-6 reveal flex items-center justify-center gap-2 rounded-2xl border border-secondary/40 bg-secondary/10 px-5 py-3 text-[14px] font-semibold text-secondary">
+            <span className="material-symbols-outlined text-[18px]">local_offer</span>
+            {offer.label ? `${offer.label}: ` : ''}{offer.percentOff}% off all plans{offer.endsAt ? ` — ends ${new Date(offer.endsAt).toLocaleDateString()}` : ''}
+          </div>
+        )}
+        <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {[
-            { name: 'Free', price: '$0', period: '', credits: '25 credits to start', note: 'Try the full loop', cta: 'Start free', highlight: false, badge: null },
-            { name: 'Starter', price: '$39', period: '/mo', credits: '400 credits / mo', note: 'Solo consultants', cta: 'Start Starter', highlight: false, badge: null },
-            { name: 'Growth', price: '$99', period: '/mo', credits: '1,500 credits / mo', note: 'Agencies', cta: 'Start Growth', highlight: true, badge: 'Most popular' },
-            { name: 'Scale', price: '$249', period: '/mo', credits: '4,000 credits / mo', note: 'Volume teams · API + MCP', cta: 'Start Scale', highlight: false, badge: 'Best value' },
-          ].map((p, i) => (
-            <div key={p.name} style={{ transitionDelay: `${i * 80}ms` }} className={`reveal relative rounded-2xl p-7 border flex flex-col ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
+            { name: 'Free', price: '$0', period: '', credits: '50 credits / mo', note: 'Try the full loop', feats: ['Find + audit + draft', 'No card required'], cta: 'Start free', highlight: false, badge: null },
+            { name: 'Freelancer', price: '$15', period: '/mo', credits: '500 credits / mo', note: 'Solo freelancers', feats: ['Send from your own Gmail', 'CRM pipeline', '1 seat'], cta: 'Start Freelancer', highlight: false, badge: null },
+            { name: 'Pro', price: '$39', period: '/mo', credits: '2,000 credits / mo', note: 'Full-time outbound', feats: ['Follow-up automation', 'Bulk campaigns', '2 seats'], cta: 'Start Pro', highlight: true, badge: 'Most popular' },
+            { name: 'Agency', price: '$99', period: '/mo', credits: '8,000 credits / mo', note: 'Agencies', feats: ['Team workspace', '5 seats', 'Bulk campaigns'], cta: 'Start Agency', highlight: false, badge: null },
+            { name: 'Scale', price: '$249', period: '/mo', credits: '25,000 credits / mo', note: 'Outbound at scale', feats: ['API + MCP access', 'White-label', 'Priority processing'], cta: 'Start Scale', highlight: false, badge: 'Best value' },
+          ].map((p, i) => {
+            const apiPlan = pricing?.plans?.find((pl) => pl.code === p.name.toUpperCase());
+            const baseCents = apiPlan ? apiPlan.priceUsdCents : null;
+            const credits = apiPlan ? `${apiPlan.monthlyCredits.toLocaleString()} credits / mo` : p.credits;
+            const basePrice = baseCents != null ? fmtUsd(baseCents) : p.price;
+            const discounted = (offer && baseCents != null && baseCents > 0)
+              ? fmtUsd(Math.round((baseCents * (100 - offer.percentOff)) / 100)) : null;
+            return (
+            <div key={p.name} style={{ transitionDelay: `${i * 70}ms` }} className={`reveal relative rounded-2xl p-6 border flex flex-col ${p.highlight ? 'border-on-surface bg-surface shadow-[0_24px_60px_-30px_rgba(20,20,20,0.35)]' : 'border-outline-variant bg-surface/70'}`}>
               {p.badge && (
-                <div className={`inline-block text-[11px] font-bold uppercase tracking-wider rounded-full px-2.5 py-1 mb-3 self-start ${p.highlight ? 'text-primary bg-primary/10' : 'text-secondary bg-secondary/10'}`}>{p.badge}</div>
+                <div className={`inline-block text-[10px] font-bold uppercase tracking-wider rounded-full px-2 py-0.5 mb-3 self-start ${p.highlight ? 'text-primary bg-primary/10' : 'text-secondary bg-secondary/10'}`}>{p.badge}</div>
               )}
               <div className="text-[15px] font-bold">{p.name}</div>
-              <div className="text-[13px] text-outline mb-4">{p.note}</div>
-              <div className="flex items-end gap-1 mb-1">
-                <span className="text-[34px] font-extrabold leading-none">{p.price}</span>
-                {p.period && <span className="text-[14px] text-outline mb-0.5">{p.period}</span>}
+              <div className="text-[12px] text-outline mb-3">{p.note}</div>
+              <div className="flex items-end gap-1.5 mb-1">
+                {discounted && <span className="text-[16px] text-outline line-through mb-1">{basePrice}</span>}
+                <span className="text-[30px] font-extrabold leading-none">{discounted || basePrice}</span>
+                {p.period && <span className="text-[13px] text-outline mb-0.5">{p.period}</span>}
               </div>
-              <div className="text-[14px] text-on-surface-variant mb-6">{p.credits}</div>
-              <a href="#get-started" className={`mt-auto block text-center py-2.5 rounded-full text-[13px] font-semibold transition ${p.highlight ? 'bg-primary text-white hover:bg-primary/90' : 'border border-outline-variant hover:bg-surface'}`}>{p.cta}</a>
+              <div className="text-[13px] text-on-surface-variant mb-4">{credits}</div>
+              <ul className="space-y-1.5 mb-6">
+                {p.feats.map((f) => (
+                  <li key={f} className="flex items-start gap-1.5 text-[12px] text-on-surface-variant">
+                    <span className="material-symbols-outlined text-[14px] text-primary mt-0.5">check</span>{f}
+                  </li>
+                ))}
+              </ul>
+              <a href="#get-started" className={`mt-auto block text-center py-2.5 rounded-full text-[12px] font-semibold transition ${p.highlight ? 'bg-primary text-white hover:bg-primary/90' : 'border border-outline-variant hover:bg-surface'}`}>{p.cta}</a>
             </div>
-          ))}
+            );
+          })}
         </div>
-        <p className="text-[13px] text-outline mt-5 reveal">Out of credits mid-month? Auto top-up at <span className="text-on-surface-variant font-semibold">$20 / 200 credits</span> ($0.10 each). Save ~17% on annual plans.</p>
+        <p className="text-[13px] text-outline mt-5 reveal">Every plan includes a monthly credit allowance. Out of credits mid-month? Auto top-up at <span className="text-on-surface-variant font-semibold">$20 / 200 credits</span> ($0.10 each). Annual plans save ~17%.</p>
 
         {/* What your credits buy — concrete per-action rates so credits feel tangible */}
         <div className="mt-16 reveal">

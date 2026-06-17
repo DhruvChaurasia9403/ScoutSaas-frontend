@@ -3,10 +3,9 @@ import createGlobe from 'cobe';
 import { useTheme } from '../../context/ThemeContext';
 
 /**
- * Lightweight WebGL globe (cobe, ~3 KB) replacing the heavy Three.js ActivityGlobe.
- * Plots businesses + users as markers (sized by count), auto-rotates, and supports
- * drag-to-spin. Theme-aware. Markers share one accent color (cobe limitation), so the
- * layer pills/legend in the parent still drive which sets are passed in.
+ * Lightweight WebGL globe (cobe, ~3 KB). Plots businesses + users as markers (sized by
+ * count), auto-rotates, and supports drag-to-spin. Theme-aware. Markers share one accent
+ * color (cobe limitation), so the parent's layer pills drive which sets are passed in.
  */
 export default function CobeGlobe({ businesses = [], users = [] }) {
   const canvasRef = useRef(null);
@@ -15,18 +14,20 @@ export default function CobeGlobe({ businesses = [], users = [] }) {
   const { theme } = useTheme();
   const dark = theme === 'dark';
 
-  const markers = useMemo(() => {
-    const max = Math.max(1, ...[...businesses, ...users].map((p) => p.count || 1));
-    return [...businesses, ...users]
-      .filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng))
-      .map((p) => ({ location: [p.lat, p.lng], size: 0.03 + ((p.count || 1) / max) * 0.07 }));
+  const { markers, centerLng } = useMemo(() => {
+    const pts = [...businesses, ...users].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    const max = Math.max(1, ...pts.map((p) => p.count || 1));
+    const ms = pts.map((p) => ({ location: [p.lat, p.lng], size: 0.05 + ((p.count || 1) / max) * 0.1 }));
+    const avgLng = pts.length ? pts.reduce((s, p) => s + p.lng, 0) / pts.length : 20;
+    return { markers: ms, centerLng: avgLng };
   }, [businesses, users]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return undefined;
     let width = 0;
-    let phi = 0;
+    // Start facing the data (its average longitude) so markers are visible on load.
+    let phi = -centerLng * (Math.PI / 180);
     const onResize = () => { width = canvas.offsetWidth; };
     window.addEventListener('resize', onResize);
     onResize();
@@ -35,18 +36,18 @@ export default function CobeGlobe({ businesses = [], users = [] }) {
       devicePixelRatio: 2,
       width: width * 2,
       height: width * 2,
-      phi: 0,
-      theta: 0.28,
+      phi,
+      theta: 0.3,
       dark: dark ? 1 : 0,
-      diffuse: dark ? 1.2 : 0.6,
-      mapSamples: 16000,
-      mapBrightness: dark ? 5 : 1.4,
-      baseColor: dark ? [0.22, 0.22, 0.28] : [0.86, 0.86, 0.9],
-      markerColor: [0.45, 0.46, 0.96], // indigo accent (matches --color-primary)
-      glowColor: dark ? [0.08, 0.08, 0.13] : [0.92, 0.92, 0.96],
+      diffuse: dark ? 1.6 : 0.7,
+      mapSamples: 22000,
+      mapBrightness: dark ? 7.5 : 1.5,
+      baseColor: dark ? [0.30, 0.32, 0.46] : [0.82, 0.84, 0.92],
+      markerColor: dark ? [0.62, 0.64, 1] : [0.39, 0.40, 0.95],
+      glowColor: dark ? [0.18, 0.20, 0.4] : [0.88, 0.90, 1],
       markers,
       onRender: (state) => {
-        if (pointerInteracting.current === null) phi += 0.0042; // gentle auto-rotate
+        if (pointerInteracting.current === null) phi += 0.004; // gentle auto-rotate
         state.phi = phi + pointerMovement.current;
         state.width = width * 2;
         state.height = width * 2;
@@ -55,7 +56,7 @@ export default function CobeGlobe({ businesses = [], users = [] }) {
 
     requestAnimationFrame(() => { canvas.style.opacity = '1'; });
     return () => { globe.destroy(); window.removeEventListener('resize', onResize); };
-  }, [dark, markers]);
+  }, [dark, markers, centerLng]);
 
   return (
     <div className="w-full h-full flex items-center justify-center">
@@ -72,7 +73,7 @@ export default function CobeGlobe({ businesses = [], users = [] }) {
             pointerMovement.current = (e.clientX - pointerInteracting.current) / 200;
           }
         }}
-        style={{ width: '100%', maxWidth: 480, aspectRatio: '1', cursor: 'grab', opacity: 0, transition: 'opacity 0.8s ease', contain: 'layout paint size' }}
+        style={{ width: '100%', maxWidth: 520, aspectRatio: '1', cursor: 'grab', opacity: 0, transition: 'opacity 0.8s ease', contain: 'layout paint size' }}
       />
     </div>
   );

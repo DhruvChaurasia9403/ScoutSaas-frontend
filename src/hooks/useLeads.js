@@ -52,16 +52,19 @@ export function useLeads() {
   const [error, setError] = useState(null);
   const [lastRun, setLastRun] = useState(null); // { summary, label }
   const [nicheFilter, setNicheFilter] = useState(null);
+  const [stageFilter, setStageFilter] = useState(null);
 
   const inFlight = useRef(false); // spam-click guard for discovery runs
 
   const loadPage = useCallback(
-    async (pageIndex = 0, niche = nicheFilter) => {
+    async (pageIndex = 0, niche = nicheFilter, stage = stageFilter) => {
       if (!organizationId) return;
       setLoading(true);
       setError(null);
       try {
-        const data = await api.listLeads(organizationId, { page: pageIndex, size: PAGE_SIZE, niche: niche || undefined });
+        const data = await api.listLeads(organizationId, {
+          page: pageIndex, size: PAGE_SIZE, niche: niche || undefined, stage: stage || undefined,
+        });
         setLeads((data.items || []).map(mapLead));
         setPage(data.page ?? pageIndex);
         setTotal(data.total ?? 0);
@@ -73,7 +76,7 @@ export function useLeads() {
         setLoading(false);
       }
     },
-    [organizationId, nicheFilter]
+    [organizationId, nicheFilter, stageFilter]
   );
 
   useEffect(() => { loadPage(0); /* initial */ }, [loadPage]);
@@ -93,7 +96,8 @@ export function useLeads() {
         });
         setLastRun({ summary, label: city.trim() });
         setNicheFilter(null);
-        await loadPage(0, null);
+        setStageFilter(null);
+        await loadPage(0, null, null);
         refreshCredits?.(); // search may have spent credits
         return summary;
       } catch (err) {
@@ -110,8 +114,25 @@ export function useLeads() {
 
   const filterByNiche = useCallback((niche) => {
     setNicheFilter(niche);
-    loadPage(0, niche);
-  }, [loadPage]);
+    loadPage(0, niche, stageFilter);
+  }, [loadPage, stageFilter]);
+
+  const filterByStage = useCallback((stage) => {
+    setStageFilter(stage);
+    loadPage(0, nicheFilter, stage);
+  }, [loadPage, nicheFilter]);
+
+  // Remove a lead from the roster (frees a roster-cap slot). Optimistic local update.
+  const removeLead = useCallback(async (id) => {
+    if (!organizationId) return;
+    try {
+      await api.removeLead(organizationId, id);
+      setLeads((prev) => prev.filter((l) => l.id !== id));
+      setTotal((t) => Math.max(0, t - 1));
+    } catch (err) {
+      setError(err.message);
+    }
+  }, [organizationId]);
 
   // Patch a single loaded lead in place (e.g. after a star/save toggle) without a refetch.
   const patchLead = useCallback((id, partial) => {
@@ -130,9 +151,12 @@ export function useLeads() {
     lastRun,
     nicheFilter,
     pageSize: PAGE_SIZE,
+    stageFilter,
     runDiscovery,
     loadPage,
     filterByNiche,
+    filterByStage,
+    removeLead,
     patchLead,
     reload: () => loadPage(page),
   };

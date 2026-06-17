@@ -151,6 +151,10 @@ export const api = {
     const qs = query.toString();
     return request(`/orgs/${organizationId}/saved-leads${qs ? `?${qs}` : ''}`);
   },
+  // Remove a lead from the roster (frees a slot toward the plan's roster cap).
+  removeLead(organizationId, orgLeadId) {
+    return request(`/orgs/${organizationId}/leads/${orgLeadId}`, { method: 'DELETE' });
+  },
   // The org's outbound inbox: threads (one per contacted lead) with their messages.
   listInbox(organizationId) {
     return request(`/orgs/${organizationId}/inbox`);
@@ -283,11 +287,12 @@ export const api = {
     return request('/referrals/claim', { method: 'POST', body: { code } });
   },
   // ── Bulk auto-send ──────────────────────────────────────────────────────────
-  bulkPreview(organizationId) {
-    return request(`/orgs/${organizationId}/bulk-send/preview`);
+  bulkPreview(organizationId, stage) {
+    const qs = stage ? `?stage=${stage}` : '';
+    return request(`/orgs/${organizationId}/bulk-send/preview${qs}`);
   },
-  startBulkSend(organizationId, notify) {
-    return request(`/orgs/${organizationId}/bulk-send`, { method: 'POST', body: { notify } });
+  startBulkSend(organizationId, notify, stage) {
+    return request(`/orgs/${organizationId}/bulk-send`, { method: 'POST', body: { notify, stage: stage || null } });
   },
   bulkStatus(organizationId) {
     // Returns null when there is no job yet (backend replies 204).

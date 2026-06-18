@@ -347,6 +347,15 @@ export const api = {
   removeTeamMember(organizationId, userId) {
     return request(`/orgs/${organizationId}/team/members/${userId}`, { method: 'DELETE' });
   },
+  renameWorkspace(organizationId, name) {
+    return request(`/orgs/${organizationId}/workspace`, { method: 'PATCH', body: { name } });
+  },
+  changeMemberRole(organizationId, userId, role) {
+    return request(`/orgs/${organizationId}/team/members/${userId}/role`, { method: 'PATCH', body: { role } });
+  },
+  leaveWorkspace(organizationId) {
+    return request(`/orgs/${organizationId}/team/leave`, { method: 'POST' });
+  },
   // Accept an invite as the signed-in user (token from the email link).
   acceptInvite(token) {
     return request('/team/invites/accept', { method: 'POST', body: { token } });

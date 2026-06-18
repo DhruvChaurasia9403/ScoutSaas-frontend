@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useSession } from '../../context/SessionContext';
 import { api } from '../../lib/api';
 
@@ -73,7 +74,10 @@ function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted
   const nothing = preview && preview.eligible === 0;
   const lowBalance = preview && preview.balance < preview.estimatedCredits;
 
-  return (
+  // Portal to <body>: this modal opens from the Pipeline/Lead-Engine content, whose
+  // ancestors use transforms/backdrop-filters — those make position:fixed resolve to the
+  // ancestor box, not the viewport, so without a portal the overlay only covers part of the page.
+  return createPortal(
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
       <div
         className="w-full max-w-md glass-panel-elevated bg-surface-container-low border border-outline-variant rounded-2xl p-7"
@@ -150,7 +154,8 @@ function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted
           </>
         )}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

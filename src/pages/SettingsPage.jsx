@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSession } from '../context/SessionContext';
 import { api, MCP_URL } from '../lib/api';
+import TeamSettings from '../components/settings/TeamSettings';
 
 function fmtDate(iso) {
   return iso ? new Date(iso).toLocaleDateString() : '—';
@@ -86,6 +87,9 @@ export default function SettingsPage() {
           </div>
           <h1 className="text-[26px] font-bold text-on-surface">Access &amp; integrations</h1>
         </header>
+
+        {/* Team & seats */}
+        <TeamSettings />
 
         {/* PATs */}
         <section className="glass-panel-elevated rounded-2xl p-7">

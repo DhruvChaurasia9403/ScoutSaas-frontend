@@ -333,6 +333,24 @@ export const api = {
   publicStats() {
     return request('/stats', { auth: false });
   },
+  // ── Team / seats ──────────────────────────────────────────────────────────────
+  // { seatsUsed, seatsTotal, members:[{userId,email,role,owner}], invites:[{id,email,role,...}] }
+  getTeam(organizationId) {
+    return request(`/orgs/${organizationId}/team`);
+  },
+  inviteTeammate(organizationId, email, role) {
+    return request(`/orgs/${organizationId}/team/invites`, { method: 'POST', body: { email, role } });
+  },
+  revokeInvite(organizationId, inviteId) {
+    return request(`/orgs/${organizationId}/team/invites/${inviteId}`, { method: 'DELETE' });
+  },
+  removeTeamMember(organizationId, userId) {
+    return request(`/orgs/${organizationId}/team/members/${userId}`, { method: 'DELETE' });
+  },
+  // Accept an invite as the signed-in user (token from the email link).
+  acceptInvite(token) {
+    return request('/team/invites/accept', { method: 'POST', body: { token } });
+  },
   // Admin: assign an org to a plan (manual until Stripe).
   adminAssignPlan(orgId, planCode) {
     return request(`/admin/orgs/${orgId}/plan`, { method: 'POST', body: { planCode } });

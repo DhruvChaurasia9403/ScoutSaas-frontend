@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { SessionProvider, useSession } from './context/SessionContext';
 import { ThemeProvider } from './context/ThemeContext';
 import ThemeToggle from './components/ui/ThemeToggle';
@@ -16,6 +16,7 @@ import ProfilePage from './pages/ProfilePage';
 import LoginPage from './pages/LoginPage';
 import AuthCallback from './pages/AuthCallback';
 import PublicProposalPage from './pages/PublicProposalPage';
+import AcceptInvitePage from './pages/AcceptInvitePage';
 import ReportProblem from './components/support/ReportProblem';
 import RenewalBanner from './components/billing/RenewalBanner';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
@@ -46,8 +47,16 @@ function AppShell() {
   // The sidebar is a permanent rail on lg+, and a slide-in drawer on mobile.
   const [navOpen, setNavOpen] = useState(false);
   const location = useLocation();
+  const navigate = useNavigate();
   // Close the drawer whenever the route changes (e.g. a nav tap on mobile).
   const closeNav = () => setNavOpen(false);
+
+  // A signed-out invitee who just authenticated: resume the pending team invite.
+  useEffect(() => {
+    let pending = null;
+    try { pending = sessionStorage.getItem('veloraa_pending_invite'); } catch { /* ignore */ }
+    if (pending) navigate(`/accept-invite?token=${encodeURIComponent(pending)}`, { replace: true });
+  }, [navigate]);
 
   return (
     <div className="h-screen w-screen overflow-hidden bg-background text-on-surface">
@@ -116,6 +125,9 @@ export default function App() {
         <Routes>
           <Route path="/auth/callback" element={<AuthCallback />} />
           <Route path="/p/:token" element={<PublicProposalPage />} />
+          {/* Team-invite link — handles both signed-in (accept) and signed-out (prompt) states. */}
+          <Route path="/accept-invite" element={<AcceptInvitePage />} />
+          {/* Reachable from emailed links, regardless of session. */}
           {/* Public auth pages reachable from emailed links, regardless of session. */}
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />

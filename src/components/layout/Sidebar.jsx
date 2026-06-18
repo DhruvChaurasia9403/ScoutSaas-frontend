@@ -27,7 +27,7 @@ function navClass({ isActive }) {
 }
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
-  const { user, activeOrg, credits, gmail, connectGmail, logout } = useSession();
+  const { user, activeOrg, organizations, setActiveOrg, credits, gmail, connectGmail, logout } = useSession();
   const [buyOpen, setBuyOpen] = useState(false);
   const [plan, setPlan] = useState(null);
 
@@ -112,7 +112,18 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
             <div className="px-2 mb-3">
               <div className="text-sm font-semibold text-on-surface truncate">{user.name}</div>
               <div className="text-[11px] text-outline truncate">{user.email}</div>
-              {activeOrg && (
+              {activeOrg && (organizations?.length || 0) > 1 ? (
+                <select
+                  value={activeOrg.organizationId}
+                  onChange={(e) => setActiveOrg(e.target.value)}
+                  title="Switch workspace"
+                  className="mt-1.5 w-full bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 text-[11px] font-mono uppercase tracking-wider text-primary focus:border-primary outline-none"
+                >
+                  {organizations.map((o) => (
+                    <option key={o.organizationId} value={o.organizationId}>{o.name}</option>
+                  ))}
+                </select>
+              ) : activeOrg && (
                 <div className="font-mono text-[10px] text-primary uppercase tracking-wider mt-1 truncate">{activeOrg.name}</div>
               )}
               {gmail && (

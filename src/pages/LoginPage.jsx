@@ -5,6 +5,7 @@ import { api } from '../lib/api';
 import DotField from '../components/landing/DotField';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import BrandMark from '../components/ui/BrandMark';
+import Turnstile, { resetTurnstile } from '../components/auth/Turnstile';
 
 /*
  * Public marketing landing page (v2 — editorial theme). All colors are driven by the
@@ -532,7 +533,9 @@ function AuthForm() {
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
+  const [captchaToken, setCaptchaToken] = useState(null);
   const isSignup = mode === 'signup';
+  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
   const field =
     'w-full bg-surface border border-outline-variant rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
@@ -542,17 +545,20 @@ function AuthForm() {
     e.preventDefault();
     setError(null); setNotice(null);
     if (isSignup && !agreed) { setError('Please accept the Terms and Privacy Policy to continue.'); return; }
+    if (turnstileSiteKey && !captchaToken) { setError('Please complete the “I’m human” check below.'); return; }
     setBusy(true);
     try {
       if (isSignup) {
-        await registerWithEmail(email.trim(), name.trim(), password);
+        await registerWithEmail(email.trim(), name.trim(), password, captchaToken);
         setNotice('Almost there — check your inbox for a link to verify your email and activate your account.');
         setPassword('');
       } else {
-        await loginWithEmail(email.trim(), password);
+        await loginWithEmail(email.trim(), password, captchaToken);
       }
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
+      resetTurnstile(); // tokens are single-use — get a fresh one for the retry
+      setCaptchaToken(null);
     } finally {
       setBusy(false);
     }
@@ -597,6 +603,8 @@ function AuthForm() {
           <Link to="/forgot-password" className="text-[12px] text-on-surface-variant hover:text-primary transition">Forgot password?</Link>
         </div>
       )}
+
+      <Turnstile siteKey={turnstileSiteKey} onToken={setCaptchaToken} />
 
       {error && <div className="mt-4 text-[13px] text-error bg-error/10 border border-error/30 rounded-xl px-3 py-2">{error}</div>}
       {notice && <div className="mt-4 text-[13px] text-success bg-success/10 border border-success/30 rounded-xl px-3 py-2">{notice}</div>}

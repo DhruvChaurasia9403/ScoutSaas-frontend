@@ -72,8 +72,8 @@ export function SessionProvider({ children }) {
     await loadSession();
   }
 
-  async function loginWithEmail(email, password) {
-    await establishSession(await api.loginWithEmail(email, password));
+  async function loginWithEmail(email, password, turnstileToken) {
+    await establishSession(await api.loginWithEmail(email, password, turnstileToken));
   }
   async function completeVerify(token) {
     await establishSession(await api.verifyEmail(token));

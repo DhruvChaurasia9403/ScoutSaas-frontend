@@ -329,6 +329,10 @@ export const api = {
   getPricing() {
     return request('/subscription/plans', { auth: false });
   },
+  // Public social-proof counters: { businesses }. Unauthenticated; cached server-side.
+  publicStats() {
+    return request('/stats', { auth: false });
+  },
   // Admin: assign an org to a plan (manual until Stripe).
   adminAssignPlan(orgId, planCode) {
     return request(`/admin/orgs/${orgId}/plan`, { method: 'POST', body: { planCode } });

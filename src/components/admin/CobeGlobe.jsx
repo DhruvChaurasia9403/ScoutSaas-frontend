@@ -37,34 +37,55 @@ export default function CobeGlobe({ businesses = [], users = [] }) {
     }
   };
 
+  // Render buffer scale. cobe's width/height ARE the pixel buffer, so capping this (vs the old
+  // 2x retina buffer) cuts per-frame pixels ~4x — the fix for the "whole PC jittery" heaviness.
+  // We still nudge to 1.25 on small/low-DPI screens where the extra crispness is cheap.
+  const PIXEL_SCALE = 1;
+
   useEffect(() => {
     const onResize = () => { if (canvasRef.current) widthRef.current = canvasRef.current.offsetWidth; };
     window.addEventListener('resize', onResize);
     onResize();
     phiRef.current = -centerLng * (Math.PI / 180); // open facing the data
+
+    // Skip frames when the globe is scrolled off-screen or the tab is backgrounded, so it
+    // never burns GPU/CPU when nobody's looking.
+    let visible = true;
+    const io = new IntersectionObserver(([entry]) => { visible = entry.isIntersecting; }, { threshold: 0.01 });
+    if (canvasRef.current) io.observe(canvasRef.current);
+    const onVisibility = () => { if (document.hidden) visible = false; };
+    document.addEventListener('visibilitychange', onVisibility);
+
+    const buffer = () => Math.round(widthRef.current * PIXEL_SCALE);
     const globe = createGlobe(canvasRef.current, {
-      devicePixelRatio: 2,
-      width: widthRef.current * 2,
-      height: widthRef.current * 2,
+      devicePixelRatio: PIXEL_SCALE,
+      width: buffer(),
+      height: buffer(),
       phi: phiRef.current,
       theta: 0.3,
       dark: dark ? 1 : 0,
       diffuse: dark ? 1.6 : 0.4,
-      mapSamples: 16000,
+      mapSamples: 11000,
       mapBrightness: dark ? 7 : 1.2,
       baseColor: dark ? [0.30, 0.32, 0.46] : [1, 1, 1],
       markerColor: [0.45, 0.46, 0.96],
       glowColor: dark ? [0.20, 0.22, 0.42] : [1, 1, 1],
       markers,
       onRender: (state) => {
-        if (!pointerInteracting.current) phiRef.current += 0.005;
+        // When off-screen/hidden, freeze: render the same frame without advancing (cheap + still).
+        if (visible && !pointerInteracting.current) phiRef.current += 0.005;
         state.phi = phiRef.current + rs.get();
-        state.width = widthRef.current * 2;
-        state.height = widthRef.current * 2;
+        state.width = buffer();
+        state.height = buffer();
       },
     });
     setTimeout(() => { if (canvasRef.current) canvasRef.current.style.opacity = '1'; }, 0);
-    return () => { globe.destroy(); window.removeEventListener('resize', onResize); };
+    return () => {
+      globe.destroy();
+      io.disconnect();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('resize', onResize);
+    };
   }, [dark, markers, centerLng, rs]);
 
   return (

@@ -178,17 +178,34 @@ function CountUp({ value, prefix = '', suffix = '', duration = 1500 }) {
 const PROOF_STATS = [
   { value: 17, suffix: '', label: 'Niches, by city' },
   { value: 20, suffix: '', label: 'Contactable leads / run' },
-  { value: 3, suffix: '', label: 'Automated follow-ups' },
   { value: 100, suffix: '%', label: 'Contactable, always' },
 ];
 
-// Big proof numbers — each counts up from zero as the band scrolls into view.
+// Big proof numbers — each counts up from zero as the band scrolls into view. The first cell
+// is a LIVE counter of businesses discovered platform-wide (polled), the rest are product facts.
 function StatBand() {
+  const [businesses, setBusinesses] = useState(null);
+
+  useEffect(() => {
+    let alive = true;
+    const pull = () => api.publicStats().then((s) => { if (alive) setBusinesses(s?.businesses ?? null); }).catch(() => {});
+    pull();
+    const id = setInterval(() => { if (!document.hidden) pull(); }, 60000); // tick while the page is open
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+
   return (
     <section className="border-y border-outline-variant bg-surface">
       <div className="max-w-[1180px] mx-auto px-5 sm:px-8 py-12 sm:py-14 grid grid-cols-2 md:grid-cols-4 gap-y-10">
-        {PROOF_STATS.map((s, i) => (
-          <div key={s.label} className={`text-center md:text-left md:px-8 ${i > 0 ? 'md:border-l md:border-outline-variant' : ''}`}>
+        {/* Live: businesses discovered. Hidden until we have a real number, so we never flash a fake 0. */}
+        <div className="text-center md:text-left md:px-8">
+          <div className="text-[44px] sm:text-[56px] font-extrabold text-on-surface leading-none tracking-[-0.03em]">
+            {businesses == null ? <span className="opacity-40">—</span> : <CountUp key={businesses} value={businesses} />}
+          </div>
+          <div className="text-[11px] sm:text-[12px] uppercase tracking-[0.18em] text-outline mt-3">Businesses discovered</div>
+        </div>
+        {PROOF_STATS.map((s) => (
+          <div key={s.label} className="text-center md:text-left md:px-8 md:border-l md:border-outline-variant">
             <div className="text-[44px] sm:text-[56px] font-extrabold text-on-surface leading-none tracking-[-0.03em]">
               <CountUp value={s.value} suffix={s.suffix} />
             </div>

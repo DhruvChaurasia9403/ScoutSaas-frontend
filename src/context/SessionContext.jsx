@@ -105,6 +105,24 @@ export function SessionProvider({ children }) {
 
   const activeOrg = user?.organizations?.[0] ?? null;
 
+  // Keep credits + plan fresh without a hard reload: re-pull whenever the tab regains focus
+  // (e.g. after an admin grants credits / changes the plan, or credits are spent in another view).
+  useEffect(() => {
+    if (status !== 'authenticated') return undefined;
+    const onFocus = () => {
+      if (document.hidden) return;
+      refreshCredits();
+      refreshSubscription();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, activeOrg?.organizationId]);
+
   async function refreshCredits() {
     if (!activeOrg) return;
     try {

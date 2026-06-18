@@ -17,6 +17,7 @@ import LoginPage from './pages/LoginPage';
 import AuthCallback from './pages/AuthCallback';
 import PublicProposalPage from './pages/PublicProposalPage';
 import ReportProblem from './components/support/ReportProblem';
+import RenewalBanner from './components/billing/RenewalBanner';
 import ForgotPasswordPage from './pages/ForgotPasswordPage';
 import ResetPasswordPage from './pages/ResetPasswordPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
@@ -77,6 +78,8 @@ function AppShell() {
           </div>
           <ThemeToggle className="ml-auto" />
         </header>
+
+        <RenewalBanner />
 
         <main className="flex-1 flex overflow-hidden min-h-0">
           <Routes location={location}>

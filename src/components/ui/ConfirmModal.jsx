@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { createPortal } from 'react-dom';
 
 /**
  * A themed confirm dialog — the in-app replacement for window.confirm(), so destructive
@@ -29,7 +30,9 @@ export default function ConfirmModal({
   const accent = danger ? 'text-error' : 'text-primary';
   const ring = danger ? 'bg-error/10' : 'bg-[rgba(99,102,241,0.1)]';
 
-  return (
+  // Portal to <body> so the overlay covers the whole viewport regardless of any
+  // transform/backdrop-filter ancestor (which would otherwise contain position:fixed).
+  return createPortal(
     <div
       className="fixed inset-0 z-[90] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4 animate-fadeIn"
       onClick={() => !busy && onClose?.()}
@@ -73,6 +76,7 @@ export default function ConfirmModal({
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

@@ -79,11 +79,11 @@ export const api = {
   // register/forgot/resend return a generic { message } (never reveal if the email
   // exists). login/verify/reset/changePassword return { accessToken, expiresIn } and
   // set the refresh cookie — the caller stores the access token via setAccessToken.
-  registerWithEmail(email, name, password) {
-    return request('/auth/register', { method: 'POST', auth: false, body: { email, name, password } });
+  registerWithEmail(email, name, password, turnstileToken) {
+    return request('/auth/register', { method: 'POST', auth: false, body: { email, name, password, turnstileToken } });
   },
-  loginWithEmail(email, password) {
-    return request('/auth/login', { method: 'POST', auth: false, body: { email, password } });
+  loginWithEmail(email, password, turnstileToken) {
+    return request('/auth/login', { method: 'POST', auth: false, body: { email, password, turnstileToken } });
   },
   verifyEmail(token) {
     return request('/auth/verify-email', { method: 'POST', auth: false, body: { token } });
@@ -328,6 +328,37 @@ export const api = {
   // Public pricing: { plans: [...], activeOffer: {...}|null }.
   getPricing() {
     return request('/subscription/plans', { auth: false });
+  },
+  // Public social-proof counters: { businesses }. Unauthenticated; cached server-side.
+  publicStats() {
+    return request('/stats', { auth: false });
+  },
+  // ── Team / seats ──────────────────────────────────────────────────────────────
+  // { seatsUsed, seatsTotal, members:[{userId,email,role,owner}], invites:[{id,email,role,...}] }
+  getTeam(organizationId) {
+    return request(`/orgs/${organizationId}/team`);
+  },
+  inviteTeammate(organizationId, email, role) {
+    return request(`/orgs/${organizationId}/team/invites`, { method: 'POST', body: { email, role } });
+  },
+  revokeInvite(organizationId, inviteId) {
+    return request(`/orgs/${organizationId}/team/invites/${inviteId}`, { method: 'DELETE' });
+  },
+  removeTeamMember(organizationId, userId) {
+    return request(`/orgs/${organizationId}/team/members/${userId}`, { method: 'DELETE' });
+  },
+  renameWorkspace(organizationId, name) {
+    return request(`/orgs/${organizationId}/workspace`, { method: 'PATCH', body: { name } });
+  },
+  changeMemberRole(organizationId, userId, role) {
+    return request(`/orgs/${organizationId}/team/members/${userId}/role`, { method: 'PATCH', body: { role } });
+  },
+  leaveWorkspace(organizationId) {
+    return request(`/orgs/${organizationId}/team/leave`, { method: 'POST' });
+  },
+  // Accept an invite as the signed-in user (token from the email link).
+  acceptInvite(token) {
+    return request('/team/invites/accept', { method: 'POST', body: { token } });
   },
   // Admin: assign an org to a plan (manual until Stripe).
   adminAssignPlan(orgId, planCode) {

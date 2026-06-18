@@ -14,6 +14,7 @@ export function SessionProvider({ children }) {
   const [credits, setCredits] = useState(null);
   const [gmail, setGmail] = useState(null); // { connected, email }
   const [subscription, setSubscription] = useState(null); // { planCode, planName, maxRoster, features, ... }
+  const [activeOrgId, setActiveOrgId] = useState(null); // selected org (multi-org users); null → first
 
   // Load the user profile + org credits + gmail status. Assumes an access token is set.
   async function loadSession() {
@@ -30,8 +31,12 @@ export function SessionProvider({ children }) {
     } catch {
       localStorage.removeItem('veloraa_ref');
     }
-    const org = me?.organizations?.[0];
+    const orgs = me?.organizations ?? [];
+    let stored = null;
+    try { stored = localStorage.getItem('veloraa_active_org'); } catch { /* ignore */ }
+    const org = orgs.find((o) => o.organizationId === stored) ?? orgs[0];
     if (org) {
+      setActiveOrgId(org.organizationId);
       try {
         const balance = await api.getCredits(org.organizationId);
         setCredits(balance.balance);
@@ -72,8 +77,8 @@ export function SessionProvider({ children }) {
     await loadSession();
   }
 
-  async function loginWithEmail(email, password) {
-    await establishSession(await api.loginWithEmail(email, password));
+  async function loginWithEmail(email, password, turnstileToken) {
+    await establishSession(await api.loginWithEmail(email, password, turnstileToken));
   }
   async function completeVerify(token) {
     await establishSession(await api.verifyEmail(token));
@@ -103,7 +108,36 @@ export function SessionProvider({ children }) {
     bootstrap();
   }, []);
 
-  const activeOrg = user?.organizations?.[0] ?? null;
+  const organizations = user?.organizations ?? [];
+  // Active org = the selected one (persisted) if the user still belongs to it, else the first.
+  const activeOrg = organizations.find((o) => o.organizationId === activeOrgId) ?? organizations[0] ?? null;
+
+  function setActiveOrg(orgId) {
+    if (!orgId) return;
+    setActiveOrgId(orgId);
+    try { localStorage.setItem('veloraa_active_org', orgId); } catch { /* ignore */ }
+    // Re-pull the new org's credits + plan (use orgId directly; derived activeOrg updates next render).
+    api.getCredits(orgId).then((b) => setCredits(b.balance)).catch(() => {});
+    api.getSubscription(orgId).then(setSubscription).catch(() => {});
+  }
+
+  // Keep credits + plan fresh without a hard reload: re-pull whenever the tab regains focus
+  // (e.g. after an admin grants credits / changes the plan, or credits are spent in another view).
+  useEffect(() => {
+    if (status !== 'authenticated') return undefined;
+    const onFocus = () => {
+      if (document.hidden) return;
+      refreshCredits();
+      refreshSubscription();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onFocus);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onFocus);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [status, activeOrg?.organizationId]);
 
   async function refreshCredits() {
     if (!activeOrg) return;
@@ -144,6 +178,8 @@ export function SessionProvider({ children }) {
 
   async function logout() {
     await api.logout();
+    try { localStorage.removeItem('veloraa_active_org'); } catch { /* ignore */ }
+    setActiveOrgId(null);
     setUser(null);
     setCredits(null);
     setGmail(null);
@@ -165,6 +201,8 @@ export function SessionProvider({ children }) {
     status,
     user,
     activeOrg,
+    organizations,
+    setActiveOrg,
     credits,
     gmail,
     subscription,

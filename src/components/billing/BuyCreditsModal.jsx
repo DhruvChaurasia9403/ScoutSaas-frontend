@@ -23,18 +23,23 @@ function loadRazorpay() {
   return rzpPromise;
 }
 
+const SYMBOLS = { INR: '₹', USD: '$' };
+
 function formatAmount(amountMinor, currency) {
   const major = amountMinor / 100;
-  if (currency === 'INR') return `₹${major.toLocaleString('en-IN')}`;
+  const sym = SYMBOLS[currency];
+  if (sym) return `${sym}${major.toLocaleString(currency === 'INR' ? 'en-IN' : 'en-US')}`;
   return `${major.toLocaleString()} ${currency}`;
 }
 
-// Per-credit price, e.g. "₹5.0 / credit" — the anchor that makes the bigger pack feel cheaper.
+// Per-credit price, e.g. "$0.10 / credit" — the anchor that makes the bigger pack feel cheaper.
 function perCredit(amountMinor, credits, currency) {
   if (!credits) return '';
   const each = amountMinor / 100 / credits;
-  const sym = currency === 'INR' ? '₹' : `${currency} `;
-  return `${sym}${each.toFixed(each < 10 ? 1 : 0)} / credit`;
+  const sym = SYMBOLS[currency] || `${currency} `;
+  // USD per-credit is sub-dollar, so show 2 decimals; INR shows 1 (or 0 for big values).
+  const decimals = currency === 'USD' ? 2 : (each < 10 ? 1 : 0);
+  return `${sym}${each.toFixed(decimals)} / credit`;
 }
 
 export default function BuyCreditsModal({ open, onClose }) {

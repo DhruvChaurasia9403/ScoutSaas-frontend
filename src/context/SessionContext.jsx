@@ -15,6 +15,7 @@ export function SessionProvider({ children }) {
   const [gmail, setGmail] = useState(null); // { connected, email }
   const [subscription, setSubscription] = useState(null); // { planCode, planName, maxRoster, features, ... }
   const [activeOrgId, setActiveOrgId] = useState(null); // selected org (multi-org users); null → first
+  const [gmailNotice, setGmailNotice] = useState(null); // { ok, message } shown after the OAuth round-trip
 
   // Load the user profile + org credits + gmail status. Assumes an access token is set.
   async function loadSession() {
@@ -106,6 +107,39 @@ export function SessionProvider({ children }) {
       /* ignore */
     }
     bootstrap();
+  }, []);
+
+  // Handle the return from the Gmail OAuth round-trip. The API redirects back to the SPA with
+  // ?gmail=connected or ?gmail=error&reason=... — surface a toast, refresh status, and strip the
+  // params so a reload doesn't replay the notice.
+  useEffect(() => {
+    let params;
+    try {
+      params = new URLSearchParams(window.location.search);
+    } catch {
+      return undefined;
+    }
+    const result = params.get('gmail');
+    if (result !== 'connected' && result !== 'error') return undefined;
+
+    if (result === 'connected') {
+      refreshGmail();
+      setGmailNotice({ ok: true, message: 'Gmail connected — you can now send outreach from your own inbox.' });
+    } else {
+      const reason = (params.get('reason') || '').trim();
+      setGmailNotice({ ok: false, message: reason || 'Gmail connection failed. Please try connecting again.' });
+    }
+    try {
+      params.delete('gmail');
+      params.delete('reason');
+      const qs = params.toString();
+      window.history.replaceState({}, '', window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash);
+    } catch {
+      /* ignore */
+    }
+    const timer = setTimeout(() => setGmailNotice(null), 8000);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const organizations = user?.organizations ?? [];
@@ -223,8 +257,40 @@ export function SessionProvider({ children }) {
     deleteAccount,
     logout,
     refresh: bootstrap,
+    gmailNotice,
+    dismissGmailNotice: () => setGmailNotice(null),
   };
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
+  return (
+    <SessionContext.Provider value={value}>
+      {children}
+      {gmailNotice && (
+        <div
+          role="status"
+          onClick={() => setGmailNotice(null)}
+          style={{
+            position: 'fixed',
+            top: 16,
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 9999,
+            maxWidth: 460,
+            padding: '12px 18px',
+            borderRadius: 12,
+            cursor: 'pointer',
+            color: '#fff',
+            fontSize: 14,
+            lineHeight: 1.4,
+            boxShadow: '0 10px 30px rgba(0,0,0,.35)',
+            background: gmailNotice.ok
+              ? 'linear-gradient(90deg,#16a34a,#22c55e)'
+              : 'linear-gradient(90deg,#b91c1c,#ef4444)',
+          }}
+        >
+          {gmailNotice.message}
+        </div>
+      )}
+    </SessionContext.Provider>
+  );
 }
 
 export function useSession() {

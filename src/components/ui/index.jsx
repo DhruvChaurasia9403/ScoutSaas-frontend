@@ -196,12 +196,13 @@ const STATUS_STYLES = {
   SENT: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
   REPLIED: 'bg-[rgba(52,211,153,0.14)] text-success border-[rgba(52,211,153,0.3)]',
   FAILED: 'bg-[rgba(255,138,138,0.12)] text-error border-[rgba(255,138,138,0.25)]',
+  BOUNCED: 'bg-[rgba(255,138,138,0.12)] text-error border-[rgba(255,138,138,0.25)]',
   interested: 'bg-[rgba(255,198,92,0.14)] text-secondary border-[rgba(255,198,92,0.3)]',
   meeting: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
   followup: 'bg-[rgba(255,138,138,0.14)] text-error border-[rgba(255,138,138,0.3)]',
   pending: 'bg-surface-container-high text-on-surface-variant border-outline-variant',
 };
-const STATUS_LABELS = { DRAFT: 'Draft', SENT: 'Sent', REPLIED: 'Replied', FAILED: 'Failed' };
+const STATUS_LABELS = { DRAFT: 'Draft', SENT: 'Sent', REPLIED: 'Replied', FAILED: 'Failed', BOUNCED: 'Bounced' };
 export function StatusBadge({ status, label }) {
   const style = STATUS_STYLES[status] || STATUS_STYLES.pending;
   return (

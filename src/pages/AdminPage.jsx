@@ -369,6 +369,8 @@ export default function AdminPage() {
   const [detail, setDetail] = useState(null);
   const [geo, setGeo] = useState(null);
   const [layers, setLayers] = useState({ businesses: true, users: true });
+  // The WebGL globe renders continuously — load it only on demand so opening Admin is instant.
+  const [showGlobe, setShowGlobe] = useState(false);
   const [tickets, setTickets] = useState(null);
   const [search, setSearch] = useState('');
   const [orgsLoading, setOrgsLoading] = useState(false);
@@ -511,18 +513,33 @@ export default function AdminPage() {
               </div>
 
               <div className="absolute inset-0">
-                <ErrorBoundary fallback={<GlobeFallback />}>
-                  <Suspense fallback={<GlobeFallback loading />}>
-                    {geo ? (
-                      <CobeGlobe
-                        businesses={layers.businesses ? biz : []}
-                        users={layers.users ? usr : []}
-                      />
-                    ) : (
-                      <GlobeFallback loading />
-                    )}
-                  </Suspense>
-                </ErrorBoundary>
+                {showGlobe ? (
+                  <ErrorBoundary fallback={<GlobeFallback />}>
+                    <Suspense fallback={<GlobeFallback loading />}>
+                      {geo ? (
+                        <CobeGlobe
+                          businesses={layers.businesses ? biz : []}
+                          users={layers.users ? usr : []}
+                        />
+                      ) : (
+                        <GlobeFallback loading />
+                      )}
+                    </Suspense>
+                  </ErrorBoundary>
+                ) : (
+                  // Lightweight, static placeholder — no WebGL until the operator asks for it.
+                  <div className="w-full h-full flex flex-col items-center justify-center gap-5">
+                    <div className="w-44 h-44 rounded-full bg-gradient-to-br from-primary-container to-tertiary blur-2xl opacity-30" />
+                    <button
+                      onClick={() => setShowGlobe(true)}
+                      className="pointer-events-auto inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-primary-container hover:bg-primary text-white text-[12px] font-semibold uppercase tracking-widest transition-colors"
+                    >
+                      <span className="material-symbols-outlined text-[18px]">public</span>
+                      Show live globe
+                    </button>
+                    <p className="text-[11px] text-outline">Interactive WebGL — loads on demand to keep the console snappy.</p>
+                  </div>
+                )}
               </div>
 
               <div className="absolute bottom-0 left-0 right-0 z-20 flex items-center justify-between p-6 pointer-events-none">

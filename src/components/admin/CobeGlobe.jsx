@@ -18,7 +18,10 @@ export default function CobeGlobe({ businesses = [], users = [] }) {
   const rs = useSpring(r, { mass: 1, damping: 30, stiffness: 100 });
 
   const { markers, centerLng } = useMemo(() => {
-    const pts = [...businesses, ...users].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    const all = [...businesses, ...users].filter((p) => Number.isFinite(p.lat) && Number.isFinite(p.lng));
+    // cobe shades every marker each frame, so cap to the densest cities — 600 markers will
+    // peg a GPU; the top ~60 tell the same story for a fraction of the per-frame cost.
+    const pts = [...all].sort((a, b) => (b.count || 1) - (a.count || 1)).slice(0, 60);
     const max = Math.max(1, ...pts.map((p) => p.count || 1));
     // Reference marker sizing (0.03–0.10) — keeps the busiest city prominent without a giant blob.
     const ms = pts.map((p) => ({ location: [p.lat, p.lng], size: 0.03 + ((p.count || 1) / max) * 0.07 }));
@@ -65,7 +68,7 @@ export default function CobeGlobe({ businesses = [], users = [] }) {
       theta: 0.3,
       dark: dark ? 1 : 0,
       diffuse: dark ? 1.6 : 0.4,
-      mapSamples: 11000,
+      mapSamples: 7000,
       mapBrightness: dark ? 7 : 1.2,
       baseColor: dark ? [0.30, 0.32, 0.46] : [1, 1, 1],
       markerColor: [0.45, 0.46, 0.96],

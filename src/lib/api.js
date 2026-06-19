@@ -300,12 +300,29 @@ export const api = {
     return request('/referrals/claim', { method: 'POST', body: { code } });
   },
   // ── Bulk auto-send ──────────────────────────────────────────────────────────
-  bulkPreview(organizationId, stage) {
-    const qs = stage ? `?stage=${stage}` : '';
-    return request(`/orgs/${organizationId}/bulk-send/preview${qs}`);
+  // audience: { savedOnly?, hasPhone?, hasWebsite?, limit?, stage? } — all optional.
+  bulkPreview(organizationId, audience = {}) {
+    const q = new URLSearchParams();
+    if (audience.savedOnly) q.set('savedOnly', 'true');
+    if (audience.hasPhone != null) q.set('hasPhone', audience.hasPhone);
+    if (audience.hasWebsite != null) q.set('hasWebsite', audience.hasWebsite);
+    if (audience.limit != null) q.set('limit', audience.limit);
+    if (audience.stage) q.set('stage', audience.stage);
+    const qs = q.toString();
+    return request(`/orgs/${organizationId}/bulk-send/preview${qs ? `?${qs}` : ''}`);
   },
-  startBulkSend(organizationId, notify, stage) {
-    return request(`/orgs/${organizationId}/bulk-send`, { method: 'POST', body: { notify, stage: stage || null } });
+  startBulkSend(organizationId, notify, audience = {}) {
+    return request(`/orgs/${organizationId}/bulk-send`, {
+      method: 'POST',
+      body: {
+        notify,
+        savedOnly: audience.savedOnly || false,
+        hasPhone: audience.hasPhone ?? null,
+        hasWebsite: audience.hasWebsite ?? null,
+        limit: audience.limit ?? null,
+        stage: audience.stage || null,
+      },
+    });
   },
   bulkStatus(organizationId) {
     // Returns null when there is no job yet (backend replies 204).

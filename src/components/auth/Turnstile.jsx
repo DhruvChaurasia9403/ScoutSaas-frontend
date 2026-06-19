@@ -27,27 +27,33 @@ function loadScript() {
  * @param onToken (token|null) => void
  * @param theme   'auto' | 'light' | 'dark'
  */
-export default function Turnstile({ siteKey, onToken, theme = 'auto' }) {
+export default function Turnstile({ siteKey, onToken, onError, theme = 'auto' }) {
   const ref = useRef(null);
   const widgetId = useRef(null);
-  // Keep the latest callback without re-rendering the widget.
+  // Keep the latest callbacks without re-rendering the widget.
   const cb = useRef(onToken);
   cb.current = onToken;
+  const errCb = useRef(onError);
+  errCb.current = onError;
 
   useEffect(() => {
     if (!siteKey) return undefined;
     let cancelled = false;
+    // If the script/widget never loads in a few seconds (blocked, offline, misconfig), surface it.
+    const loadTimer = setTimeout(() => { if (!widgetId.current) errCb.current?.(); }, 9000);
     loadScript().then((ok) => {
-      if (!ok || cancelled || !ref.current || !window.turnstile) return;
+      if (!ok) { errCb.current?.(); return; }
+      if (cancelled || !ref.current || !window.turnstile) return;
       widgetId.current = window.turnstile.render(ref.current, {
         sitekey: siteKey,
         theme,
         callback: (token) => cb.current?.(token),
         'expired-callback': () => cb.current?.(null),
-        'error-callback': () => cb.current?.(null),
+        'error-callback': () => { cb.current?.(null); errCb.current?.(); },
       });
     });
     return () => {
+      clearTimeout(loadTimer);
       cancelled = true;
       try { if (widgetId.current && window.turnstile) window.turnstile.remove(widgetId.current); } catch { /* ignore */ }
     };

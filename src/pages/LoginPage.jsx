@@ -534,6 +534,7 @@ function AuthForm() {
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
   const [captchaToken, setCaptchaToken] = useState(null);
+  const [captchaError, setCaptchaError] = useState(false);
   const isSignup = mode === 'signup';
   const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
@@ -545,7 +546,12 @@ function AuthForm() {
     e.preventDefault();
     setError(null); setNotice(null);
     if (isSignup && !agreed) { setError('Please accept the Terms and Privacy Policy to continue.'); return; }
-    if (turnstileSiteKey && !captchaToken) { setError('Please complete the “I’m human” check below.'); return; }
+    if (turnstileSiteKey && !captchaToken) {
+      setError(captchaError
+        ? 'Human verification couldn’t load. Refresh the page and try again — if it persists, contact support.'
+        : 'Please complete the “I’m human” check below.');
+      return;
+    }
     setBusy(true);
     try {
       if (isSignup) {
@@ -604,7 +610,23 @@ function AuthForm() {
         </div>
       )}
 
-      <Turnstile siteKey={turnstileSiteKey} onToken={setCaptchaToken} />
+      <Turnstile
+        siteKey={turnstileSiteKey}
+        onToken={(t) => { setCaptchaToken(t); if (t) setCaptchaError(false); }}
+        onError={() => setCaptchaError(true)}
+      />
+      {captchaError && (
+        <div className="mt-2 text-[12px] text-secondary flex items-center justify-center gap-2">
+          <span>Couldn’t load the “I’m human” check.</span>
+          <button
+            type="button"
+            onClick={() => { setCaptchaError(false); resetTurnstile(); }}
+            className="font-semibold text-primary hover:underline"
+          >
+            Retry
+          </button>
+        </div>
+      )}
 
       {error && <div className="mt-4 text-[13px] text-error bg-error/10 border border-error/30 rounded-xl px-3 py-2">{error}</div>}
       {notice && <div className="mt-4 text-[13px] text-success bg-success/10 border border-success/30 rounded-xl px-3 py-2">{notice}</div>}

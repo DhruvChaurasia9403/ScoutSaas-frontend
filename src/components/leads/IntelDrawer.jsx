@@ -529,21 +529,24 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                 </div>
               )}
 
-              {/* Analyze action — only meaningful when there's a site to audit */}
-              {lead.hasWebsite && (
-                <div className="flex items-center justify-end gap-4">
-                  <button
-                    onClick={handleAnalyze}
-                    disabled={analyzing}
-                    className="bg-primary-container hover:bg-primary text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
-                  >
-                    <span className={`material-symbols-outlined text-[16px] ${analyzing ? 'animate-spin' : ''}`}>
-                      {analyzing ? 'progress_activity' : 'auto_awesome'}
-                    </span>
-                    {analyzing ? 'Analyzing…' : analysis ? 'Re-analyze (1 credit)' : 'Analyze (1 credit)'}
-                  </button>
-                </div>
-              )}
+              {/* Assess action — audits the site when there is one, otherwise an AI opportunity
+                  assessment for the no-website lead (what they're missing + how a dev helps them grow) */}
+              <div className="flex items-center justify-end gap-4">
+                <button
+                  onClick={handleAnalyze}
+                  disabled={analyzing}
+                  className="bg-primary-container hover:bg-primary text-white px-5 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed shrink-0"
+                >
+                  <span className={`material-symbols-outlined text-[16px] ${analyzing ? 'animate-spin' : ''}`}>
+                    {analyzing ? 'progress_activity' : 'auto_awesome'}
+                  </span>
+                  {analyzing
+                    ? (lead.hasWebsite ? 'Analyzing…' : 'Assessing…')
+                    : analysis
+                      ? (lead.hasWebsite ? 'Re-analyze (1 credit)' : 'Re-assess (1 credit)')
+                      : (lead.hasWebsite ? 'Analyze (1 credit)' : 'Assess opportunity (1 credit)')}
+                </button>
+              </div>
 
               {analyzeError && (
                 <div className="flex items-center gap-3 px-4 py-3 glass-panel rounded-xl border border-[rgba(255,180,171,0.2)] text-error text-sm">

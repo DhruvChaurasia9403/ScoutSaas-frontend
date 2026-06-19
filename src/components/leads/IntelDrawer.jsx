@@ -92,6 +92,13 @@ function waLink(phone, text) {
   if (!d) return null;
   return `https://wa.me/${d}${text ? `?text=${encodeURIComponent(text)}` : ''}`;
 }
+// SMS fallback for phone leads that aren't on WhatsApp (and where an international call is dear).
+// Opens the user's SMS app pre-filled with the drafted message. `?&body=` works on both iOS + Android.
+function smsLink(phone, text) {
+  const num = (phone || '').replace(/[^\d+]/g, '');
+  if (!num) return null;
+  return `sms:${num}${text ? `?&body=${encodeURIComponent(text)}` : ''}`;
+}
 function websiteHref(url) {
   if (!url) return null;
   return /^https?:\/\//i.test(url) ? url : `https://${url}`;
@@ -493,6 +500,14 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       <span className="material-symbols-outlined text-[15px]">chat</span>
                       WhatsApp
                     </a>
+                    <a
+                      href={smsLink(lead.phone, bodyDraft || undefined)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] text-on-surface-variant hover:text-on-surface border border-outline-variant hover:bg-surface-container-highest transition-colors"
+                      title={bodyDraft ? 'Text the drafted message (for numbers not on WhatsApp)' : 'Text this lead (no WhatsApp needed)'}
+                    >
+                      <span className="material-symbols-outlined text-[15px]">sms</span>
+                      SMS
+                    </a>
                   </>
                 )}
                 <span className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] ${lead.hasEmail ? 'text-on-surface-variant' : 'text-outline line-through opacity-60'}`}>
@@ -687,7 +702,11 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                     <textarea
                       value={bodyDraft}
                       onChange={(e) => setBodyDraft(e.target.value)}
-                      placeholder={hasAnalysis ? 'Click Generate to draft outreach…' : 'Analyze the lead first, then generate outreach.'}
+                      placeholder={hasAnalysis
+                        ? 'Click Generate to draft outreach…'
+                        : (lead.hasWebsite
+                          ? 'Click Generate to draft outreach (analyze first for a sharper, audit-based pitch).'
+                          : 'Click Generate — we’ll draft a “you have no website, I can fix that” pitch.')}
                       className="w-full h-full bg-transparent border-none outline-none text-on-surface-variant text-sm resize-none focus:ring-0 p-0"
                     />
                   </div>
@@ -735,18 +754,28 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                           </button>
                         )
                       )}
-                      {/* WHATSAPP: open wa.me with the drafted message (the outbound path for phone-only leads) */}
+                      {/* WHATSAPP: open wa.me (or SMS, for numbers not on WhatsApp) with the drafted message */}
                       {channel === 'WHATSAPP' && (
                         lead.phone ? (
-                          <a
-                            href={waLink(lead.phone, bodyDraft || currentDraft?.body || undefined) || undefined}
-                            target="_blank" rel="noopener noreferrer"
-                            title={bodyDraft ? 'Opens WhatsApp with your drafted message' : 'Draft a message first, then open WhatsApp'}
-                            className={`px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 transition-colors ${bodyDraft ? 'text-[#25D366] border border-[rgba(37,211,102,0.45)] hover:bg-[rgba(37,211,102,0.12)]' : 'text-outline border border-outline-variant opacity-50 pointer-events-none'}`}
-                          >
-                            <span className="material-symbols-outlined text-[16px]">chat</span>
-                            Open in WhatsApp
-                          </a>
+                          <>
+                            <a
+                              href={smsLink(lead.phone, bodyDraft || currentDraft?.body || undefined) || undefined}
+                              title={bodyDraft ? 'Text it (for numbers not on WhatsApp)' : 'Draft a message first'}
+                              className={`px-3 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-1.5 transition-colors ${bodyDraft ? 'text-on-surface-variant border border-outline-variant hover:bg-surface-container-highest' : 'text-outline border border-outline-variant opacity-50 pointer-events-none'}`}
+                            >
+                              <span className="material-symbols-outlined text-[15px]">sms</span>
+                              SMS
+                            </a>
+                            <a
+                              href={waLink(lead.phone, bodyDraft || currentDraft?.body || undefined) || undefined}
+                              target="_blank" rel="noopener noreferrer"
+                              title={bodyDraft ? 'Opens WhatsApp with your drafted message' : 'Draft a message first, then open WhatsApp'}
+                              className={`px-4 py-2 rounded text-[11px] font-semibold uppercase tracking-widest flex items-center gap-2 transition-colors ${bodyDraft ? 'text-[#25D366] border border-[rgba(37,211,102,0.45)] hover:bg-[rgba(37,211,102,0.12)]' : 'text-outline border border-outline-variant opacity-50 pointer-events-none'}`}
+                            >
+                              <span className="material-symbols-outlined text-[16px]">chat</span>
+                              Open in WhatsApp
+                            </a>
+                          </>
                         ) : (
                           <span className="text-[11px] font-semibold uppercase tracking-widest text-outline inline-flex items-center gap-1">
                             <span className="material-symbols-outlined text-[15px]">info</span>
@@ -767,8 +796,8 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                       )}
                       <button
                         onClick={handleGenerate}
-                        disabled={!hasAnalysis || generatingOutreach || contactBlocked}
-                        title={contactBlocked ? contact.reason : (hasAnalysis ? '' : 'Analyze the lead first')}
+                        disabled={generatingOutreach || contactBlocked}
+                        title={contactBlocked ? contact.reason : (!hasAnalysis && lead.hasWebsite ? 'Tip: Analyze first for a sharper, audit-based pitch' : '')}
                         className="bg-primary-container hover:bg-primary text-white px-5 py-2 rounded text-[11px] font-semibold uppercase tracking-widest transition-all shadow-[0_0_15px_rgba(73,75,214,0.3)] flex items-center gap-2 disabled:opacity-40 disabled:cursor-not-allowed"
                       >
                         <span className={`material-symbols-outlined text-[16px] ${generatingOutreach ? 'animate-spin' : ''}`}>

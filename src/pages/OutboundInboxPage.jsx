@@ -79,12 +79,35 @@ function MessageBubble({ message }) {
           {message.subject && <div className="text-on-surface font-semibold mb-2">{message.subject}</div>}
           <div className="whitespace-pre-wrap">{message.body}</div>
         </div>
-        {message.repliedAt && (
+
+        {/* Inbound result: a genuine reply (show what they said) or a bounce (address didn't exist). */}
+        {message.status === 'BOUNCED' ? (
+          <div className="mt-3 p-4 rounded-2xl border border-[rgba(255,138,138,0.3)] bg-[rgba(255,138,138,0.08)]">
+            <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-error mb-1.5">
+              <span className="material-symbols-outlined text-[16px]">error</span>
+              Didn’t deliver — address or domain not found
+            </div>
+            {message.replySnippet && (
+              <div className="text-[12px] text-on-surface-variant whitespace-pre-wrap line-clamp-4">{message.replySnippet}</div>
+            )}
+            <div className="text-[11px] text-outline mt-1.5">
+              We’ve stopped emailing this address and removed it from the lead — reach them by phone or WhatsApp instead.
+            </div>
+          </div>
+        ) : message.replySnippet ? (
+          <div className="mt-3 ml-6 p-4 rounded-2xl rounded-tl-sm border border-[rgba(52,211,153,0.25)] bg-[rgba(52,211,153,0.06)]">
+            <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-success mb-1.5">
+              <span className="material-symbols-outlined text-[16px]">mark_email_read</span>
+              {message.replyFrom || 'They'} replied {message.repliedAt ? relativeTime(message.repliedAt) : ''}
+            </div>
+            <div className="text-[13px] text-on-surface whitespace-pre-wrap">{message.replySnippet}</div>
+          </div>
+        ) : message.repliedAt ? (
           <div className="mt-2 inline-flex items-center gap-1.5 text-[12px] text-success">
             <span className="material-symbols-outlined text-[16px]">mark_email_read</span>
             Lead replied {relativeTime(message.repliedAt)}
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

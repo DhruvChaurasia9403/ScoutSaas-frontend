@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useSession } from '../context/SessionContext';
 import { mapLead } from '../hooks/useLeads';
@@ -18,9 +18,6 @@ const COLUMNS = [
   { key: 'LOST', label: 'Lost', dot: 'bg-error' },
 ];
 
-// Stages where firing first-touch outreach makes sense (not Won/Lost).
-const SENDABLE_STAGES = new Set(['NEW', 'CONTACTED', 'QUALIFIED', 'PROPOSAL_SENT']);
-
 export default function PipelinePage() {
   const { activeOrg } = useSession();
   const orgId = activeOrg?.organizationId;
@@ -30,7 +27,6 @@ export default function PipelinePage() {
   const [selectedLead, setSelectedLead] = useState(null);
   const [dragId, setDragId] = useState(null);
   const [overStage, setOverStage] = useState(null);
-  const bulkRef = useRef(null);
 
   const load = useCallback(async () => {
     if (!orgId) return;
@@ -100,8 +96,8 @@ export default function PipelinePage() {
           </div>
         )}
 
-        {/* Background auto-sender — its idle CTA covers "all stages"; columns trigger a single stage via the ref. */}
-        <BulkSendPanel ref={bulkRef} />
+        {/* Background auto-sender — choose the audience (saved / has-website / has-phone…) + how many. */}
+        <BulkSendPanel />
       </div>
 
       {/* Board */}
@@ -126,18 +122,7 @@ export default function PipelinePage() {
                   <div className="flex items-center gap-2 px-4 py-3 border-b border-outline-variant shrink-0">
                     <span className={`w-2 h-2 rounded-full ${col.dot}`} />
                     <span className="text-[13px] font-bold text-on-surface">{col.label}</span>
-                    <div className="ml-auto flex items-center gap-1.5">
-                      {SENDABLE_STAGES.has(col.key) && items.length > 0 && (
-                        <button
-                          onClick={() => bulkRef.current?.open(col.key)}
-                          title={`Auto-send outreach to ${col.label}`}
-                          className="inline-flex items-center justify-center w-6 h-6 rounded-full text-on-surface-variant hover:text-primary hover:bg-[rgba(99,102,241,0.1)] transition-all"
-                        >
-                          <span className="material-symbols-outlined text-[16px]">bolt</span>
-                        </button>
-                      )}
-                      <span className="text-[11px] font-mono text-on-surface-variant bg-surface-container-high rounded-full px-2 py-0.5">{items.length}</span>
-                    </div>
+                    <span className="ml-auto text-[11px] font-mono text-on-surface-variant bg-surface-container-high rounded-full px-2 py-0.5">{items.length}</span>
                   </div>
 
                   <div className="flex-1 overflow-y-auto p-3 flex flex-col gap-3 min-h-0">

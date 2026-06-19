@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useSession } from '../../context/SessionContext';
 import { api } from '../../lib/api';
@@ -17,53 +17,82 @@ function Warn({ children }) {
   );
 }
 
-const STAGE_OPTIONS = [
-  { value: '', label: 'All stages' },
-  { value: 'NEW', label: 'New' },
-  { value: 'CONTACTED', label: 'Contacted' },
-  { value: 'QUALIFIED', label: 'Qualified' },
-  { value: 'PROPOSAL_SENT', label: 'Proposal sent' },
-  { value: 'WON', label: 'Won' },
-  { value: 'LOST', label: 'Lost' },
-];
-
-/**
- * Explain a "0 to send" preview so it's never a mystery. The auto-sender only sends a
- * genuine FIRST email — so it skips leads with no email, and leads we've already emailed.
- * NB: dragging a card to the CONTACTED column by hand does NOT send anything, so those
- * leads are still "awaiting their first email" here unless an email actually went out.
- */
-function emptyReason(p, stage) {
-  const where = stage ? 'in this stage' : 'in your roster';
-  if (p.withoutEmail > 0 && p.alreadyEmailed === 0) {
-    return `The ${p.withoutEmail} lead${p.withoutEmail === 1 ? '' : 's'} ${where} ${p.withoutEmail === 1 ? 'has' : 'have'} no email address — reach them by phone or WhatsApp from each lead instead.`;
-  }
-  if (p.alreadyEmailed > 0 && p.withoutEmail === 0) {
-    return `You've already emailed everyone ${where}. (Moving a card to “Contacted” by hand doesn't send anything — this only sends real first emails.)`;
-  }
-  if (p.alreadyEmailed > 0 && p.withoutEmail > 0) {
-    return `Nothing new to send ${where}: ${p.withoutEmail} ${p.withoutEmail === 1 ? 'has' : 'have'} no email, ${p.alreadyEmailed} already emailed.`;
-  }
-  return `No leads ${where} yet — run a search or pick another stage.`;
+/** Build the API audience payload from the modal's local filter state. */
+function toAudience(f) {
+  return {
+    savedOnly: f.savedOnly,
+    hasPhone: f.hasPhone ? true : null,
+    hasWebsite: f.website === 'yes' ? true : f.website === 'no' ? false : null,
+    limit: f.limit ? Number(f.limit) : null,
+  };
 }
 
-function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted }) {
+/**
+ * Explain a "0 to send" preview so it's never a mystery. The auto-sender only sends a genuine
+ * FIRST email, so it always skips leads with no email and leads we've already emailed. (Dragging
+ * a card to "Contacted" by hand doesn't send anything, so such a lead is still sendable here.)
+ */
+function emptyReason(p) {
+  if (p.withoutEmail > 0 && p.alreadyEmailed === 0) {
+    return `The ${p.withoutEmail} matching business${p.withoutEmail === 1 ? '' : 'es'} ${p.withoutEmail === 1 ? 'has' : 'have'} no email — reach them by phone or WhatsApp from each lead instead.`;
+  }
+  if (p.alreadyEmailed > 0 && p.withoutEmail === 0) {
+    return `You've already emailed every business matching these filters.`;
+  }
+  if (p.alreadyEmailed > 0 && p.withoutEmail > 0) {
+    return `Nothing new to send: ${p.withoutEmail} ${p.withoutEmail === 1 ? 'has' : 'have'} no email, ${p.alreadyEmailed} already emailed.`;
+  }
+  return `No businesses match these filters — loosen them or run a search first.`;
+}
+
+const WEBSITE_OPTIONS = [
+  { value: 'any', label: 'Any' },
+  { value: 'yes', label: 'Has site' },
+  { value: 'no', label: 'No site' },
+];
+
+function Toggle({ checked, onChange, children }) {
+  return (
+    <label className="flex items-center gap-2.5 text-[13px] text-on-surface-variant cursor-pointer select-none py-1.5">
+      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-[#6366F1] w-4 h-4" />
+      {children}
+    </label>
+  );
+}
+
+function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
+  const [filters, setFilters] = useState({ savedOnly: false, hasPhone: false, website: 'any', limit: '25' });
   const [preview, setPreview] = useState(null);
+  const [loadingPreview, setLoadingPreview] = useState(true);
   const [notify, setNotify] = useState(true);
-  const [stage, setStage] = useState(initialStage || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState(null);
 
+  const set = (partial) => setFilters((prev) => ({ ...prev, ...partial }));
+
+  // Re-price whenever the audience changes (debounced so typing in the limit box doesn't spam the API).
+  const audienceKey = useMemo(
+    () => JSON.stringify(toAudience(filters)),
+    [filters],
+  );
   useEffect(() => {
-    setPreview(null);
-    api.bulkPreview(orgId, stage || undefined).then(setPreview).catch(() => setError('Could not load the preview.'));
-  }, [orgId, stage]);
+    let alive = true;
+    setLoadingPreview(true);
+    const t = setTimeout(() => {
+      api.bulkPreview(orgId, toAudience(filters))
+        .then((p) => { if (alive) { setPreview(p); setError(null); } })
+        .catch(() => { if (alive) setError('Could not load the preview.'); })
+        .finally(() => { if (alive) setLoadingPreview(false); });
+    }, 350);
+    return () => { alive = false; clearTimeout(t); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orgId, audienceKey]);
 
   async function start() {
     setBusy(true);
     setError(null);
     try {
-      onStarted(await api.startBulkSend(orgId, notify, stage || undefined));
+      onStarted(await api.startBulkSend(orgId, notify, toAudience(filters)));
     } catch (e) {
       setError(e.message || 'Could not start the auto-send.');
       setBusy(false);
@@ -73,63 +102,105 @@ function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted
   const noGmail = preview && !preview.gmailConnected;
   const nothing = preview && preview.eligible === 0;
   const lowBalance = preview && preview.balance < preview.estimatedCredits;
+  const capped = preview && preview.matching > preview.eligible;
 
-  // Portal to <body>: this modal opens from the Pipeline/Lead-Engine content, whose
-  // ancestors use transforms/backdrop-filters — those make position:fixed resolve to the
-  // ancestor box, not the viewport, so without a portal the overlay only covers part of the page.
+  // Portal to <body>: ancestors use transforms/backdrop-filters, which would otherwise trap position:fixed.
   return createPortal(
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md glass-panel-elevated bg-surface-container-low border border-outline-variant rounded-2xl p-7"
+        className="w-full max-w-md glass-panel-elevated bg-surface-container-low border border-outline-variant rounded-2xl p-7 max-h-[92vh] overflow-y-auto"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 mb-1">
           <span className="material-symbols-outlined text-secondary text-[20px]">forward_to_inbox</span>
           <h3 className="text-[17px] font-bold">Auto-send outreach</h3>
         </div>
+        <p className="text-[12px] text-outline mb-4">
+          We audit + send a personalised first email — from your Gmail — to businesses awaiting outreach. Already-emailed and closed leads are skipped automatically.
+        </p>
 
         {!entitled && (
-          <div className="flex items-start gap-2.5 mt-3 px-3.5 py-3 rounded-xl border border-secondary/30 bg-secondary/10 text-secondary text-[13px]">
+          <div className="flex items-start gap-2.5 mb-4 px-3.5 py-3 rounded-xl border border-secondary/30 bg-secondary/10 text-secondary text-[13px]">
             <span className="material-symbols-outlined text-[18px] mt-px">workspace_premium</span>
             <span>
-              Bulk auto-send is a <strong>Pro</strong> feature{planName ? ` (you're on ${planName})` : ''}. You can send leads one-by-one
-              from each lead, or upgrade to send to your whole roster at once.
+              Bulk auto-send is a <strong>Pro</strong> feature{planName ? ` (you're on ${planName})` : ''}. You can still send leads one-by-one from each lead, or upgrade to send in bulk.
             </span>
           </div>
         )}
 
-        <label className="block text-[11px] font-semibold uppercase tracking-widest text-outline mt-3 mb-1.5">Send to leads in</label>
-        <select
-          value={stage}
-          onChange={(e) => setStage(e.target.value)}
-          className="w-full bg-surface-container-low border border-outline-variant rounded-lg px-3 py-2 text-[13px] text-on-surface focus:border-primary outline-none"
-        >
-          {STAGE_OPTIONS.map((o) => (
-            <option key={o.value} value={o.value}>{o.label}</option>
-          ))}
-        </select>
+        {/* Audience */}
+        <div className="rounded-xl border border-outline-variant bg-surface p-4">
+          <div className="text-[11px] font-semibold uppercase tracking-widest text-outline mb-2">Who to send to</div>
+          <Toggle checked={filters.savedOnly} onChange={(v) => set({ savedOnly: v })}>
+            Only saved (starred) leads
+          </Toggle>
+          <Toggle checked={filters.hasPhone} onChange={(v) => set({ hasPhone: v })}>
+            Only businesses that also have a phone
+          </Toggle>
+          <div className="flex items-center justify-between gap-2 py-1.5">
+            <span className="text-[13px] text-on-surface-variant">Website</span>
+            <div className="inline-flex rounded-lg border border-outline-variant overflow-hidden">
+              {WEBSITE_OPTIONS.map((o) => (
+                <button
+                  key={o.value}
+                  type="button"
+                  onClick={() => set({ website: o.value })}
+                  className={`px-3 py-1 text-[12px] font-medium transition-colors ${
+                    filters.website === o.value ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container-high'
+                  }`}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-outline-variant">
+            <span className="text-[13px] text-on-surface-variant">Send to at most</span>
+            <div className="inline-flex items-center gap-1.5">
+              <input
+                type="number"
+                min="1"
+                max="200"
+                value={filters.limit}
+                onChange={(e) => set({ limit: e.target.value.replace(/[^0-9]/g, '') })}
+                placeholder="all"
+                className="w-20 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 text-[13px] text-on-surface text-right focus:border-primary outline-none"
+              />
+              <span className="text-[12px] text-outline">businesses</span>
+            </div>
+          </div>
+          <p className="text-[11px] text-outline mt-1.5">A usable email is required to send — leads without one are reached by phone/WhatsApp instead.</p>
+        </div>
 
-        {!preview ? (
+        {/* Preview */}
+        {loadingPreview && !preview ? (
           <div className="py-8 flex justify-center">
             <span className="material-symbols-outlined animate-spin text-primary">progress_activity</span>
           </div>
-        ) : (
+        ) : preview ? (
           <>
-            <p className="text-sm text-on-surface-variant my-3 leading-relaxed">
-              We'll audit and send a first email to <strong>{preview.eligible}</strong> business{preview.eligible === 1 ? '' : 'es'}{' '}
-              awaiting outreach{stage ? ' in this stage' : ''} — about <strong>{preview.estimatedCredits} credits</strong>, from your Gmail.
-              It runs in the background; Gmail caps sends at ~40/day, so large batches finish over a couple of days.
+            <div className={`mt-4 flex items-baseline justify-between ${loadingPreview ? 'opacity-50' : ''}`}>
+              <div>
+                <span className="text-[28px] font-extrabold text-on-surface leading-none">{preview.eligible}</span>
+                <span className="text-[13px] text-on-surface-variant ml-2">will be emailed</span>
+              </div>
+              <span className="text-[12px] text-outline">≈ {preview.estimatedCredits} credits</span>
+            </div>
+            <p className="text-[12px] text-on-surface-variant mt-1.5 leading-relaxed">
+              {capped
+                ? `${preview.matching} businesses match — sending to the first ${preview.eligible} (your cap). `
+                : ''}
+              Runs in the background; Gmail caps sends at ~40/day, so large batches finish over a couple of days.
             </p>
-            {/* Always show what's being skipped, so the count is transparent. */}
             {!nothing && (preview.withoutEmail > 0 || preview.alreadyEmailed > 0) && (
-              <p className="text-[12px] text-outline -mt-1 mb-2">
+              <p className="text-[12px] text-outline mt-1">
                 Skipping{preview.withoutEmail > 0 ? ` ${preview.withoutEmail} with no email` : ''}
                 {preview.withoutEmail > 0 && preview.alreadyEmailed > 0 ? ' ·' : ''}
                 {preview.alreadyEmailed > 0 ? ` ${preview.alreadyEmailed} already emailed` : ''}.
               </p>
             )}
             {noGmail && <Warn>Connect your Gmail first (Profile → Email sending).</Warn>}
-            {nothing && <Warn>{emptyReason(preview, stage)}</Warn>}
+            {nothing && <Warn>{emptyReason(preview)}</Warn>}
             {lowBalance && !nothing && (
               <Warn>Your balance ({preview.balance}) is below the estimate — the run will pause when credits run out.</Warn>
             )}
@@ -144,7 +215,7 @@ function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted
               </button>
               <button
                 onClick={start}
-                disabled={busy || noGmail || nothing || !entitled}
+                disabled={busy || noGmail || nothing || !entitled || loadingPreview}
                 title={!entitled ? 'Upgrade to Pro to use bulk auto-send' : undefined}
                 className="btn-primary px-6 py-2.5 rounded-full text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40 disabled:cursor-not-allowed"
               >
@@ -152,6 +223,8 @@ function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted
               </button>
             </div>
           </>
+        ) : (
+          error && <p className="text-[13px] text-error mt-4">{error}</p>
         )}
       </div>
     </div>,
@@ -160,24 +233,19 @@ function BulkModal({ orgId, initialStage, entitled, planName, onClose, onStarted
 }
 
 /**
- * Entry point + live progress for the background bulk auto-sender. Exposes an
- * imperative `open(stage)` via ref so other surfaces (e.g. the Pipeline board's
- * per-column buttons) can launch the send modal pre-seeded to a specific stage.
- * Pass `hideIdleCard` to render only the modal + active/done states (no CTA card).
+ * Entry point + live progress for the background bulk auto-sender. Exposes an imperative
+ * `open()` via ref so other surfaces can launch the audience modal. Pass `hideIdleCard`
+ * to render only the modal + active/done states (no CTA card).
  */
-const BulkSendPanel = forwardRef(function BulkSendPanel({ initialStage = null, hideIdleCard = false }, ref) {
+const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }, ref) {
   const { activeOrg, refreshCredits, hasFeature, subscription } = useSession();
   const orgId = activeOrg?.organizationId;
   const bulkEntitled = hasFeature('BULK');
   const [job, setJob] = useState(null);
   const [showModal, setShowModal] = useState(false);
-  const [modalStage, setModalStage] = useState(initialStage);
   const timer = useRef(null);
 
-  function openModal(stage) {
-    setModalStage(stage ?? null);
-    setShowModal(true);
-  }
+  const openModal = () => setShowModal(true);
   useImperativeHandle(ref, () => ({ open: openModal }), []);
 
   async function refresh() {
@@ -237,12 +305,12 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ initialStage = null, h
             <div>
               <div className="text-[14px] font-semibold text-on-surface">Auto-send outreach to your roster</div>
               <div className="text-[12px] text-outline">
-                We audit + send a first email to every business awaiting outreach, from your Gmail. ~2 credits each.
+                Pick who to reach (saved, with a website, with a phone…) and how many — we audit + send a first email from your Gmail. ~2 credits each.
               </div>
             </div>
           </div>
           <button
-            onClick={() => openModal(initialStage)}
+            onClick={openModal}
             className="btn-primary px-5 py-2.5 rounded-full text-[12px] font-semibold uppercase tracking-widest inline-flex items-center gap-2 shrink-0"
           >
             <span className="material-symbols-outlined text-[18px]">send</span> Auto-send
@@ -288,7 +356,6 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ initialStage = null, h
       {showModal && (
         <BulkModal
           orgId={orgId}
-          initialStage={modalStage}
           entitled={bulkEntitled}
           planName={subscription?.planName}
           onClose={() => setShowModal(false)}

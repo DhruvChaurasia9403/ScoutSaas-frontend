@@ -415,6 +415,13 @@ export const api = {
   changeMemberRole(organizationId, userId, role) {
     return request(`/orgs/${organizationId}/team/members/${userId}/role`, { method: 'PATCH', body: { role } });
   },
+  setMemberName(organizationId, userId, name) {
+    return request(`/orgs/${organizationId}/team/members/${userId}/name`, { method: 'PATCH', body: { name } });
+  },
+  // Push an in-app notification to one member (userId set) or the whole team (userId null).
+  notifyTeam(organizationId, { userId = null, title, message }) {
+    return request(`/orgs/${organizationId}/team/notify`, { method: 'POST', body: { userId, title, message } });
+  },
   leaveWorkspace(organizationId) {
     return request(`/orgs/${organizationId}/team/leave`, { method: 'POST' });
   },

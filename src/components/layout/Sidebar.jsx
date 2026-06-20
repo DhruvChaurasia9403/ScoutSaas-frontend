@@ -60,10 +60,13 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
     api.getSubscription(orgId).then(setPlan).catch(() => {});
   }, [activeOrg?.organizationId]);
 
-  // Team performance is an Agency/Scale capability — show it only when the plan unlocks it.
+  // The agency/scale team Admin console — only for the workspace OWNER/ADMIN (agents never see it),
+  // and only when the plan unlocks it. Distinct from the platform-operator "Admin (Platform)".
+  const orgRole = activeOrg?.role;
+  const canManageTeam = hasFeature?.('TEAM_ANALYTICS') && (orgRole === 'OWNER' || orgRole === 'ADMIN');
   const navItems = [
     ...NAV_ITEMS,
-    ...(hasFeature?.('TEAM_ANALYTICS') ? [{ to: '/performance', label: 'Performance', icon: 'leaderboard' }] : []),
+    ...(canManageTeam ? [{ to: '/performance', label: 'Admin', icon: 'shield_person' }] : []),
     ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Admin (Platform)', icon: 'shield_person' }] : []),
   ];
   const multiOrg = activeOrg && (organizations?.length || 0) > 1;

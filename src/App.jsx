@@ -5,6 +5,7 @@ import { ThemeProvider } from './context/ThemeContext';
 import ThemeToggle from './components/ui/ThemeToggle';
 import BrandMark from './components/ui/BrandMark';
 import Sidebar from './components/layout/Sidebar';
+import NotificationBell from './components/layout/NotificationBell';
 import LeadEnginePage from './pages/LeadEnginePage';
 import PipelinePage from './pages/PipelinePage';
 import SavedLeadsPage from './pages/SavedLeadsPage';
@@ -85,7 +86,10 @@ function AppShell() {
             <BrandMark size={28} className="rounded-lg" />
             <span className="text-[15px] font-extrabold tracking-tight">ScoutSaaS</span>
           </div>
-          <ThemeToggle className="ml-auto" />
+          <div className="ml-auto flex items-center gap-0.5">
+            <NotificationBell />
+            <ThemeToggle />
+          </div>
         </header>
 
         <RenewalBanner />

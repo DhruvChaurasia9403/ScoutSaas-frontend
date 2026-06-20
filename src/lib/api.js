@@ -330,6 +330,23 @@ export const api = {
   cancelBulkSend(organizationId, jobId) {
     return request(`/orgs/${organizationId}/bulk-send/${jobId}/cancel`, { method: 'POST' });
   },
+  // ── Notifications (in-app feed) ───────────────────────────────────────────────
+  alertSummary() {
+    // { unread: number, byCategory: { ACCOUNT: n, OUTREACH: n, ... } }
+    return request('/alerts/summary');
+  },
+  alertList(category, page = 0) {
+    const qs = new URLSearchParams({ page });
+    if (category) qs.set('category', category);
+    return request(`/alerts?${qs.toString()}`);
+  },
+  alertMarkRead(id) {
+    return request(`/alerts/${id}/read`, { method: 'POST' });
+  },
+  alertMarkAllRead(category) {
+    const qs = category ? `?category=${category}` : '';
+    return request(`/alerts/read-all${qs}`, { method: 'POST' });
+  },
   adminOrgDetail(orgId) {
     return request(`/admin/orgs/${orgId}`);
   },

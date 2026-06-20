@@ -6,6 +6,7 @@ import BuyCreditsModal from '../billing/BuyCreditsModal';
 import CreditMeter from '../credits/CreditMeter';
 import ThemeToggle from '../ui/ThemeToggle';
 import BrandMark from '../ui/BrandMark';
+import NotificationBell from './NotificationBell';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Lead Engine', icon: 'rocket_launch', end: true },
@@ -83,7 +84,11 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
           <h1 className="text-[17px] font-extrabold text-on-surface tracking-tight">ScoutSaaS</h1>
           <p className="font-mono text-[9.5px] text-primary mt-1 opacity-80 uppercase tracking-[0.22em]">Lead Engine</p>
         </div>
-        <ThemeToggle className="ml-auto" />
+        <div className="ml-auto flex items-center gap-0.5">
+          {/* Bell here serves desktop (the rail is always visible); mobile uses the top-bar bell. */}
+          <NotificationBell className="hidden lg:flex" />
+          <ThemeToggle />
+        </div>
         <button
           onClick={onClose}
           aria-label="Close menu"

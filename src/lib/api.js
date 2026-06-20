@@ -79,11 +79,11 @@ export const api = {
   // register/forgot/resend return a generic { message } (never reveal if the email
   // exists). login/verify/reset/changePassword return { accessToken, expiresIn } and
   // set the refresh cookie — the caller stores the access token via setAccessToken.
-  registerWithEmail(email, name, password, turnstileToken) {
-    return request('/auth/register', { method: 'POST', auth: false, body: { email, name, password, turnstileToken } });
+  registerWithEmail(email, name, password, website) {
+    return request('/auth/register', { method: 'POST', auth: false, body: { email, name, password, website } });
   },
-  loginWithEmail(email, password, turnstileToken) {
-    return request('/auth/login', { method: 'POST', auth: false, body: { email, password, turnstileToken } });
+  loginWithEmail(email, password, website) {
+    return request('/auth/login', { method: 'POST', auth: false, body: { email, password, website } });
   },
   verifyEmail(token) {
     return request('/auth/verify-email', { method: 'POST', auth: false, body: { token } });
@@ -270,8 +270,28 @@ export const api = {
   getAnalytics(organizationId) {
     return request(`/orgs/${organizationId}/analytics/dashboard`);
   },
+  // Team performance (Agency/Scale): { dashboard, members:[{userId,name,role,sent,replied,replyRatePct,creditsUsed}] }.
+  teamPerformance(organizationId) {
+    return request(`/orgs/${organizationId}/analytics/performance`);
+  },
   adminStats() {
     return request('/admin/stats');
+  },
+  adminMailControl() {
+    return request('/admin/mail-control'); // { emailsPaused }
+  },
+  adminSetMailPaused(paused) {
+    return request('/admin/mail-control', { method: 'POST', body: { paused } });
+  },
+  // ── Feedback / reviews ────────────────────────────────────────────────────────
+  submitFeedback(rating, comment, organizationId) {
+    return request('/feedback', { method: 'POST', body: { rating, comment, organizationId: organizationId || null } });
+  },
+  adminFeedback() {
+    return request('/admin/feedback'); // { summary:{count,averageRating}, items:[...] }
+  },
+  adminPublishFeedback(id, published) {
+    return request(`/admin/feedback/${id}/publish`, { method: 'POST', body: { published } });
   },
   adminListOrgs(q) {
     const qs = q && q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
@@ -300,11 +320,11 @@ export const api = {
     return request('/referrals/claim', { method: 'POST', body: { code } });
   },
   // ── Bulk auto-send ──────────────────────────────────────────────────────────
-  // audience: { savedOnly?, hasPhone?, hasWebsite?, limit?, stage? } — all optional.
+  // audience: { saved?, hasWebsite?, limit?, stage? } — saved/hasWebsite are tri-state
+  // (true / false / null=any); all optional.
   bulkPreview(organizationId, audience = {}) {
     const q = new URLSearchParams();
-    if (audience.savedOnly) q.set('savedOnly', 'true');
-    if (audience.hasPhone != null) q.set('hasPhone', audience.hasPhone);
+    if (audience.saved != null) q.set('saved', audience.saved);
     if (audience.hasWebsite != null) q.set('hasWebsite', audience.hasWebsite);
     if (audience.limit != null) q.set('limit', audience.limit);
     if (audience.stage) q.set('stage', audience.stage);
@@ -316,8 +336,7 @@ export const api = {
       method: 'POST',
       body: {
         notify,
-        savedOnly: audience.savedOnly || false,
-        hasPhone: audience.hasPhone ?? null,
+        saved: audience.saved ?? null,
         hasWebsite: audience.hasWebsite ?? null,
         limit: audience.limit ?? null,
         stage: audience.stage || null,
@@ -330,6 +349,23 @@ export const api = {
   },
   cancelBulkSend(organizationId, jobId) {
     return request(`/orgs/${organizationId}/bulk-send/${jobId}/cancel`, { method: 'POST' });
+  },
+  // ── Notifications (in-app feed) ───────────────────────────────────────────────
+  alertSummary() {
+    // { unread: number, byCategory: { ACCOUNT: n, OUTREACH: n, ... } }
+    return request('/alerts/summary');
+  },
+  alertList(category, page = 0) {
+    const qs = new URLSearchParams({ page });
+    if (category) qs.set('category', category);
+    return request(`/alerts?${qs.toString()}`);
+  },
+  alertMarkRead(id) {
+    return request(`/alerts/${id}/read`, { method: 'POST' });
+  },
+  alertMarkAllRead(category) {
+    const qs = category ? `?category=${category}` : '';
+    return request(`/alerts/read-all${qs}`, { method: 'POST' });
   },
   adminOrgDetail(orgId) {
     return request(`/admin/orgs/${orgId}`);

@@ -6,6 +6,8 @@ import BuyCreditsModal from '../billing/BuyCreditsModal';
 import CreditMeter from '../credits/CreditMeter';
 import ThemeToggle from '../ui/ThemeToggle';
 import BrandMark from '../ui/BrandMark';
+import NotificationBell from './NotificationBell';
+import FeedbackButton from './FeedbackButton';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Lead Engine', icon: 'rocket_launch', end: true },
@@ -20,16 +22,37 @@ const FOOTER_ITEMS = [
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
-function navClass({ isActive }) {
-  return isActive
-    ? 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-primary bg-[rgba(99,102,241,0.1)] border border-[rgba(99,102,241,0.25)]'
-    : 'flex items-center gap-3 px-5 py-2.5 mx-3 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface transition-all duration-200 border border-transparent';
+/** One nav row — consistent rhythm, a filled pill + left accent bar when active. */
+function NavItem({ to, label, icon, end, onClose }) {
+  return (
+    <NavLink
+      to={to}
+      end={end}
+      onClick={onClose}
+      className={({ isActive }) =>
+        `group relative flex items-center gap-3 mx-2.5 px-3 py-2.5 rounded-xl text-[14px] transition-all duration-200 ${
+          isActive
+            ? 'text-primary bg-[rgba(99,102,241,0.10)] font-semibold'
+            : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+        }`
+      }
+    >
+      {({ isActive }) => (
+        <>
+          {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary" />}
+          <span className={`material-symbols-outlined text-[21px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>
+          <span className="tracking-wide truncate">{label}</span>
+        </>
+      )}
+    </NavLink>
+  );
 }
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
-  const { user, activeOrg, organizations, setActiveOrg, credits, gmail, connectGmail, logout } = useSession();
+  const { user, activeOrg, organizations, setActiveOrg, credits, gmail, connectGmail, logout, hasFeature } = useSession();
   const [buyOpen, setBuyOpen] = useState(false);
   const [plan, setPlan] = useState(null);
+  const [logoSpin, setLogoSpin] = useState(false);
 
   useEffect(() => {
     const orgId = activeOrg?.organizationId;
@@ -37,22 +60,39 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
     api.getSubscription(orgId).then(setPlan).catch(() => {});
   }, [activeOrg?.organizationId]);
 
-  const navItems = user?.role === 'ADMIN'
-    ? [...NAV_ITEMS, { to: '/admin', label: 'Admin', icon: 'shield_person' }]
-    : NAV_ITEMS;
+  // Team performance is an Agency/Scale capability — show it only when the plan unlocks it.
+  const navItems = [
+    ...NAV_ITEMS,
+    ...(hasFeature?.('TEAM_ANALYTICS') ? [{ to: '/performance', label: 'Performance', icon: 'leaderboard' }] : []),
+    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Admin', icon: 'shield_person' }] : []),
+  ];
+  const multiOrg = activeOrg && (organizations?.length || 0) > 1;
 
   return (
     <nav
-      className={`fixed left-0 top-0 h-screen w-[264px] max-w-[85vw] bg-surface/95 backdrop-blur-sm border-r border-outline-variant flex flex-col py-6 z-50 overflow-y-auto transform transition-transform duration-300 ease-out lg:translate-x-0 ${open ? 'translate-x-0 shadow-[0_0_50px_rgba(20,20,20,0.18)]' : '-translate-x-full'}`}
+      className={`fixed left-0 top-0 h-screen w-[264px] max-w-[85vw] bg-surface/95 backdrop-blur-sm border-r border-outline-variant flex flex-col z-50 overflow-y-auto transform transition-transform duration-300 ease-out lg:translate-x-0 ${open ? 'translate-x-0 shadow-[0_0_50px_rgba(20,20,20,0.18)]' : '-translate-x-full'}`}
     >
-      {/* Logo + mobile close button */}
-      <div className="px-6 mb-7 flex items-center gap-3 shrink-0">
-        <BrandMark size={40} />
-        <div>
-          <h1 className="text-[18px] font-extrabold text-on-surface leading-none tracking-tight">ScoutSaaS</h1>
-          <p className="font-mono text-[10px] text-primary mt-1 opacity-80 uppercase tracking-[0.2em]">Lead Engine</p>
+      {/* ── Brand header ── */}
+      <div className="px-4 pt-5 pb-6 flex items-center gap-3 shrink-0">
+        <button
+          type="button"
+          onClick={() => setLogoSpin(true)}
+          aria-label="ScoutSaaS"
+          className="rounded-xl active:scale-90 transition-transform"
+        >
+          <span className={logoSpin ? 'logo-tap inline-block' : 'inline-block'} onAnimationEnd={() => setLogoSpin(false)}>
+            <BrandMark size={38} />
+          </span>
+        </button>
+        <div className="leading-none min-w-0">
+          <h1 className="text-[17px] font-extrabold text-on-surface tracking-tight">ScoutSaaS</h1>
+          <p className="font-mono text-[9.5px] text-primary mt-1 opacity-80 uppercase tracking-[0.22em]">Lead Engine</p>
         </div>
-        <ThemeToggle className="ml-auto" />
+        <div className="ml-auto flex items-center gap-0.5">
+          {/* Bell here serves desktop (the rail is always visible); mobile uses the top-bar bell. */}
+          <NotificationBell className="hidden lg:flex" />
+          <ThemeToggle />
+        </div>
         <button
           onClick={onClose}
           aria-label="Close menu"
@@ -62,108 +102,102 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
         </button>
       </div>
 
-      {/* Primary nav */}
-      <ul className="space-y-1 shrink-0">
-        {navItems.map(({ to, label, icon, end }) => (
-          <li key={to}>
-            <NavLink to={to} end={end} className={navClass} onClick={onClose}>
-              {({ isActive }) => (
-                <>
-                  <span className={`material-symbols-outlined text-[22px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>
-                  <span className={`text-[14px] tracking-wide ${isActive ? 'font-semibold' : ''}`}>{label}</span>
-                </>
-              )}
-            </NavLink>
-          </li>
+      {/* ── Primary nav ── */}
+      <ul className="space-y-0.5 shrink-0">
+        {navItems.map((item) => (
+          <li key={item.to}><NavItem {...item} onClose={onClose} /></li>
         ))}
       </ul>
 
-      {/* Account cluster — pinned to the bottom; the whole nav scrolls if the viewport is short */}
-      <div className="mt-auto pt-6 shrink-0">
-        {plan && (
-          <div className="px-3 mb-2">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant bg-surface-container-high rounded-full px-2.5 py-1">
-              <span className="material-symbols-outlined text-[13px] text-primary">workspace_premium</span>
+      {/* ── Account cluster (pinned to the bottom; scrolls on short viewports) ── */}
+      <div className="mt-auto pt-5">
+        {/* Plan + credits in one tidy card */}
+        <div className="mx-3 mb-3 rounded-2xl border border-outline-variant bg-surface-container-low p-3">
+          {plan && (
+            <div className="flex items-center gap-1.5 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
+              <span className="material-symbols-outlined text-[14px] text-primary">workspace_premium</span>
               {plan.planName} plan
-            </span>
-          </div>
-        )}
-        <div className="px-3 mb-4">
+            </div>
+          )}
           <CreditMeter balance={credits} onBuy={() => setBuyOpen(true)} compact />
         </div>
 
-        <ul className="space-y-1 mb-1">
-          {FOOTER_ITEMS.map(({ to, label, icon }) => (
-            <li key={to}>
-              <NavLink to={to} className={navClass} onClick={onClose}>
-                {({ isActive }) => (
-                  <>
-                    <span className={`material-symbols-outlined text-[20px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>
-                    <span className="text-[14px] tracking-wide">{label}</span>
-                  </>
-                )}
-              </NavLink>
-            </li>
+        {/* Secondary nav */}
+        <ul className="space-y-0.5">
+          {FOOTER_ITEMS.map((item) => (
+            <li key={item.to}><NavItem {...item} onClose={onClose} /></li>
           ))}
         </ul>
 
+        {/* Account */}
         {user && (
-          <div className="mx-4 mt-3 pt-4 border-t border-outline-variant">
-            <div className="px-2 mb-3">
-              <div className="text-sm font-semibold text-on-surface truncate">{user.name}</div>
-              <div className="text-[11px] text-outline truncate">{user.email}</div>
-              {activeOrg && (organizations?.length || 0) > 1 ? (
-                <select
-                  value={activeOrg.organizationId}
-                  onChange={(e) => setActiveOrg(e.target.value)}
-                  title="Switch workspace"
-                  className="mt-1.5 w-full bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 text-[11px] font-mono uppercase tracking-wider text-primary focus:border-primary outline-none"
-                >
-                  {organizations.map((o) => (
-                    <option key={o.organizationId} value={o.organizationId}>{o.name}</option>
-                  ))}
-                </select>
-              ) : activeOrg && (
-                <div className="font-mono text-[10px] text-primary uppercase tracking-wider mt-1 truncate">{activeOrg.name}</div>
-              )}
-              {gmail && (
-                <div className="mt-2">
-                  {gmail.connected ? (
-                    <div className="flex flex-col gap-1">
-                      <div className="inline-flex items-center gap-1 text-[11px] text-success font-mono" title={gmail.email}>
-                        <span className="material-symbols-outlined text-[14px]">mark_email_read</span>
-                        Gmail connected
-                      </div>
-                      {!gmail.canRead && (
-                        <button
-                          onClick={connectGmail}
-                          title="Grant read access so replies auto-stop follow-ups"
-                          className="inline-flex items-center gap-1 text-[10px] text-secondary hover:text-on-surface font-mono transition-colors text-left"
-                        >
-                          <span className="material-symbols-outlined text-[12px]">sync_problem</span>
-                          Enable reply detection
-                        </button>
-                      )}
-                    </div>
-                  ) : (
-                    <button
-                      onClick={connectGmail}
-                      className="inline-flex items-center gap-1 text-[11px] text-primary hover:text-on-surface font-mono transition-colors"
-                    >
-                      <span className="material-symbols-outlined text-[14px]">link</span>
-                      Connect Gmail
-                    </button>
-                  )}
-                </div>
-              )}
+          <div className="mx-3 mt-3 mb-4 pt-3 border-t border-outline-variant">
+            <div className="flex items-center gap-2.5 px-1">
+              <span className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-[#7C3AED] text-white flex items-center justify-center text-[14px] font-bold shrink-0">
+                {(user.name || user.email || '?')[0]?.toUpperCase()}
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-semibold text-on-surface truncate">{user.name}</div>
+                <div className="text-[11px] text-outline truncate">{user.email}</div>
+              </div>
+              <button
+                onClick={logout}
+                title="Sign out"
+                aria-label="Sign out"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-error/10 hover:text-error transition shrink-0"
+              >
+                <span className="material-symbols-outlined text-[19px]">logout</span>
+              </button>
             </div>
-            <button
-              onClick={logout}
-              className="w-full flex items-center gap-3 px-4 py-2.5 rounded-xl text-on-surface-variant hover:bg-surface-container-high hover:text-error transition-all duration-200"
-            >
-              <span className="material-symbols-outlined text-[20px]">logout</span>
-              <span className="text-[14px] tracking-wide">Sign out</span>
-            </button>
+
+            {multiOrg ? (
+              <select
+                value={activeOrg.organizationId}
+                onChange={(e) => setActiveOrg(e.target.value)}
+                title="Switch workspace"
+                className="mt-2.5 w-full bg-surface-container border border-outline-variant rounded-lg px-2.5 py-1.5 text-[11px] font-mono uppercase tracking-wider text-primary focus:border-primary outline-none"
+              >
+                {organizations.map((o) => (
+                  <option key={o.organizationId} value={o.organizationId}>{o.name}</option>
+                ))}
+              </select>
+            ) : activeOrg && (
+              <div className="mt-2 px-1 font-mono text-[10px] text-on-surface-variant uppercase tracking-wider truncate">{activeOrg.name}</div>
+            )}
+
+            {gmail && (
+              <div className="mt-2 px-1">
+                {gmail.connected ? (
+                  <div className="flex flex-col gap-1">
+                    <div className="inline-flex items-center gap-1 text-[11px] text-success font-mono" title={gmail.email}>
+                      <span className="material-symbols-outlined text-[14px]">mark_email_read</span>
+                      Gmail connected
+                    </div>
+                    {!gmail.canRead && (
+                      <button
+                        onClick={connectGmail}
+                        title="Grant read access so replies auto-stop follow-ups"
+                        className="inline-flex items-center gap-1 text-[10px] text-secondary hover:text-on-surface font-mono transition-colors text-left"
+                      >
+                        <span className="material-symbols-outlined text-[12px]">sync_problem</span>
+                        Enable reply detection
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <button
+                    onClick={connectGmail}
+                    className="inline-flex items-center gap-1 text-[11px] text-primary hover:text-on-surface font-mono transition-colors"
+                  >
+                    <span className="material-symbols-outlined text-[14px]">link</span>
+                    Connect Gmail
+                  </button>
+                )}
+              </div>
+            )}
+            <div className="mt-3 pt-3 border-t border-outline-variant">
+              <FeedbackButton />
+            </div>
           </div>
         )}
       </div>

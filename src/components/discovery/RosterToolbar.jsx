@@ -42,7 +42,9 @@ export default function RosterToolbar({
   }
 
   const toggle = (key) => setFilter(key, filters[key] ? null : true);
-  const anyFilter = filters.stage || filters.hasEmail || filters.hasPhone || filters.hasWebsite || filters.city;
+  // "No website" is a distinct filter value (hasWebsite === false), so it toggles separately.
+  const toggleNoWebsite = () => setFilter('hasWebsite', filters.hasWebsite === false ? null : false);
+  const anyFilter = filters.stage || filters.hasEmail || filters.hasPhone || filters.hasWebsite != null || filters.city;
 
   if (selectedCount > 0) {
     // Contextual selection bar — takes over the toolbar while rows are picked.
@@ -69,9 +71,9 @@ export default function RosterToolbar({
     <div className="px-5 sm:px-6 py-3 border-b border-outline-variant flex items-center gap-x-3 gap-y-2.5 flex-wrap">
       {/* Filters */}
       <span className="text-[11px] font-mono uppercase tracking-wider text-outline mr-0.5">Filter</span>
-      <FilterPill active={!!filters.hasEmail} icon="mail" label="Has email" onClick={() => toggle('hasEmail')} />
+      <FilterPill active={filters.hasWebsite === false} icon="public_off" label="No website" onClick={toggleNoWebsite} />
+      <FilterPill active={!!filters.hasEmail} icon="mail" label="Has gmail" onClick={() => toggle('hasEmail')} />
       <FilterPill active={!!filters.hasPhone} icon="call" label="Has phone" onClick={() => toggle('hasPhone')} />
-      <FilterPill active={!!filters.hasWebsite} icon="language" label="Has website" onClick={() => toggle('hasWebsite')} />
 
       <div className="relative">
         <span className="material-symbols-outlined text-[16px] text-outline absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none">location_on</span>

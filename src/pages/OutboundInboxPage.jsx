@@ -34,6 +34,14 @@ function threadToLead(t) {
 
 function ThreadListItem({ thread, active, onClick }) {
   const latest = thread.messages?.[0];
+  // Prefer showing what came BACK (a reply or bounce) over our own last subject — that's what needs attention.
+  const inbound = thread.messages?.find((m) => m.replySnippet);
+  const previewClass = inbound
+    ? thread.status === 'BOUNCED' ? 'text-error/90' : 'text-success'
+    : 'text-on-surface-variant opacity-80';
+  const preview = inbound
+    ? `${thread.status === 'BOUNCED' ? '⚠ Bounced' : '↩ Replied'}: ${inbound.replySnippet}`
+    : (latest?.subject || latest?.body || 'No messages yet');
   return (
     <button
       onClick={onClick}
@@ -52,9 +60,7 @@ function ThreadListItem({ thread, active, onClick }) {
         <StatusBadge status={thread.status} />
         <StageBadge stage={thread.stage} />
       </div>
-      <p className="text-on-surface-variant text-[13px] line-clamp-2 opacity-80">
-        {latest?.subject || latest?.body || 'No messages yet'}
-      </p>
+      <p className={`text-[13px] line-clamp-2 ${previewClass}`}>{preview}</p>
     </button>
   );
 }
@@ -122,6 +128,7 @@ export default function OutboundInboxPage() {
   const [error, setError] = useState(null);
   const [activeId, setActiveId] = useState(null);
   const [query, setQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
   const [drawerLead, setDrawerLead] = useState(null);
 
   async function load() {
@@ -141,11 +148,28 @@ export default function OutboundInboxPage() {
 
   useEffect(() => { load(); /* on org */ }, [orgId]);
 
+  // Triage tabs: only show the ones that actually have threads (plus All).
+  const counts = useMemo(() => {
+    const c = { ALL: threads.length, REPLIED: 0, SENT: 0, BOUNCED: 0 };
+    threads.forEach((t) => { if (c[t.status] != null) c[t.status] += 1; });
+    return c;
+  }, [threads]);
+
+  const TABS = [
+    { key: 'ALL', label: 'All' },
+    { key: 'REPLIED', label: 'Replied' },
+    { key: 'SENT', label: 'Sent' },
+    { key: 'BOUNCED', label: 'Bounced' },
+  ].filter((t) => t.key === 'ALL' || counts[t.key] > 0);
+
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return threads;
-    return threads.filter((t) => t.company?.toLowerCase().includes(q) || t.contactEmail?.toLowerCase().includes(q));
-  }, [threads, query]);
+    return threads.filter((t) => {
+      if (statusFilter !== 'ALL' && t.status !== statusFilter) return false;
+      if (!q) return true;
+      return t.company?.toLowerCase().includes(q) || t.contactEmail?.toLowerCase().includes(q);
+    });
+  }, [threads, query, statusFilter]);
 
   const active = threads.find((t) => t.orgLeadId === activeId);
 
@@ -167,6 +191,24 @@ export default function OutboundInboxPage() {
               className="bg-transparent border-none outline-none text-on-surface placeholder:text-outline w-full text-[13px] focus:ring-0"
             />
           </div>
+          {TABS.length > 1 && (
+            <div className="flex items-center gap-1.5 mt-2.5 overflow-x-auto no-scrollbar">
+              {TABS.map((t) => (
+                <button
+                  key={t.key}
+                  onClick={() => setStatusFilter(t.key)}
+                  className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[12px] font-semibold transition-colors ${
+                    statusFilter === t.key
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {t.label}
+                  <span className={`text-[10px] ${statusFilter === t.key ? 'opacity-80' : 'opacity-60'}`}>{counts[t.key]}</span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <div className="overflow-y-auto flex-1 p-2 space-y-1">
           {loading ? (

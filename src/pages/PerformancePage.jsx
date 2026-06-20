@@ -210,8 +210,20 @@ function TeamManageCard({ orgId, team, isManager, workspaceName, onChanged, onRe
 
   useEffect(() => { setName(workspaceName || ''); }, [workspaceName]);
 
+  const [copiedInviteId, setCopiedInviteId] = useState(null);
+
   async function copyLink() {
     try { await navigator.clipboard.writeText(inviteLink); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
+  }
+
+  // Get a fresh shareable link for an EXISTING pending invite (rotates its token) and copy it.
+  async function copyInviteLink(invite) {
+    try {
+      const { token } = await api.reissueInviteLink(orgId, invite.id);
+      await navigator.clipboard.writeText(`${window.location.origin}/accept-invite?token=${token}`);
+      setCopiedInviteId(invite.id);
+      setTimeout(() => setCopiedInviteId(null), 1800);
+    } catch { /* ignore */ }
   }
 
   const seatsUsed = team?.seatsUsed ?? 0;
@@ -298,7 +310,12 @@ function TeamManageCard({ orgId, team, isManager, workspaceName, onChanged, onRe
               <li key={i.id} className="flex items-center justify-between py-2 gap-3">
                 <span className="text-[13px] text-on-surface-variant truncate">{i.email} · <span className="uppercase text-[11px]">{i.role}</span></span>
                 {isManager && (
-                  <button onClick={() => revoke(i.id)} className="text-[11px] font-semibold uppercase tracking-wider text-outline hover:text-error shrink-0">Revoke</button>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <button onClick={() => copyInviteLink(i)} className="inline-flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-primary hover:underline">
+                      <span className="material-symbols-outlined text-[14px]">link</span>{copiedInviteId === i.id ? 'Copied' : 'Copy link'}
+                    </button>
+                    <button onClick={() => revoke(i.id)} className="text-[11px] font-semibold uppercase tracking-wider text-outline hover:text-error">Revoke</button>
+                  </div>
                 )}
               </li>
             ))}

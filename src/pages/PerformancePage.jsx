@@ -45,9 +45,16 @@ export default function PerformancePage() {
   const { activeOrg, hasFeature, subscription } = useSession();
   const orgId = activeOrg?.organizationId;
   const entitled = hasFeature('TEAM_ANALYTICS');
+  const isOwner = activeOrg?.role === 'OWNER';
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+
+  async function saveCap(userId, value) {
+    const cap = value === '' ? null : Math.max(0, Number(value) || 0);
+    setData((d) => ({ ...d, members: d.members.map((m) => (m.userId === userId ? { ...m, monthlyCap: cap } : m)) }));
+    try { await api.setMemberCap(orgId, userId, cap); } catch { /* keep optimistic */ }
+  }
 
   const load = useCallback(async () => {
     if (!orgId || !entitled) { setLoading(false); return; }
@@ -102,7 +109,9 @@ export default function PerformancePage() {
             <div className="glass rounded-2xl overflow-hidden">
               <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between">
                 <h2 className="text-[15px] font-bold text-on-surface">By team member</h2>
-                <span className="text-[11px] font-mono text-outline uppercase tracking-wider">{members.length} seats</span>
+                <span className="text-[11px] font-mono text-outline uppercase tracking-wider">
+                  {members.length} seats{isOwner ? ' · set credit caps below' : ''}
+                </span>
               </div>
               {members.length === 0 ? (
                 <EmptyState icon="group" title="No team activity yet">
@@ -117,7 +126,8 @@ export default function PerformancePage() {
                         <th className="text-right font-medium px-3 py-2.5">Sent</th>
                         <th className="text-right font-medium px-3 py-2.5">Replied</th>
                         <th className="text-right font-medium px-3 py-2.5">Reply rate</th>
-                        <th className="text-right font-medium px-5 py-2.5">Credits used</th>
+                        <th className="text-right font-medium px-3 py-2.5">Credits used</th>
+                        <th className="text-right font-medium px-5 py-2.5">Cap / 30d</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -137,7 +147,23 @@ export default function PerformancePage() {
                           <td className="text-right px-3 py-3 font-mono text-on-surface">{m.sent}</td>
                           <td className="text-right px-3 py-3 font-mono text-success">{m.replied}</td>
                           <td className="text-right px-3 py-3 font-mono text-on-surface-variant">{m.replyRatePct}%</td>
-                          <td className="text-right px-5 py-3 font-mono text-secondary">{m.creditsUsed}</td>
+                          <td className="text-right px-3 py-3 font-mono text-secondary">{m.creditsUsed}</td>
+                          <td className="text-right px-5 py-3">
+                            {isOwner ? (
+                              <input
+                                type="number"
+                                min="0"
+                                defaultValue={m.monthlyCap ?? ''}
+                                placeholder="∞"
+                                onBlur={(e) => { if (String(m.monthlyCap ?? '') !== e.target.value) saveCap(m.userId, e.target.value); }}
+                                onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+                                title="Credits this member may spend per 30 days (blank = unlimited)"
+                                className="w-20 bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 text-[12px] font-mono text-right text-on-surface focus:border-primary outline-none"
+                              />
+                            ) : (
+                              <span className="font-mono text-on-surface-variant">{m.monthlyCap ?? '∞'}</span>
+                            )}
+                          </td>
                         </tr>
                       ))}
                     </tbody>

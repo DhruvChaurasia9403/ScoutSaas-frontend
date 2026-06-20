@@ -556,7 +556,7 @@ export default function AdminPage() {
         <header>
           <div className="flex items-center gap-2 mb-1">
             <span className="material-symbols-outlined text-primary text-[22px]">shield_person</span>
-            <span className="font-mono text-[11px] text-primary uppercase tracking-widest">Admin</span>
+            <span className="font-mono text-[11px] text-primary uppercase tracking-widest">Admin (Platform)</span>
           </div>
           <h1 className="text-[26px] font-bold text-on-surface">Platform console</h1>
         </header>

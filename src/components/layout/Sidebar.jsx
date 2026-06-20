@@ -64,7 +64,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
   const navItems = [
     ...NAV_ITEMS,
     ...(hasFeature?.('TEAM_ANALYTICS') ? [{ to: '/performance', label: 'Performance', icon: 'leaderboard' }] : []),
-    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Admin', icon: 'shield_person' }] : []),
+    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Admin (Platform)', icon: 'shield_person' }] : []),
   ];
   const multiOrg = activeOrg && (organizations?.length || 0) > 1;
 

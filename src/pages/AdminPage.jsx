@@ -188,6 +188,52 @@ function AdjustModal({ org, onClose, onAdjusted, onPlanChanged }) {
   );
 }
 
+// Operator kill-switch — pause/resume ALL outbound platform email (in-app notifications keep working).
+function MailControlCard() {
+  const [paused, setPaused] = useState(null);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => { api.adminMailControl().then((r) => setPaused(r.emailsPaused)).catch(() => setPaused(false)); }, []);
+
+  async function toggle() {
+    setBusy(true);
+    try {
+      const r = await api.adminSetMailPaused(!paused);
+      setPaused(r.emailsPaused);
+    } catch { /* ignore */ } finally { setBusy(false); }
+  }
+
+  return (
+    <section className="glass-panel rounded-2xl p-6">
+      <div className="flex items-center justify-between gap-4 flex-wrap">
+        <div className="flex items-start gap-2.5">
+          <span className={`material-symbols-outlined text-[20px] mt-0.5 ${paused ? 'text-error' : 'text-success'}`}>
+            {paused ? 'unsubscribe' : 'mark_email_read'}
+          </span>
+          <div>
+            <h2 className="text-[15px] font-bold text-on-surface">Outbound email</h2>
+            <p className="text-[12px] text-outline mt-0.5 max-w-md">
+              {paused === null ? 'Checking…'
+                : paused
+                  ? 'PAUSED — no platform emails are being sent. In-app notifications still work.'
+                  : 'Active — platform emails (welcome, receipts, renewals, broadcasts) are sending normally.'}
+            </p>
+          </div>
+        </div>
+        <button
+          onClick={toggle}
+          disabled={busy || paused === null}
+          className={`px-5 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest shrink-0 disabled:opacity-40 ${
+            paused ? 'bg-success/90 hover:bg-success text-white' : 'border border-error/40 text-error hover:bg-error/10'
+          }`}
+        >
+          {busy ? '…' : paused ? 'Resume emails' : 'Pause all emails'}
+        </button>
+      </div>
+    </section>
+  );
+}
+
 // Operator broadcast — emails a one-off announcement to every registered user.
 function BroadcastCard() {
   const [subject, setSubject] = useState('');
@@ -254,6 +300,74 @@ function BroadcastCard() {
           </button>
         </div>
       </div>
+    </section>
+  );
+}
+
+// Product reviews — private feedback today; publish toggles surface them as testimonials later.
+function FeedbackAdminCard() {
+  const [data, setData] = useState(null);
+  const [error, setError] = useState(null);
+
+  useEffect(() => {
+    api.adminFeedback().then(setData).catch((e) => setError(e.message));
+  }, []);
+
+  async function togglePublish(item) {
+    try {
+      await api.adminPublishFeedback(item.id, !item.published);
+      setData((d) => ({ ...d, items: d.items.map((i) => (i.id === item.id ? { ...i, published: !i.published } : i)) }));
+    } catch { /* ignore */ }
+  }
+
+  const items = data?.items || [];
+  return (
+    <section className="glass-panel rounded-2xl p-6">
+      <div className="flex items-center justify-between gap-2 mb-1">
+        <div className="flex items-center gap-2">
+          <span className="material-symbols-outlined text-primary text-[18px]">reviews</span>
+          <h2 className="text-[15px] font-bold text-on-surface">User feedback</h2>
+        </div>
+        {data?.summary && (
+          <span className="text-[12px] text-on-surface-variant inline-flex items-center gap-1">
+            <span className="material-symbols-outlined text-[15px] icon-filled text-secondary">star</span>
+            <strong className="text-on-surface">{data.summary.averageRating}</strong> · {data.summary.count} review{data.summary.count === 1 ? '' : 's'}
+          </span>
+        )}
+      </div>
+      <p className="text-[12px] text-outline mb-4">Private improvement feedback. “Publish” marks a review for use as a public testimonial later.</p>
+
+      {error ? (
+        <p className="text-error text-[13px]">{error}</p>
+      ) : items.length === 0 ? (
+        <p className="text-outline text-[13px]">No feedback yet.</p>
+      ) : (
+        <div className="flex flex-col gap-2 max-h-[420px] overflow-y-auto">
+          {items.map((f) => (
+            <div key={f.id} className="rounded-xl border border-outline-variant bg-surface-container-low p-3.5">
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <div className="flex items-center gap-0.5">
+                  {[1, 2, 3, 4, 5].map((n) => (
+                    <span key={n} className={`material-symbols-outlined text-[15px] ${f.rating >= n ? 'icon-filled text-secondary' : 'text-outline'}`}>star</span>
+                  ))}
+                </div>
+                <button
+                  onClick={() => togglePublish(f)}
+                  className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-1 rounded-full border transition-colors ${
+                    f.published
+                      ? 'border-success/40 text-success bg-success/10'
+                      : 'border-outline-variant text-on-surface-variant hover:text-on-surface'
+                  }`}
+                >
+                  {f.published ? 'Published' : 'Publish'}
+                </button>
+              </div>
+              {f.comment && <p className="text-[13px] text-on-surface whitespace-pre-wrap mb-1.5">{f.comment}</p>}
+              <div className="text-[11px] text-outline">{f.userName} · {f.userEmail}</div>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }
@@ -644,8 +758,14 @@ export default function AdminPage() {
             {/* ── Plans & offers ── */}
             <PricingAdmin />
 
+            {/* ── Email kill-switch ── */}
+            <MailControlCard />
+
             {/* ── Broadcast ── */}
             <BroadcastCard />
+
+            {/* ── User feedback ── */}
+            <FeedbackAdminCard />
 
             {/* ── Support tickets ── */}
             <section className="glass-panel rounded-2xl p-6">

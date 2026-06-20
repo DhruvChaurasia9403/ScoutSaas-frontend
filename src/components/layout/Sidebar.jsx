@@ -7,6 +7,7 @@ import CreditMeter from '../credits/CreditMeter';
 import ThemeToggle from '../ui/ThemeToggle';
 import BrandMark from '../ui/BrandMark';
 import NotificationBell from './NotificationBell';
+import FeedbackButton from './FeedbackButton';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Lead Engine', icon: 'rocket_launch', end: true },
@@ -194,6 +195,9 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
                 )}
               </div>
             )}
+            <div className="mt-3 pt-3 border-t border-outline-variant">
+              <FeedbackButton />
+            </div>
           </div>
         )}
       </div>

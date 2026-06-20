@@ -277,6 +277,22 @@ export const api = {
   adminStats() {
     return request('/admin/stats');
   },
+  adminMailControl() {
+    return request('/admin/mail-control'); // { emailsPaused }
+  },
+  adminSetMailPaused(paused) {
+    return request('/admin/mail-control', { method: 'POST', body: { paused } });
+  },
+  // ── Feedback / reviews ────────────────────────────────────────────────────────
+  submitFeedback(rating, comment, organizationId) {
+    return request('/feedback', { method: 'POST', body: { rating, comment, organizationId: organizationId || null } });
+  },
+  adminFeedback() {
+    return request('/admin/feedback'); // { summary:{count,averageRating}, items:[...] }
+  },
+  adminPublishFeedback(id, published) {
+    return request(`/admin/feedback/${id}/publish`, { method: 'POST', body: { published } });
+  },
   adminListOrgs(q) {
     const qs = q && q.trim() ? `?q=${encodeURIComponent(q.trim())}` : '';
     return request(`/admin/orgs${qs}`);

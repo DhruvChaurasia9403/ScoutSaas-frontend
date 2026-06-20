@@ -406,6 +406,10 @@ export const api = {
   revokeInvite(organizationId, inviteId) {
     return request(`/orgs/${organizationId}/team/invites/${inviteId}`, { method: 'DELETE' });
   },
+  // Re-issue a pending invite's link (rotates the token); returns { token }.
+  reissueInviteLink(organizationId, inviteId) {
+    return request(`/orgs/${organizationId}/team/invites/${inviteId}/link`, { method: 'POST' });
+  },
   removeTeamMember(organizationId, userId) {
     return request(`/orgs/${organizationId}/team/members/${userId}`, { method: 'DELETE' });
   },

@@ -97,7 +97,7 @@ export default function PipelinePage() {
         )}
 
         {/* Background auto-sender — choose the audience (saved / has-website / has-phone…) + how many. */}
-        <BulkSendPanel />
+        <BulkSendPanel onComplete={load} />
       </div>
 
       {/* Board */}

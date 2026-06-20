@@ -307,8 +307,11 @@ export const api = {
   adminGeo() {
     return request('/admin/geo');
   },
-  adminTickets() {
-    return request('/admin/tickets');
+  // { items:[...], counts:{OPEN,IN_PROGRESS,RESOLVED} } — paginated per status tab.
+  adminTickets(status, page = 0) {
+    const q = new URLSearchParams({ page });
+    if (status) q.set('status', status);
+    return request(`/admin/tickets?${q.toString()}`);
   },
   adminUpdateTicket(ticketId, status) {
     return request(`/admin/tickets/${ticketId}`, { method: 'PATCH', body: { status } });

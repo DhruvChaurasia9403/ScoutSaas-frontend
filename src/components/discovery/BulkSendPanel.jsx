@@ -243,7 +243,7 @@ function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
  * `open()` via ref so other surfaces can launch the audience modal. Pass `hideIdleCard`
  * to render only the modal + active/done states (no CTA card).
  */
-const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }, ref) {
+const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false, onComplete }, ref) {
   const { activeOrg, refreshCredits, hasFeature, subscription } = useSession();
   const orgId = activeOrg?.organizationId;
   const bulkEntitled = hasFeature('BULK');
@@ -251,6 +251,7 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }
   const [showModal, setShowModal] = useState(false);
   const [dismissedDoneId, setDismissedDoneId] = useState(null); // hide the "finished" banner once acked
   const timer = useRef(null);
+  const prevActiveRef = useRef(false); // tracks active→finished transitions to refresh the page's data
 
   const openModal = () => setShowModal(true);
   useImperativeHandle(ref, () => ({ open: openModal }), []);
@@ -272,6 +273,13 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }
   const status = job?.status;
   useEffect(() => {
     const active = status === 'RUNNING' || status === 'PAUSED';
+    // When a run finishes (active → DONE), reload the page's data so the new sends/contacted
+    // statuses show without a manual refresh.
+    if (prevActiveRef.current && status === 'DONE') {
+      refreshCredits?.();
+      onComplete?.();
+    }
+    prevActiveRef.current = active;
     if (active && !timer.current) {
       timer.current = setInterval(() => {
         refresh();

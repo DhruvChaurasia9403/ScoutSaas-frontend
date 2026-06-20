@@ -247,6 +247,7 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }
   const bulkEntitled = hasFeature('BULK');
   const [job, setJob] = useState(null);
   const [showModal, setShowModal] = useState(false);
+  const [dismissedDoneId, setDismissedDoneId] = useState(null); // hide the "finished" banner once acked
   const timer = useRef(null);
 
   const openModal = () => setShowModal(true);
@@ -298,6 +299,7 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }
 
   const active = status === 'RUNNING' || status === 'PAUSED';
   const done = status === 'DONE';
+  const showDone = done && (job.sent > 0 || job.failed > 0 || job.skipped > 0) && dismissedDoneId !== job.id;
   const progressPct = job?.total ? Math.round(((job.sent + job.skipped + job.failed) / job.total) * 100) : 0;
 
   return (
@@ -347,13 +349,21 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }
         </div>
       )}
 
-      {done && job.sent > 0 && (
+      {showDone && (
         <div className="flex items-center gap-3 px-5 py-3 glass rounded-xl border border-[rgba(52,211,153,0.2)] text-success text-sm">
           <span className="material-symbols-outlined text-[18px]">check_circle</span>
-          <span className="text-on-surface">
+          <span className="text-on-surface flex-1">
             Auto-send finished — {job.sent} sent{job.skipped ? `, ${job.skipped} skipped` : ''}
             {job.failed ? `, ${job.failed} failed` : ''}.
           </span>
+          <button
+            onClick={() => setDismissedDoneId(job.id)}
+            aria-label="Dismiss"
+            title="Dismiss"
+            className="-mr-1 w-7 h-7 flex items-center justify-center rounded-lg text-outline hover:text-on-surface hover:bg-surface-container-high transition shrink-0"
+          >
+            <span className="material-symbols-outlined text-[18px]">close</span>
+          </button>
         </div>
       )}
 

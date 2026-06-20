@@ -48,7 +48,7 @@ function NavItem({ to, label, icon, end, onClose }) {
 }
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
-  const { user, activeOrg, organizations, setActiveOrg, credits, gmail, connectGmail, logout } = useSession();
+  const { user, activeOrg, organizations, setActiveOrg, credits, gmail, connectGmail, logout, hasFeature } = useSession();
   const [buyOpen, setBuyOpen] = useState(false);
   const [plan, setPlan] = useState(null);
   const [logoSpin, setLogoSpin] = useState(false);
@@ -59,9 +59,12 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
     api.getSubscription(orgId).then(setPlan).catch(() => {});
   }, [activeOrg?.organizationId]);
 
-  const navItems = user?.role === 'ADMIN'
-    ? [...NAV_ITEMS, { to: '/admin', label: 'Admin', icon: 'shield_person' }]
-    : NAV_ITEMS;
+  // Team performance is an Agency/Scale capability — show it only when the plan unlocks it.
+  const navItems = [
+    ...NAV_ITEMS,
+    ...(hasFeature?.('TEAM_ANALYTICS') ? [{ to: '/performance', label: 'Performance', icon: 'leaderboard' }] : []),
+    ...(user?.role === 'ADMIN' ? [{ to: '/admin', label: 'Admin', icon: 'shield_person' }] : []),
+  ];
   const multiOrg = activeOrg && (organizations?.length || 0) > 1;
 
   return (

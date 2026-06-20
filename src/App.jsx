@@ -11,6 +11,7 @@ import PipelinePage from './pages/PipelinePage';
 import SavedLeadsPage from './pages/SavedLeadsPage';
 import OutboundInboxPage from './pages/OutboundInboxPage';
 import AnalyticsPage from './pages/AnalyticsPage';
+import PerformancePage from './pages/PerformancePage';
 import AdminPage from './pages/AdminPage';
 import SettingsPage from './pages/SettingsPage';
 import ProfilePage from './pages/ProfilePage';
@@ -101,6 +102,7 @@ function AppShell() {
             <Route path="/saved" element={<SavedLeadsPage />} />
             <Route path="/inbox" element={<OutboundInboxPage />} />
             <Route path="/analytics" element={<AnalyticsPage />} />
+            <Route path="/performance" element={<PerformancePage />} />
             <Route path="/admin" element={<RequireAdmin><AdminPage /></RequireAdmin>} />
             <Route path="/profile" element={<ProfilePage />} />
             <Route path="/settings" element={<SettingsPage />} />

@@ -469,14 +469,29 @@ export default function AdminPage() {
 
         {status === 'ready' && (
           <>
-            <div className="grid grid-cols-2 gap-4 max-w-md">
-              <div className="glass-panel rounded-xl p-5">
-                <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Organizations</div>
-                <div className="text-[28px] font-bold text-on-surface leading-none">{stats.organizations}</div>
+            {/* ── Platform performance ── */}
+            <div>
+              <div className="flex items-center gap-2 mb-3 text-[11px] font-mono uppercase tracking-wider text-outline">
+                <span className="material-symbols-outlined text-primary text-[16px]">monitoring</span>
+                Platform performance
               </div>
-              <div className="glass-panel rounded-xl p-5">
-                <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-2">Users</div>
-                <div className="text-[28px] font-bold text-on-surface leading-none">{stats.users}</div>
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+                {[
+                  { label: 'Organizations', value: stats.organizations, icon: 'corporate_fare' },
+                  { label: 'Users', value: stats.users, icon: 'group' },
+                  { label: 'Leads in pool', value: stats.leadsInPool, icon: 'travel_explore' },
+                  { label: 'Credits bought', value: stats.creditsPurchased, icon: 'shopping_cart' },
+                  { label: 'Credits used', value: stats.creditsConsumed, icon: 'bolt' },
+                  { label: 'Outstanding', value: stats.creditsOutstanding, icon: 'account_balance_wallet' },
+                ].map((s) => (
+                  <div key={s.label} className="glass-panel rounded-xl p-4">
+                    <div className="flex items-center gap-1.5 font-mono text-[10px] text-outline uppercase tracking-wider mb-2">
+                      <span className="material-symbols-outlined text-[14px] text-primary">{s.icon}</span>
+                      {s.label}
+                    </div>
+                    <div className="text-[24px] font-bold text-on-surface leading-none">{(s.value ?? 0).toLocaleString()}</div>
+                  </div>
+                ))}
               </div>
             </div>
 

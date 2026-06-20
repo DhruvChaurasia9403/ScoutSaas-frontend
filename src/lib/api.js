@@ -270,6 +270,10 @@ export const api = {
   getAnalytics(organizationId) {
     return request(`/orgs/${organizationId}/analytics/dashboard`);
   },
+  // Team performance (Agency/Scale): { dashboard, members:[{userId,name,role,sent,replied,replyRatePct,creditsUsed}] }.
+  teamPerformance(organizationId) {
+    return request(`/orgs/${organizationId}/analytics/performance`);
+  },
   adminStats() {
     return request('/admin/stats');
   },

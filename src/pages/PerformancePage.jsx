@@ -205,8 +205,14 @@ function TeamManageCard({ orgId, team, isManager, workspaceName, onChanged, onRe
   const [name, setName] = useState(workspaceName || '');
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(null);
+  const [inviteLink, setInviteLink] = useState(null);
+  const [copied, setCopied] = useState(false);
 
   useEffect(() => { setName(workspaceName || ''); }, [workspaceName]);
+
+  async function copyLink() {
+    try { await navigator.clipboard.writeText(inviteLink); setCopied(true); setTimeout(() => setCopied(false), 1800); } catch { /* ignore */ }
+  }
 
   const seatsUsed = team?.seatsUsed ?? 0;
   const seatsTotal = team?.seatsTotal ?? 0;
@@ -216,11 +222,13 @@ function TeamManageCard({ orgId, team, isManager, workspaceName, onChanged, onRe
   async function invite(e) {
     e.preventDefault();
     if (!email.trim()) return;
-    setBusy(true); setMsg(null);
+    setBusy(true); setMsg(null); setInviteLink(null); setCopied(false);
     try {
-      await api.inviteTeammate(orgId, email.trim(), role);
+      const res = await api.inviteTeammate(orgId, email.trim(), role);
+      const link = res?.token ? `${window.location.origin}/accept-invite?token=${res.token}` : null;
+      setInviteLink(link);
       setEmail('');
-      setMsg({ ok: true, text: 'Invite sent — they’ll get an email link to join.' });
+      setMsg({ ok: true, text: link ? 'Invite created. We emailed them — if it doesn’t arrive, copy this link and send it directly:' : 'Invite sent.' });
       onChanged();
     } catch (err) { setMsg({ ok: false, text: err.message }); } finally { setBusy(false); }
   }
@@ -272,6 +280,15 @@ function TeamManageCard({ orgId, team, isManager, workspaceName, onChanged, onRe
       )}
 
       {msg && <p className={`text-[12px] mt-2 ${msg.ok ? 'text-success' : 'text-error'}`}>{msg.text}</p>}
+      {inviteLink && (
+        <div className="mt-2 flex items-center gap-2 bg-surface border border-outline-variant rounded-lg px-3 py-2">
+          <span className="material-symbols-outlined text-[16px] text-primary shrink-0">link</span>
+          <span className="text-[12px] text-on-surface-variant font-mono truncate flex-1">{inviteLink}</span>
+          <button onClick={copyLink} className="shrink-0 text-[11px] font-semibold uppercase tracking-wider text-primary hover:underline">
+            {copied ? 'Copied' : 'Copy'}
+          </button>
+        </div>
+      )}
 
       {invites.length > 0 && (
         <div className="mt-4">

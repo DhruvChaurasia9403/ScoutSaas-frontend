@@ -60,10 +60,10 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
     api.getSubscription(orgId).then(setPlan).catch(() => {});
   }, [activeOrg?.organizationId]);
 
-  // The agency/scale team Admin console — only for the workspace OWNER/ADMIN (agents never see it),
-  // and only when the plan unlocks it. Distinct from the platform-operator "Admin (Platform)".
+  // The workspace team Admin console — for the OWNER/ADMIN of any multi-seat plan (Pro+); agents
+  // (MEMBER) never see it. Distinct from the platform-operator "Admin (Platform)".
   const orgRole = activeOrg?.role;
-  const canManageTeam = hasFeature?.('TEAM_ANALYTICS') && (orgRole === 'OWNER' || orgRole === 'ADMIN');
+  const canManageTeam = (plan?.seats || 1) > 1 && (orgRole === 'OWNER' || orgRole === 'ADMIN');
   const navItems = [
     ...NAV_ITEMS,
     ...(canManageTeam ? [{ to: '/performance', label: 'Admin', icon: 'shield_person' }] : []),

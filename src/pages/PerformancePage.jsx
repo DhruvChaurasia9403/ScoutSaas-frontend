@@ -198,14 +198,109 @@ function Detail({ label, value, tone }) {
   );
 }
 
+/** Seats, workspace rename, invite teammates, and pending invites — all team management lives here. */
+function TeamManageCard({ orgId, team, isManager, workspaceName, onChanged, onRenamed }) {
+  const [email, setEmail] = useState('');
+  const [role, setRole] = useState('MEMBER');
+  const [name, setName] = useState(workspaceName || '');
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState(null);
+
+  useEffect(() => { setName(workspaceName || ''); }, [workspaceName]);
+
+  const seatsUsed = team?.seatsUsed ?? 0;
+  const seatsTotal = team?.seatsTotal ?? 0;
+  const seatsFull = team && seatsUsed >= seatsTotal;
+  const invites = team?.invites || [];
+
+  async function invite(e) {
+    e.preventDefault();
+    if (!email.trim()) return;
+    setBusy(true); setMsg(null);
+    try {
+      await api.inviteTeammate(orgId, email.trim(), role);
+      setEmail('');
+      setMsg({ ok: true, text: 'Invite sent — they’ll get an email link to join.' });
+      onChanged();
+    } catch (err) { setMsg({ ok: false, text: err.message }); } finally { setBusy(false); }
+  }
+  async function revoke(id) { try { await api.revokeInvite(orgId, id); onChanged(); } catch { /* ignore */ } }
+  async function rename(e) {
+    e.preventDefault();
+    if (!name.trim() || name.trim() === workspaceName) return;
+    try { await api.renameWorkspace(orgId, name.trim()); await onRenamed?.(); setMsg({ ok: true, text: 'Workspace renamed.' }); }
+    catch (err) { setMsg({ ok: false, text: err.message }); }
+  }
+
+  return (
+    <div className="glass rounded-2xl p-5 mb-4">
+      <div className="flex items-center justify-between gap-2 mb-4">
+        <h2 className="text-[15px] font-bold text-on-surface">Workspace &amp; seats</h2>
+        <span className={`font-mono text-[11px] px-2 py-0.5 rounded-full border ${seatsFull ? 'text-secondary border-secondary/30 bg-secondary/10' : 'text-on-surface-variant border-outline-variant'}`}>
+          {seatsUsed} / {seatsTotal} seats
+        </span>
+      </div>
+
+      {isManager && (
+        <form onSubmit={rename} className="flex flex-wrap gap-2 items-center mb-4">
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={80} placeholder="Workspace name"
+            className="flex-1 min-w-[200px] bg-surface border border-outline-variant rounded-lg px-3 py-2 text-[13px] text-on-surface focus:border-primary outline-none" />
+          <button type="submit" disabled={!name.trim() || name.trim() === workspaceName}
+            className="px-4 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:border-primary disabled:opacity-40">Rename</button>
+        </form>
+      )}
+
+      {isManager && (
+        seatsFull ? (
+          <div className="flex items-start gap-2.5 px-4 py-3 rounded-xl border border-secondary/30 bg-secondary/10 text-secondary text-[13px]">
+            <span className="material-symbols-outlined text-[18px] mt-px">workspace_premium</span>
+            <span>All {seatsTotal} seats are used. Remove a member or upgrade your plan to add more.</span>
+          </div>
+        ) : (
+          <form onSubmit={invite} className="flex flex-wrap gap-2 items-center">
+            <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="teammate@company.com"
+              className="flex-1 min-w-[200px] bg-surface border border-outline-variant rounded-lg px-3 py-2 text-[13px] text-on-surface focus:border-primary outline-none" />
+            <select value={role} onChange={(e) => setRole(e.target.value)}
+              className="bg-surface border border-outline-variant rounded-lg px-3 py-2 text-[13px] text-on-surface focus:border-primary outline-none">
+              <option value="MEMBER">Member</option>
+              <option value="ADMIN">Admin</option>
+            </select>
+            <button type="submit" disabled={busy}
+              className="btn-primary px-5 py-2 rounded-lg text-[11px] font-semibold uppercase tracking-widest disabled:opacity-40">{busy ? 'Inviting…' : 'Invite'}</button>
+          </form>
+        )
+      )}
+
+      {msg && <p className={`text-[12px] mt-2 ${msg.ok ? 'text-success' : 'text-error'}`}>{msg.text}</p>}
+
+      {invites.length > 0 && (
+        <div className="mt-4">
+          <div className="font-mono text-[10px] text-outline uppercase tracking-wider mb-1.5">Pending invites</div>
+          <ul className="divide-y divide-outline-variant/60">
+            {invites.map((i) => (
+              <li key={i.id} className="flex items-center justify-between py-2 gap-3">
+                <span className="text-[13px] text-on-surface-variant truncate">{i.email} · <span className="uppercase text-[11px]">{i.role}</span></span>
+                {isManager && (
+                  <button onClick={() => revoke(i.id)} className="text-[11px] font-semibold uppercase tracking-wider text-outline hover:text-error shrink-0">Revoke</button>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function PerformancePage() {
-  const { activeOrg, hasFeature, subscription, user } = useSession();
+  const { activeOrg, subscription, user, refresh } = useSession();
   const orgId = activeOrg?.organizationId;
-  const entitled = hasFeature('TEAM_ANALYTICS');
+  const entitled = (subscription?.seats || 1) > 1; // team console = any multi-seat plan (Pro+)
   const role = activeOrg?.role;
   const isOwner = role === 'OWNER';
   const isManager = role === 'OWNER' || role === 'ADMIN';
   const [data, setData] = useState(null);
+  const [team, setTeam] = useState(null); // seats + pending invites (from getTeam)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [selected, setSelected] = useState(null);
@@ -216,7 +311,9 @@ export default function PerformancePage() {
     setLoading(true);
     setError(null);
     try {
-      setData(await api.teamPerformance(orgId));
+      const [perf, t] = await Promise.all([api.teamPerformance(orgId), api.getTeam(orgId).catch(() => null)]);
+      setData(perf);
+      setTeam(t);
     } catch (e) {
       setError(e.message);
     } finally {
@@ -261,6 +358,11 @@ export default function PerformancePage() {
               {FUNNEL.map((s) => <Stat key={s.key} icon={s.icon} label={s.label} value={funnel?.[s.key]} />)}
             </div>
 
+            <TeamManageCard
+              orgId={orgId} team={team} isManager={isManager}
+              workspaceName={activeOrg?.name} onChanged={load} onRenamed={refresh}
+            />
+
             <div className="glass rounded-2xl overflow-hidden">
               <div className="px-5 py-4 border-b border-outline-variant flex items-center justify-between gap-3 flex-wrap">
                 <h2 className="text-[15px] font-bold text-on-surface">Team members</h2>
@@ -274,7 +376,7 @@ export default function PerformancePage() {
                 </div>
               </div>
               {members.length === 0 ? (
-                <EmptyState icon="group" title="No teammates yet">Invite teammates from Settings → Team.</EmptyState>
+                <EmptyState icon="group" title="No teammates yet">Invite teammates from the Workspace &amp; seats panel above.</EmptyState>
               ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full text-[13px]">
@@ -324,7 +426,7 @@ export default function PerformancePage() {
                 </div>
               )}
             </div>
-            {isManager && <p className="text-[12px] text-outline mt-3">Tap any member to set their credit cap, rename, change role, message them, or remove them. Invite new teammates in Settings → Team.</p>}
+            {isManager && <p className="text-[12px] text-outline mt-3">Tap any member to set their credit cap, rename, change role, message them, or remove them.</p>}
           </>
         )}
       </div>

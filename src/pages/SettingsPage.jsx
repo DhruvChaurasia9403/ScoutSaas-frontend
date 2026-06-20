@@ -1,10 +1,50 @@
 import { useEffect, useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useSession } from '../context/SessionContext';
 import { api, MCP_URL } from '../lib/api';
-import TeamSettings from '../components/settings/TeamSettings';
 
 function fmtDate(iso) {
   return iso ? new Date(iso).toLocaleDateString() : '—';
+}
+
+/** Slim workspace card. Team MANAGEMENT lives in the Admin console; here members just see the
+ *  workspace + can leave, and managers get a shortcut to Admin. */
+function WorkspaceCard() {
+  const { activeOrg, subscription } = useSession();
+  const navigate = useNavigate();
+  const role = activeOrg?.role;
+  const isManager = role === 'OWNER' || role === 'ADMIN';
+  const multiSeat = (subscription?.seats || 1) > 1;
+  const [error, setError] = useState(null);
+
+  async function leave() {
+    if (!window.confirm(`Leave ${activeOrg?.name || 'this workspace'}? You'll lose access until you're invited again.`)) return;
+    try { await api.leaveWorkspace(activeOrg.organizationId); window.location.assign('/'); }
+    catch (e) { setError(e.message); }
+  }
+
+  return (
+    <section className="glass-panel rounded-2xl p-7">
+      <h2 className="text-[16px] font-bold text-on-surface mb-1">Workspace</h2>
+      <p className="text-sm text-outline mb-4">
+        You're in <strong className="text-on-surface-variant">{activeOrg?.name || '—'}</strong>
+        {subscription?.planName ? ` on the ${subscription.planName} plan` : ''} as <span className="uppercase font-mono text-[11px]">{role || 'member'}</span>.
+      </p>
+      {error && <p className="text-[13px] text-error mb-3">{error}</p>}
+      <div className="flex items-center gap-3 flex-wrap">
+        {isManager && multiSeat && (
+          <Link to="/performance" className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest border border-outline-variant text-on-surface-variant hover:text-primary hover:border-primary transition">
+            <span className="material-symbols-outlined text-[16px]">shield_person</span> Manage team in Admin
+          </Link>
+        )}
+        {role && role !== 'OWNER' && (
+          <button onClick={leave} className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-error/80 hover:text-error">
+            <span className="material-symbols-outlined text-[16px]">logout</span> Leave workspace
+          </button>
+        )}
+      </div>
+    </section>
+  );
 }
 
 function CopyButton({ text }) {
@@ -88,8 +128,8 @@ export default function SettingsPage() {
           <h1 className="text-[26px] font-bold text-on-surface">Access &amp; integrations</h1>
         </header>
 
-        {/* Team & seats */}
-        <TeamSettings />
+        {/* Workspace (team management lives in the Admin console) */}
+        <WorkspaceCard />
 
         {/* PATs */}
         <section className="glass-panel-elevated rounded-2xl p-7">

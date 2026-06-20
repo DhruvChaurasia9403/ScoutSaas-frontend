@@ -235,7 +235,7 @@ export default function LeadEnginePage() {
         </Reveal>
 
         {/* ── Bulk auto-send ── */}
-        <Reveal delay={90}><BulkSendPanel /></Reveal>
+        <Reveal delay={90}><BulkSendPanel onComplete={reload} /></Reveal>
 
         {/* ── Run result / error banners ── */}
         {lastRun && (

@@ -192,16 +192,18 @@ function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
             </div>
             <p className="text-[12px] text-on-surface-variant mt-1.5 leading-relaxed">
               {capped
-                ? `${preview.matching} businesses match — sending to the first ${preview.eligible} (your cap). `
+                ? `${preview.matching} have a usable email — sending to the first ${preview.eligible} (your cap). `
                 : ''}
               Runs in the background; Gmail caps sends at ~40/day, so large batches finish over a couple of days.
             </p>
-            {!nothing && (preview.withoutEmail > 0 || preview.alreadyEmailed > 0) && (
-              <p className="text-[12px] text-outline mt-1">
-                Skipping{preview.withoutEmail > 0 ? ` ${preview.withoutEmail} with no email` : ''}
-                {preview.withoutEmail > 0 && preview.alreadyEmailed > 0 ? ' ·' : ''}
-                {preview.alreadyEmailed > 0 ? ` ${preview.alreadyEmailed} already emailed` : ''}.
-              </p>
+            {/* The common surprise: a big roster but few sendable. Auto-send is EMAIL-only, so spell it out. */}
+            {!nothing && preview.withoutEmail > 0 && (
+              <div className="mt-2 text-[12px] text-secondary bg-[rgba(255,198,92,0.1)] border border-[rgba(255,198,92,0.25)] rounded-lg px-3 py-2">
+                <strong>{preview.withoutEmail}</strong> matching {preview.withoutEmail === 1 ? 'lead has' : 'leads have'} no email — auto-send only emails, so reach those by phone/WhatsApp from the roster.
+              </div>
+            )}
+            {!nothing && preview.alreadyEmailed > 0 && (
+              <p className="text-[12px] text-outline mt-1.5">Also skipping {preview.alreadyEmailed} you've already emailed.</p>
             )}
             {noGmail && <Warn>Connect your Gmail first (Profile → Email sending).</Warn>}
             {nothing && <Warn>{emptyReason(preview)}</Warn>}
@@ -241,7 +243,7 @@ function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
  * `open()` via ref so other surfaces can launch the audience modal. Pass `hideIdleCard`
  * to render only the modal + active/done states (no CTA card).
  */
-const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }, ref) {
+const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false, onComplete }, ref) {
   const { activeOrg, refreshCredits, hasFeature, subscription } = useSession();
   const orgId = activeOrg?.organizationId;
   const bulkEntitled = hasFeature('BULK');
@@ -249,6 +251,7 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }
   const [showModal, setShowModal] = useState(false);
   const [dismissedDoneId, setDismissedDoneId] = useState(null); // hide the "finished" banner once acked
   const timer = useRef(null);
+  const prevActiveRef = useRef(false); // tracks active→finished transitions to refresh the page's data
 
   const openModal = () => setShowModal(true);
   useImperativeHandle(ref, () => ({ open: openModal }), []);
@@ -270,6 +273,13 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false }
   const status = job?.status;
   useEffect(() => {
     const active = status === 'RUNNING' || status === 'PAUSED';
+    // When a run finishes (active → DONE), reload the page's data so the new sends/contacted
+    // statuses show without a manual refresh.
+    if (prevActiveRef.current && status === 'DONE') {
+      refreshCredits?.();
+      onComplete?.();
+    }
+    prevActiveRef.current = active;
     if (active && !timer.current) {
       timer.current = setInterval(() => {
         refresh();

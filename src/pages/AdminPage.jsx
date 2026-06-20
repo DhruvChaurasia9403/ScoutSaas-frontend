@@ -372,6 +372,109 @@ function FeedbackAdminCard() {
   );
 }
 
+// Support tickets — triage tabs (Open / In progress / Resolved), paginated so it scales past 10k+.
+const TICKET_TABS = [
+  { key: 'OPEN', label: 'Open' },
+  { key: 'IN_PROGRESS', label: 'In progress' },
+  { key: 'RESOLVED', label: 'Resolved' },
+];
+function TicketsCard() {
+  const [tab, setTab] = useState('OPEN');
+  const [items, setItems] = useState([]);
+  const [counts, setCounts] = useState({});
+  const [page, setPage] = useState(0);
+  const [loading, setLoading] = useState(true);
+  const [hasMore, setHasMore] = useState(false);
+
+  async function fetchPage(status, pageIndex) {
+    const data = await api.adminTickets(status, pageIndex);
+    setCounts(data.counts || {});
+    setItems((prev) => (pageIndex === 0 ? data.items : [...prev, ...data.items]));
+    setHasMore((data.items || []).length >= 30); // page size is 30
+    setPage(pageIndex);
+  }
+
+  useEffect(() => {
+    setLoading(true);
+    fetchPage(tab, 0).catch(() => setItems([])).finally(() => setLoading(false));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
+
+  // Auto-shift: changing a ticket's status moves it OUT of the current tab and updates the badges.
+  async function changeStatus(id, newStatus) {
+    const prev = items.find((t) => t.id === id);
+    if (!prev || prev.status === newStatus) return;
+    setItems((list) => list.filter((t) => t.id !== id)); // leaves the current tab immediately
+    setCounts((c) => ({ ...c, [prev.status]: Math.max(0, (c[prev.status] || 1) - 1), [newStatus]: (c[newStatus] || 0) + 1 }));
+    try {
+      await api.adminUpdateTicket(id, newStatus);
+    } catch {
+      fetchPage(tab, 0).catch(() => {}); // revert by reloading on failure
+    }
+  }
+
+  return (
+    <section className="glass-panel rounded-2xl p-6">
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <h2 className="text-[15px] font-bold text-on-surface">Support tickets</h2>
+      </div>
+      <div className="flex items-center gap-1.5 mb-4 overflow-x-auto no-scrollbar">
+        {TICKET_TABS.map((t) => (
+          <button
+            key={t.key}
+            onClick={() => setTab(t.key)}
+            className={`shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-colors ${
+              tab === t.key ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface-variant hover:text-on-surface'
+            }`}
+          >
+            {t.label}
+            <span className={`text-[10px] ${tab === t.key ? 'opacity-80' : 'opacity-60'}`}>{counts[t.key] ?? 0}</span>
+          </button>
+        ))}
+      </div>
+
+      {loading ? (
+        <div className="flex justify-center py-10"><span className="material-symbols-outlined animate-spin text-primary">progress_activity</span></div>
+      ) : items.length === 0 ? (
+        <p className="text-sm text-outline">No {TICKET_TABS.find((t) => t.key === tab)?.label.toLowerCase()} tickets.</p>
+      ) : (
+        <div className="flex flex-col gap-3">
+          {items.map((t) => (
+            <div key={t.id} className="rounded-xl border border-outline-variant p-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <div className="font-semibold text-on-surface text-[14px]">{t.subject}</div>
+                  <div className="text-[12px] text-outline truncate">
+                    {t.userEmail} · {fmtDate(t.createdAt)}{t.pageUrl ? ` · ${t.pageUrl}` : ''}
+                  </div>
+                </div>
+                <select
+                  value={t.status}
+                  onChange={(e) => changeStatus(t.id, e.target.value)}
+                  className="bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 text-[11px] text-on-surface focus:border-primary outline-none shrink-0"
+                >
+                  <option value="OPEN">Open</option>
+                  <option value="IN_PROGRESS">In progress</option>
+                  <option value="RESOLVED">Resolved</option>
+                </select>
+              </div>
+              <p className="text-[13px] text-on-surface-variant mt-2 whitespace-pre-wrap">{t.description}</p>
+            </div>
+          ))}
+          {hasMore && (
+            <button
+              onClick={() => fetchPage(tab, page + 1)}
+              className="self-center text-[12px] font-semibold text-primary hover:underline mt-1"
+            >
+              Load more
+            </button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}
+
 // Platform pricing: edit each plan's price + monthly credits, and schedule % offers.
 function PricingAdmin() {
   const [plans, setPlans] = useState(null);
@@ -485,7 +588,6 @@ export default function AdminPage() {
   const [layers, setLayers] = useState({ businesses: true, users: true });
   // The WebGL globe renders continuously — load it only on demand so opening Admin is instant.
   const [showGlobe, setShowGlobe] = useState(false);
-  const [tickets, setTickets] = useState(null);
   const [search, setSearch] = useState('');
   const [orgsLoading, setOrgsLoading] = useState(false);
 
@@ -494,9 +596,8 @@ export default function AdminPage() {
     Promise.all([api.adminStats(), api.adminListOrgs()])
       .then(([s, o]) => { setStats(s); setOrgs(o); setStatus('ready'); })
       .catch((e) => setStatus(e.status === 403 ? 'forbidden' : 'error'));
-    // Globe + tickets are best-effort — a failure here must not break the console.
+    // Globe is best-effort — a failure here must not break the console. (Tickets load in their own card.)
     api.adminGeo().then(setGeo).catch(() => setGeo({ businesses: [], users: [] }));
-    api.adminTickets().then(setTickets).catch(() => setTickets([]));
   }
 
   // Debounced server-side org search (by name / owner email).
@@ -512,15 +613,6 @@ export default function AdminPage() {
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [search]);
-
-  async function setTicketStatus(id, status) {
-    try {
-      const updated = await api.adminUpdateTicket(id, status);
-      setTickets((prev) => (prev || []).map((t) => (t.id === id ? updated : t)));
-    } catch {
-      /* ignore */
-    }
-  }
 
   useEffect(() => { load(); }, []);
 
@@ -556,7 +648,7 @@ export default function AdminPage() {
         <header>
           <div className="flex items-center gap-2 mb-1">
             <span className="material-symbols-outlined text-primary text-[22px]">shield_person</span>
-            <span className="font-mono text-[11px] text-primary uppercase tracking-widest">Admin</span>
+            <span className="font-mono text-[11px] text-primary uppercase tracking-widest">Admin (Platform)</span>
           </div>
           <h1 className="text-[26px] font-bold text-on-surface">Platform console</h1>
         </header>
@@ -708,7 +800,7 @@ export default function AdminPage() {
                   )}
                 </div>
                 <span className="font-mono text-[10px] text-outline uppercase tracking-wider">
-                  {orgsLoading ? 'searching…' : `${(orgs || []).length} shown`}
+                  {orgsLoading ? 'searching…' : `${(orgs || []).length} shown${(orgs || []).length >= 200 ? '+ · search to narrow' : ''}`}
                 </span>
               </div>
               <div className="overflow-x-auto">
@@ -768,42 +860,7 @@ export default function AdminPage() {
             <FeedbackAdminCard />
 
             {/* ── Support tickets ── */}
-            <section className="glass-panel rounded-2xl p-6">
-              <div className="flex items-center justify-between mb-4">
-                <h2 className="text-[15px] font-bold text-on-surface">Support tickets</h2>
-                <span className="font-mono text-[10px] text-outline uppercase tracking-wider">
-                  {(tickets || []).filter((t) => t.status !== 'RESOLVED').length} open
-                </span>
-              </div>
-              {(tickets || []).length === 0 ? (
-                <p className="text-sm text-outline">No tickets yet.</p>
-              ) : (
-                <div className="flex flex-col gap-3">
-                  {(tickets || []).map((t) => (
-                    <div key={t.id} className="rounded-xl border border-outline-variant p-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0">
-                          <div className="font-semibold text-on-surface text-[14px]">{t.subject}</div>
-                          <div className="text-[12px] text-outline truncate">
-                            {t.userEmail} · {fmtDate(t.createdAt)}{t.pageUrl ? ` · ${t.pageUrl}` : ''}
-                          </div>
-                        </div>
-                        <select
-                          value={t.status}
-                          onChange={(e) => setTicketStatus(t.id, e.target.value)}
-                          className="bg-surface-container-low border border-outline-variant rounded-lg px-2 py-1 text-[11px] text-on-surface focus:border-primary outline-none shrink-0"
-                        >
-                          <option value="OPEN">Open</option>
-                          <option value="IN_PROGRESS">In progress</option>
-                          <option value="RESOLVED">Resolved</option>
-                        </select>
-                      </div>
-                      <p className="text-[13px] text-on-surface-variant mt-2 whitespace-pre-wrap">{t.description}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </section>
+            <TicketsCard />
           </>
         )}
       </div>

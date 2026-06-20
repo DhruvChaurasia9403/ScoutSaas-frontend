@@ -270,9 +270,15 @@ export const api = {
   getAnalytics(organizationId) {
     return request(`/orgs/${organizationId}/analytics/dashboard`);
   },
-  // Team performance (Agency/Scale): { dashboard, members:[{userId,name,role,sent,replied,replyRatePct,creditsUsed}] }.
+  // Team performance (Agency/Scale): { dashboard, members:[{userId,name,role,sent,replied,replyRatePct,creditsUsed,monthlyCap}] }.
   teamPerformance(organizationId) {
     return request(`/orgs/${organizationId}/analytics/performance`);
+  },
+  // Owner-only: set a member's rolling-30-day credit cap (null/0 = unlimited).
+  setMemberCap(organizationId, userId, monthlyCap) {
+    return request(`/orgs/${organizationId}/analytics/performance/members/${userId}/cap`, {
+      method: 'POST', body: { monthlyCap: monthlyCap === '' || monthlyCap == null ? null : Number(monthlyCap) },
+    });
   },
   adminStats() {
     return request('/admin/stats');
@@ -301,8 +307,11 @@ export const api = {
   adminGeo() {
     return request('/admin/geo');
   },
-  adminTickets() {
-    return request('/admin/tickets');
+  // { items:[...], counts:{OPEN,IN_PROGRESS,RESOLVED} } — paginated per status tab.
+  adminTickets(status, page = 0) {
+    const q = new URLSearchParams({ page });
+    if (status) q.set('status', status);
+    return request(`/admin/tickets?${q.toString()}`);
   },
   adminUpdateTicket(ticketId, status) {
     return request(`/admin/tickets/${ticketId}`, { method: 'PATCH', body: { status } });

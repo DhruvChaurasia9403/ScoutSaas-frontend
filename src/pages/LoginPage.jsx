@@ -5,7 +5,6 @@ import { api } from '../lib/api';
 import DotField from '../components/landing/DotField';
 import ThemeToggle from '../components/ui/ThemeToggle';
 import BrandMark from '../components/ui/BrandMark';
-import Turnstile, { resetTurnstile } from '../components/auth/Turnstile';
 
 /*
  * Public marketing landing page (v2 — editorial theme). All colors are driven by the
@@ -533,10 +532,8 @@ function AuthForm() {
   const [notice, setNotice] = useState(null);
   const [busy, setBusy] = useState(false);
   const [agreed, setAgreed] = useState(false);
-  const [captchaToken, setCaptchaToken] = useState(null);
-  const [captchaError, setCaptchaError] = useState(false);
+  const [hp, setHp] = useState(''); // honeypot — stays empty for real users; only bots fill it
   const isSignup = mode === 'signup';
-  const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY;
 
   const field =
     'w-full bg-surface border border-outline-variant rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
@@ -546,25 +543,17 @@ function AuthForm() {
     e.preventDefault();
     setError(null); setNotice(null);
     if (isSignup && !agreed) { setError('Please accept the Terms and Privacy Policy to continue.'); return; }
-    if (turnstileSiteKey && !captchaToken) {
-      setError(captchaError
-        ? 'Human verification couldn’t load. Refresh the page and try again — if it persists, contact support.'
-        : 'Please complete the “I’m human” check below.');
-      return;
-    }
     setBusy(true);
     try {
       if (isSignup) {
-        await registerWithEmail(email.trim(), name.trim(), password, captchaToken);
+        await registerWithEmail(email.trim(), name.trim(), password, hp);
         setNotice('Almost there — check your inbox for a link to verify your email and activate your account.');
         setPassword('');
       } else {
-        await loginWithEmail(email.trim(), password, captchaToken);
+        await loginWithEmail(email.trim(), password, hp);
       }
     } catch (err) {
       setError(err.message || 'Something went wrong. Please try again.');
-      resetTurnstile(); // tokens are single-use — get a fresh one for the retry
-      setCaptchaToken(null);
     } finally {
       setBusy(false);
     }
@@ -610,23 +599,17 @@ function AuthForm() {
         </div>
       )}
 
-      <Turnstile
-        siteKey={turnstileSiteKey}
-        onToken={(t) => { setCaptchaToken(t); if (t) setCaptchaError(false); }}
-        onError={() => setCaptchaError(true)}
-      />
-      {captchaError && (
-        <div className="mt-2 text-[12px] text-secondary flex items-center justify-center gap-2">
-          <span>Couldn’t load the “I’m human” check.</span>
-          <button
-            type="button"
-            onClick={() => { setCaptchaError(false); resetTurnstile(); }}
-            className="font-semibold text-primary hover:underline"
-          >
-            Retry
-          </button>
-        </div>
-      )}
+      {/* Honeypot: hidden from humans (clipped, not focusable, ignored by a11y). Bots that
+          auto-fill every field will populate it, and the server rejects any submission that does. */}
+      <div
+        aria-hidden="true"
+        style={{ position: 'absolute', width: 1, height: 1, padding: 0, margin: -1, overflow: 'hidden', clip: 'rect(0,0,0,0)', border: 0 }}
+      >
+        <label>
+          Website
+          <input type="text" tabIndex={-1} autoComplete="off" value={hp} onChange={(e) => setHp(e.target.value)} />
+        </label>
+      </div>
 
       {error && <div className="mt-4 text-[13px] text-error bg-error/10 border border-error/30 rounded-xl px-3 py-2">{error}</div>}
       {notice && <div className="mt-4 text-[13px] text-success bg-success/10 border border-success/30 rounded-xl px-3 py-2">{notice}</div>}

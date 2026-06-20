@@ -79,11 +79,11 @@ export const api = {
   // register/forgot/resend return a generic { message } (never reveal if the email
   // exists). login/verify/reset/changePassword return { accessToken, expiresIn } and
   // set the refresh cookie — the caller stores the access token via setAccessToken.
-  registerWithEmail(email, name, password, turnstileToken) {
-    return request('/auth/register', { method: 'POST', auth: false, body: { email, name, password, turnstileToken } });
+  registerWithEmail(email, name, password, website) {
+    return request('/auth/register', { method: 'POST', auth: false, body: { email, name, password, website } });
   },
-  loginWithEmail(email, password, turnstileToken) {
-    return request('/auth/login', { method: 'POST', auth: false, body: { email, password, turnstileToken } });
+  loginWithEmail(email, password, website) {
+    return request('/auth/login', { method: 'POST', auth: false, body: { email, password, website } });
   },
   verifyEmail(token) {
     return request('/auth/verify-email', { method: 'POST', auth: false, body: { token } });

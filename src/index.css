@@ -219,10 +219,23 @@
 @keyframes wire-flow { to { stroke-dashoffset: -32; } }
 .wire-flow { animation: wire-flow 1s linear infinite; }
 
+/* Playful tap on the brand mark: a full spin with a springy pop. */
+@keyframes logo-tap {
+  0%   { transform: rotate(0deg)   scale(1); }
+  40%  { transform: rotate(200deg) scale(1.18); }
+  75%  { transform: rotate(360deg) scale(0.93); }
+  100% { transform: rotate(360deg) scale(1); }
+}
+.logo-tap { animation: logo-tap 0.7s cubic-bezier(.34, 1.56, .64, 1); }
+
+/* Hide the scrollbar on horizontally-scrolling chip rows (inbox triage tabs, etc.). */
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .animate-glow-drift, .animate-glow-drift-slow, .animate-marquee,
   .animate-floaty, .animate-aurora, .animate-pulse-soft,
-  .discharge-flash, .wire-buzz { animation: none !important; }
+  .discharge-flash, .wire-buzz, .logo-tap { animation: none !important; }
   .reveal { opacity: 1 !important; transform: none !important; transition: none !important; }
   .glow-card { transition: none; }
   html { scroll-behavior: auto; }

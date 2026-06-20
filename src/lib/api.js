@@ -300,11 +300,11 @@ export const api = {
     return request('/referrals/claim', { method: 'POST', body: { code } });
   },
   // ── Bulk auto-send ──────────────────────────────────────────────────────────
-  // audience: { savedOnly?, hasPhone?, hasWebsite?, limit?, stage? } — all optional.
+  // audience: { saved?, hasWebsite?, limit?, stage? } — saved/hasWebsite are tri-state
+  // (true / false / null=any); all optional.
   bulkPreview(organizationId, audience = {}) {
     const q = new URLSearchParams();
-    if (audience.savedOnly) q.set('savedOnly', 'true');
-    if (audience.hasPhone != null) q.set('hasPhone', audience.hasPhone);
+    if (audience.saved != null) q.set('saved', audience.saved);
     if (audience.hasWebsite != null) q.set('hasWebsite', audience.hasWebsite);
     if (audience.limit != null) q.set('limit', audience.limit);
     if (audience.stage) q.set('stage', audience.stage);
@@ -316,8 +316,7 @@ export const api = {
       method: 'POST',
       body: {
         notify,
-        savedOnly: audience.savedOnly || false,
-        hasPhone: audience.hasPhone ?? null,
+        saved: audience.saved ?? null,
         hasWebsite: audience.hasWebsite ?? null,
         limit: audience.limit ?? null,
         stage: audience.stage || null,

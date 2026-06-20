@@ -17,12 +17,11 @@ function Warn({ children }) {
   );
 }
 
-/** Build the API audience payload from the modal's local filter state. */
+/** Build the API audience payload from the modal's local filter state (tri-state saved/website). */
 function toAudience(f) {
   return {
-    savedOnly: f.savedOnly,
-    hasPhone: f.hasPhone ? true : null,
-    hasWebsite: f.website === 'yes' ? true : f.website === 'no' ? false : null,
+    saved: f.which === 'saved' ? true : f.which === 'notsaved' ? false : null,
+    hasWebsite: f.website === 'has' ? true : f.website === 'no' ? false : null,
     limit: f.limit ? Number(f.limit) : null,
   };
 }
@@ -45,23 +44,40 @@ function emptyReason(p) {
   return `No businesses match these filters — loosen them or run a search first.`;
 }
 
+const WHICH_OPTIONS = [
+  { value: 'all', label: 'All' },
+  { value: 'saved', label: 'Saved' },
+  { value: 'notsaved', label: 'Not saved' },
+];
 const WEBSITE_OPTIONS = [
   { value: 'any', label: 'Any' },
-  { value: 'yes', label: 'Has site' },
-  { value: 'no', label: 'No site' },
+  { value: 'no', label: 'No website' },
+  { value: 'has', label: 'Has website' },
 ];
+const COUNT_OPTIONS = [10, 25, 50, 100, 200]; // 200 = the per-run max
 
-function Toggle({ checked, onChange, children }) {
+/** A small segmented single-choice control. */
+function Segmented({ value, onChange, options }) {
   return (
-    <label className="flex items-center gap-2.5 text-[13px] text-on-surface-variant cursor-pointer select-none py-1.5">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-[#6366F1] w-4 h-4" />
-      {children}
-    </label>
+    <div className="inline-flex rounded-lg border border-outline-variant overflow-hidden shrink-0">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          onClick={() => onChange(o.value)}
+          className={`px-3 py-1.5 text-[12px] font-medium transition-colors ${
+            value === o.value ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container-high'
+          }`}
+        >
+          {o.label}
+        </button>
+      ))}
+    </div>
   );
 }
 
 function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
-  const [filters, setFilters] = useState({ savedOnly: false, hasPhone: false, website: 'any', limit: '25' });
+  const [filters, setFilters] = useState({ which: 'all', website: 'any', limit: 25 });
   const [preview, setPreview] = useState(null);
   const [loadingPreview, setLoadingPreview] = useState(true);
   const [notify, setNotify] = useState(true);
@@ -129,47 +145,35 @@ function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
         )}
 
         {/* Audience */}
-        <div className="rounded-xl border border-outline-variant bg-surface p-4">
-          <div className="text-[11px] font-semibold uppercase tracking-widest text-outline mb-2">Who to send to</div>
-          <Toggle checked={filters.savedOnly} onChange={(v) => set({ savedOnly: v })}>
-            Only saved (starred) leads
-          </Toggle>
-          <Toggle checked={filters.hasPhone} onChange={(v) => set({ hasPhone: v })}>
-            Only businesses that also have a phone
-          </Toggle>
-          <div className="flex items-center justify-between gap-2 py-1.5">
-            <span className="text-[13px] text-on-surface-variant">Website</span>
-            <div className="inline-flex rounded-lg border border-outline-variant overflow-hidden">
-              {WEBSITE_OPTIONS.map((o) => (
+        <div className="rounded-xl border border-outline-variant bg-surface p-4 space-y-3">
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[13px] font-medium text-on-surface">Which leads</span>
+            <Segmented value={filters.which} onChange={(v) => set({ which: v })} options={WHICH_OPTIONS} />
+          </div>
+          <div className="flex items-center justify-between gap-3">
+            <span className="text-[13px] font-medium text-on-surface">Web presence</span>
+            <Segmented value={filters.website} onChange={(v) => set({ website: v })} options={WEBSITE_OPTIONS} />
+          </div>
+          <div className="pt-3 border-t border-outline-variant">
+            <span className="text-[13px] font-medium text-on-surface">How many to send</span>
+            <div className="flex flex-wrap gap-1.5 mt-2">
+              {COUNT_OPTIONS.map((n) => (
                 <button
-                  key={o.value}
+                  key={n}
                   type="button"
-                  onClick={() => set({ website: o.value })}
-                  className={`px-3 py-1 text-[12px] font-medium transition-colors ${
-                    filters.website === o.value ? 'bg-primary text-on-primary' : 'text-on-surface-variant hover:bg-surface-container-high'
+                  onClick={() => set({ limit: n })}
+                  className={`px-3 py-1.5 rounded-lg text-[12px] font-semibold transition-colors ${
+                    filters.limit === n
+                      ? 'bg-primary text-on-primary'
+                      : 'bg-surface-container-low border border-outline-variant text-on-surface-variant hover:bg-surface-container-high'
                   }`}
                 >
-                  {o.label}
+                  {n === 200 ? 'Max' : n}
                 </button>
               ))}
             </div>
           </div>
-          <div className="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-outline-variant">
-            <span className="text-[13px] text-on-surface-variant">Send to at most</span>
-            <div className="inline-flex items-center gap-1.5">
-              <input
-                type="number"
-                min="1"
-                max="200"
-                value={filters.limit}
-                onChange={(e) => set({ limit: e.target.value.replace(/[^0-9]/g, '') })}
-                placeholder="all"
-                className="w-20 bg-surface-container-low border border-outline-variant rounded-lg px-2.5 py-1.5 text-[13px] text-on-surface text-right focus:border-primary outline-none"
-              />
-              <span className="text-[12px] text-outline">businesses</span>
-            </div>
-          </div>
-          <p className="text-[11px] text-outline mt-1.5">A usable email is required to send — leads without one are reached by phone/WhatsApp instead.</p>
+          <p className="text-[11px] text-outline">Auto-send emails from your Gmail. Leads with no email are skipped — reach those by phone/WhatsApp from the roster.</p>
         </div>
 
         {/* Preview */}

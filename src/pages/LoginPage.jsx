@@ -669,7 +669,7 @@ export default function LoginPage() {
   }, []);
 
   return (
-    <div className="min-h-screen w-full bg-background text-on-surface antialiased overflow-x-clip" style={{ fontFamily: "'Plus Jakarta Sans', sans-serif" }}>
+    <div className="min-h-screen w-full bg-background text-on-surface antialiased overflow-x-clip" style={{ fontFamily: "'Inter', system-ui, sans-serif" }}>
       <GlassCursor />
       {/* Nav */}
       <header className="sticky top-0 z-30 backdrop-blur-md bg-background/85 border-b border-outline-variant">

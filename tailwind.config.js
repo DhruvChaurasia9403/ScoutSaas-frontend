@@ -93,9 +93,9 @@ export default {
         "container-max": "1480px",
       },
       fontFamily: {
-        sans: ["Plus Jakarta Sans", "sans-serif"],
+        sans: ["Inter", "system-ui", "sans-serif"],
         mono: ["Space Grotesk", "monospace"],
-        display: ["Plus Jakarta Sans", "sans-serif"],
+        display: ["Inter", "system-ui", "sans-serif"],
       },
       boxShadow: {
         glow: "0 0 24px rgba(99,102,241,0.35)",

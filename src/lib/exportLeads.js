@@ -33,7 +33,7 @@ function documentHtml(leads, { title, subtitle }) {
     body { font-family: -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1c1c28; margin: 0; padding: 40px; }
     .head { display: flex; align-items: center; justify-content: space-between; border-bottom: 3px solid #6366F1; padding-bottom: 16px; margin-bottom: 6px; }
     .brand { display: flex; align-items: center; gap: 12px; }
-    .logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg,#6366F1,#22D3EE); }
+    .logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg,#6366F1,#8B5CF6); }
     .brand h1 { font-size: 20px; margin: 0; letter-spacing: -0.02em; }
     .brand .tag { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: #6b6b80; }
     .meta { text-align: right; font-size: 12px; color: #6b6b80; }

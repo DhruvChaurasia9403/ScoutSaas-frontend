@@ -7,9 +7,13 @@
 const BASE = import.meta.env.VITE_API_BASE || 'http://localhost:8081/api/v1';
 
 let accessToken = null;
+// A single in-flight refresh shared by all callers (see refreshSession).
+let refreshInFlight = null;
 
 export function setAccessToken(token) {
   accessToken = token;
+  // A fresh token (login / manual set) invalidates any pending refresh race.
+  refreshInFlight = null;
 }
 
 async function parseError(res) {
@@ -39,12 +43,27 @@ function rawRequest(path, { method = 'GET', body, auth = true, signal } = {}) {
 }
 
 // Exchange the refresh cookie for a fresh access token. Returns true on success.
-export async function refreshSession() {
-  const res = await rawRequest('/auth/token/refresh', { method: 'POST', auth: false });
-  if (!res.ok) return false;
-  const data = await res.json();
-  accessToken = data.accessToken;
-  return true;
+//
+// Single-flight: refresh tokens ROTATE on the server (each use revokes the prior
+// one, and presenting a revoked token trips reuse-detection and burns the whole
+// session — logging the user out). So concurrent 401s must NOT each fire their own
+// refresh. We share one in-flight promise; every caller awaits the same round-trip.
+export function refreshSession() {
+  if (refreshInFlight) return refreshInFlight;
+  refreshInFlight = (async () => {
+    try {
+      const res = await rawRequest('/auth/token/refresh', { method: 'POST', auth: false });
+      if (!res.ok) return false;
+      const data = await res.json();
+      accessToken = data.accessToken;
+      return true;
+    } catch {
+      return false;
+    } finally {
+      refreshInFlight = null;
+    }
+  })();
+  return refreshInFlight;
 }
 
 async function request(path, opts = {}) {

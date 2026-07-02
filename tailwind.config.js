@@ -79,16 +79,19 @@ export default {
         "on-error": "#FFFFFF",
         "on-error-container": "#991B1B",
       },
+      // Sharp, compact radii (Sendzy essence): the old scale (0.5→1.75rem) made every
+      // card pillowy. Remapping the scale here flattens the whole app without touching
+      // each page — rounded-2xl/3xl cards all collapse to a crisp 6–8px.
       borderRadius: {
-        DEFAULT: "0.5rem",
-        lg: "0.75rem",
-        xl: "1rem",
-        "2xl": "1.25rem",
-        "3xl": "1.75rem",
+        DEFAULT: "0.25rem",
+        lg: "0.375rem",
+        xl: "0.375rem",
+        "2xl": "0.5rem",
+        "3xl": "0.5rem",
         full: "9999px",
       },
       spacing: {
-        "sidebar-width": "264px",
+        "sidebar-width": "240px",
         gutter: "24px",
         "container-max": "1480px",
       },

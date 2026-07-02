@@ -22,7 +22,7 @@ const FOOTER_ITEMS = [
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ];
 
-/** One nav row — consistent rhythm, a filled pill + left accent bar when active. */
+/** One nav row — compact Sendzy-style: a quiet neutral pill when active. */
 function NavItem({ to, label, icon, end, onClose }) {
   return (
     <NavLink
@@ -30,18 +30,17 @@ function NavItem({ to, label, icon, end, onClose }) {
       end={end}
       onClick={onClose}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 mx-2.5 px-3 py-2.5 rounded-xl text-[14px] transition-all duration-200 ${
+        `group relative flex items-center gap-3 mx-2 px-3 py-2 rounded-md text-[13px] transition-colors duration-150 ${
           isActive
-            ? 'text-primary bg-[rgba(99,102,241,0.10)] font-semibold'
-            : 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface'
+            ? 'text-on-surface bg-surface-container-high font-medium'
+            : 'text-on-surface-variant hover:bg-surface-container hover:text-on-surface'
         }`
       }
     >
       {({ isActive }) => (
         <>
-          {isActive && <span className="absolute left-0 top-1/2 -translate-y-1/2 h-5 w-1 rounded-r-full bg-primary" />}
-          <span className={`material-symbols-outlined text-[21px] ${isActive ? 'icon-filled' : ''}`}>{icon}</span>
-          <span className="tracking-wide truncate">{label}</span>
+          <span className={`material-symbols-outlined text-[18px] ${isActive ? 'icon-filled text-primary' : ''}`}>{icon}</span>
+          <span className="truncate">{label}</span>
         </>
       )}
     </NavLink>
@@ -49,7 +48,7 @@ function NavItem({ to, label, icon, end, onClose }) {
 }
 
 export default function Sidebar({ open = false, onClose = () => {} }) {
-  const { user, activeOrg, organizations, setActiveOrg, credits, gmail, connectGmail, logout, hasFeature } = useSession();
+  const { user, activeOrg, organizations, setActiveOrg, credits, gmail, connectGmail, logout } = useSession();
   const [buyOpen, setBuyOpen] = useState(false);
   const [plan, setPlan] = useState(null);
   const [logoSpin, setLogoSpin] = useState(false);
@@ -73,23 +72,23 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
 
   return (
     <nav
-      className={`fixed left-0 top-0 h-screen w-[264px] max-w-[85vw] bg-surface/95 backdrop-blur-sm border-r border-outline-variant flex flex-col z-50 overflow-y-auto transform transition-transform duration-300 ease-out lg:translate-x-0 ${open ? 'translate-x-0 shadow-[0_0_50px_rgba(20,20,20,0.18)]' : '-translate-x-full'}`}
+      className={`fixed left-0 top-0 h-screen w-[240px] max-w-[85vw] bg-surface border-r border-outline-variant flex flex-col z-50 overflow-y-auto transform transition-transform duration-300 ease-out lg:translate-x-0 ${open ? 'translate-x-0 shadow-[0_0_40px_rgba(20,20,20,0.14)]' : '-translate-x-full'}`}
     >
       {/* ── Brand header ── */}
-      <div className="px-4 pt-5 pb-6 flex items-center gap-3 shrink-0">
+      <div className="px-3.5 pt-4 pb-4 flex items-center gap-2.5 shrink-0 border-b border-outline-variant mb-3">
         <button
           type="button"
           onClick={() => setLogoSpin(true)}
           aria-label="ScoutSaaS"
-          className="rounded-xl active:scale-90 transition-transform"
+          className="rounded-md active:scale-90 transition-transform"
         >
           <span className={logoSpin ? 'logo-tap inline-block' : 'inline-block'} onAnimationEnd={() => setLogoSpin(false)}>
-            <BrandMark size={38} />
+            <BrandMark size={30} />
           </span>
         </button>
         <div className="leading-none min-w-0">
-          <h1 className="text-[17px] font-extrabold text-on-surface tracking-tight">ScoutSaaS</h1>
-          <p className="font-mono text-[9.5px] text-primary mt-1 opacity-80 uppercase tracking-[0.22em]">Lead Engine</p>
+          <h1 className="text-[15px] font-bold text-on-surface tracking-tight">ScoutSaaS</h1>
+          <p className="font-mono text-[9px] text-on-surface-variant mt-0.5 uppercase tracking-[0.2em]">Lead Engine</p>
         </div>
         <div className="ml-auto flex items-center gap-0.5">
           {/* Bell here serves desktop (the rail is always visible); mobile uses the top-bar bell. */}
@@ -115,10 +114,10 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
       {/* ── Account cluster (pinned to the bottom; scrolls on short viewports) ── */}
       <div className="mt-auto pt-5">
         {/* Plan + credits in one tidy card */}
-        <div className="mx-3 mb-3 rounded-2xl border border-outline-variant bg-surface-container-low p-3">
+        <div className="mx-2 mb-3 rounded-md border border-outline-variant bg-surface-container-low p-2.5">
           {plan && (
-            <div className="flex items-center gap-1.5 mb-2.5 text-[10px] font-bold uppercase tracking-wider text-on-surface-variant">
-              <span className="material-symbols-outlined text-[14px] text-primary">workspace_premium</span>
+            <div className="flex items-center gap-1.5 mb-2 text-[10px] font-semibold uppercase tracking-wider text-on-surface-variant">
+              <span className="material-symbols-outlined text-[13px] text-primary">workspace_premium</span>
               {plan.planName} plan
             </div>
           )}
@@ -136,7 +135,7 @@ export default function Sidebar({ open = false, onClose = () => {} }) {
         {user && (
           <div className="mx-3 mt-3 mb-4 pt-3 border-t border-outline-variant">
             <div className="flex items-center gap-2.5 px-1">
-              <span className="w-9 h-9 rounded-full bg-gradient-to-br from-primary to-[#7C3AED] text-white flex items-center justify-center text-[14px] font-bold shrink-0">
+              <span className="w-8 h-8 rounded-md bg-primary text-white flex items-center justify-center text-[13px] font-bold shrink-0">
                 {(user.name || user.email || '?')[0]?.toUpperCase()}
               </span>
               <div className="min-w-0 flex-1">

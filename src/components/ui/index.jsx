@@ -1,41 +1,12 @@
-import { Component, useRef } from 'react';
+import { Component } from 'react';
 import { nicheMeta, NICHE_TONES } from '../../lib/niche';
 
-// ── GlowCard — cursor-proximity glow ──────────────────────────────────────────
-// A glass surface that reveals a soft iris glow + gradient ring tracking the cursor
-// within a radius. Pure CSS-variable updates on pointer move (no re-renders).
-export function GlowCard({ as: Tag = 'div', className = '', children, onPointerMove, onPointerEnter, onPointerLeave, ...props }) {
-  const ref = useRef(null);
-  const rafRef = useRef(0);
-  const posRef = useRef({ x: 0, y: 0 });
-  // rAF-throttle the CSS-var writes: pointermove fires far faster than the screen
-  // refreshes, and each write repaints the glow gradient. Coalescing to one write per
-  // frame removes the paint storm (the prior cause of jitter while moving the mouse).
-  function handleMove(e) {
-    posRef.current = { x: e.clientX, y: e.clientY };
-    if (!rafRef.current) {
-      rafRef.current = requestAnimationFrame(() => {
-        rafRef.current = 0;
-        const el = ref.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--mx', `${posRef.current.x - r.left}px`);
-        el.style.setProperty('--my', `${posRef.current.y - r.top}px`);
-      });
-    }
-    onPointerMove?.(e);
-  }
-  function handleEnter(e) { ref.current?.style.setProperty('--glow', '1'); onPointerEnter?.(e); }
-  function handleLeave(e) { ref.current?.style.setProperty('--glow', '0'); onPointerLeave?.(e); }
+// ── GlowCard — now a flat card (Sendzy retheme) ───────────────────────────────
+// The cursor-tracking glow ring is retired; this is a plain hairline surface.
+// The component name + API are kept so every call site keeps working.
+export function GlowCard({ as: Tag = 'div', className = '', children, ...props }) {
   return (
-    <Tag
-      ref={ref}
-      onPointerMove={handleMove}
-      onPointerEnter={handleEnter}
-      onPointerLeave={handleLeave}
-      className={`glow-card glass ${className}`}
-      {...props}
-    >
+    <Tag className={`glass ${className}`} {...props}>
       {children}
     </Tag>
   );
@@ -56,16 +27,16 @@ export class ErrorBoundary extends Component {
   }
 }
 
-// ── Button ────────────────────────────────────────────────────────────────────
+// ── Button — compact, sharp, sentence-case (Sendzy essence) ───────────────────
 const BTN_SIZES = {
-  sm: 'px-4 py-2 text-[11px]',
-  md: 'px-5 py-2.5 text-[12px]',
-  lg: 'px-8 py-4 text-[13px]',
+  sm: 'h-7 px-3 text-[12px]',
+  md: 'h-9 px-4 text-[13px]',
+  lg: 'h-10 px-6 text-[14px]',
 };
 const BTN_VARIANTS = {
-  primary: 'btn-primary uppercase tracking-widest',
-  amber: 'bg-secondary text-on-secondary hover:brightness-110 uppercase tracking-widest shadow-glow-amber',
-  outline: 'border border-outline-variant text-on-surface hover:bg-surface-container-high uppercase tracking-widest',
+  primary: 'btn-primary',
+  amber: 'bg-secondary text-on-secondary hover:brightness-110',
+  outline: 'border border-outline-variant text-on-surface hover:bg-surface-container-high',
   ghost: 'text-on-surface-variant hover:bg-surface-container-high hover:text-on-surface',
 };
 
@@ -73,15 +44,15 @@ export function Button({ variant = 'primary', size = 'md', loading = false, icon
   return (
     <button
       disabled={disabled || loading}
-      className={`inline-flex items-center justify-center gap-2 font-semibold rounded-full transition-all select-none
+      className={`inline-flex items-center justify-center gap-2 font-medium rounded-md transition-colors select-none
         disabled:opacity-45 disabled:cursor-not-allowed ${BTN_SIZES[size]} ${BTN_VARIANTS[variant]} ${className}`}
       {...props}
     >
       {loading
-        ? <span className="material-symbols-outlined text-[18px] animate-spin-slow">progress_activity</span>
-        : icon && <span className="material-symbols-outlined text-[18px]">{icon}</span>}
+        ? <span className="material-symbols-outlined text-[16px] animate-spin-slow">progress_activity</span>
+        : icon && <span className="material-symbols-outlined text-[16px]">{icon}</span>}
       {children}
-      {iconRight && !loading && <span className="material-symbols-outlined text-[16px]">{iconRight}</span>}
+      {iconRight && !loading && <span className="material-symbols-outlined text-[15px]">{iconRight}</span>}
     </button>
   );
 }
@@ -95,21 +66,21 @@ export function Spinner({ size = 36, className = '' }) {
   );
 }
 
-// ── Chip (selectable, e.g. niches) ────────────────────────────────────────────
+// ── Chip (selectable, e.g. niches) — compact rectangle, no glow ───────────────
 export function Chip({ active, icon, children, onClick, className = '' }) {
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-full text-[13px] font-medium border transition-all
+      className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[12.5px] font-medium border transition-colors
         ${active
-          ? 'bg-[rgba(99,102,241,0.16)] text-primary border-[rgba(166,168,255,0.5)] shadow-[0_0_18px_rgba(99,102,241,0.25)]'
-          : 'bg-surface-container text-on-surface-variant border-outline-variant hover:border-outline-variant hover:text-on-surface'}
+          ? 'bg-primary/10 text-primary border-primary/40'
+          : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'}
         ${className}`}
     >
-      {icon && <span className={`material-symbols-outlined text-[16px] ${active ? 'icon-filled' : ''}`}>{icon}</span>}
+      {icon && <span className={`material-symbols-outlined text-[15px] ${active ? 'icon-filled' : ''}`}>{icon}</span>}
       {children}
-      {active && <span className="material-symbols-outlined text-[14px]">check</span>}
+      {active && <span className="material-symbols-outlined text-[13px]">check</span>}
     </button>
   );
 }
@@ -130,18 +101,18 @@ export function Pagination({ page, totalPages, total, onPage, label = 'leads' })
         <button
           onClick={() => onPage(page - 1)}
           disabled={page <= 0}
-          className="w-8 h-8 rounded-lg glass flex items-center justify-center text-on-surface-variant
-            hover:text-on-surface hover:bg-surface-container-highest disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="w-7 h-7 rounded-md border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant
+            hover:text-on-surface hover:bg-surface-container-high disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
-          <span className="material-symbols-outlined text-[18px]">chevron_left</span>
+          <span className="material-symbols-outlined text-[16px]">chevron_left</span>
         </button>
         <button
           onClick={() => onPage(page + 1)}
           disabled={page >= totalPages - 1}
-          className="w-8 h-8 rounded-lg glass flex items-center justify-center text-on-surface-variant
-            hover:text-on-surface hover:bg-surface-container-highest disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
+          className="w-7 h-7 rounded-md border border-outline-variant bg-surface flex items-center justify-center text-on-surface-variant
+            hover:text-on-surface hover:bg-surface-container-high disabled:opacity-30 disabled:cursor-not-allowed transition-colors"
         >
-          <span className="material-symbols-outlined text-[18px]">chevron_right</span>
+          <span className="material-symbols-outlined text-[16px]">chevron_right</span>
         </button>
       </div>
     </div>
@@ -165,8 +136,8 @@ export function EmptyState({ icon, title, children }) {
 export function IndustryBadge({ industry, className = '' }) {
   const meta = nicheMeta(industry);
   return (
-    <span className={`inline-flex items-center gap-1.5 pl-1.5 pr-2.5 py-1 rounded-full text-[11px] font-semibold border ${NICHE_TONES[meta.tone]} ${className}`}>
-      <span className="material-symbols-outlined text-[14px] leading-none">{meta.icon}</span>
+    <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-semibold border ${NICHE_TONES[meta.tone]} ${className}`}>
+      <span className="material-symbols-outlined text-[13px] leading-none">{meta.icon}</span>
       {meta.label}
     </span>
   );
@@ -184,7 +155,7 @@ const STAGE_LABELS = { NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified
 export function StageBadge({ stage }) {
   const style = STAGE_STYLES[stage] || STAGE_STYLES.NEW;
   return (
-    <span className={`inline-flex items-center px-2.5 py-1 rounded-full border font-mono text-[10px] uppercase tracking-wider ${style}`}>
+    <span className={`inline-flex items-center px-2 py-0.5 rounded border font-mono text-[10px] uppercase tracking-wider ${style}`}>
       {STAGE_LABELS[stage] || stage}
     </span>
   );
@@ -217,13 +188,13 @@ export function ContactIcon({ icon, active, title }) {
   return (
     <span
       title={title}
-      className={`inline-flex items-center justify-center w-8 h-8 rounded-full border transition-all ${
+      className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors ${
         active
           ? 'bg-[rgba(52,211,153,0.12)] text-success border-[rgba(52,211,153,0.28)]'
           : 'bg-surface-container text-outline border-outline-variant opacity-40'
       }`}
     >
-      <span className="material-symbols-outlined text-[16px]">{icon}</span>
+      <span className="material-symbols-outlined text-[15px]">{icon}</span>
     </span>
   );
 }
@@ -242,19 +213,19 @@ export function SkeletonRow({ cols = [220, 130, 150, 90, 90, 80] }) {
   );
 }
 
-// ── Metric card (cursor-glow) ─────────────────────────────────────────────────
+// ── Metric card — flat, compact, solid value (no gradient text) ───────────────
 export function MetricCard({ label, value, icon, accentColor = 'primary', sub, subIcon }) {
   const textColor = accentColor === 'secondary' ? 'text-secondary' : accentColor === 'success' ? 'text-success' : 'text-primary';
   return (
-    <GlowCard className="rounded-2xl p-6 overflow-hidden">
-      <div className="flex justify-between items-start mb-4 relative z-[2]">
-        <span className="font-mono text-[11px] text-outline uppercase tracking-wider">{label}</span>
-        <span className={`material-symbols-outlined ${textColor}`}>{icon}</span>
+    <GlowCard className="rounded-lg p-5 overflow-hidden">
+      <div className="flex justify-between items-start mb-3">
+        <span className="font-mono text-[10.5px] text-outline uppercase tracking-wider">{label}</span>
+        <span className={`material-symbols-outlined text-[20px] ${textColor}`}>{icon}</span>
       </div>
-      <div className="text-[42px] font-extrabold leading-none text-gradient relative z-[2]">{value}</div>
+      <div className="text-[30px] font-bold leading-none text-on-surface tabular-nums">{value}</div>
       {sub && (
-        <div className="mt-2 text-sm text-outline flex items-center gap-1 relative z-[2]">
-          {subIcon && <span className={`material-symbols-outlined text-[16px] ${textColor}`}>{subIcon}</span>}
+        <div className="mt-2 text-[12.5px] text-outline flex items-center gap-1">
+          {subIcon && <span className={`material-symbols-outlined text-[15px] ${textColor}`}>{subIcon}</span>}
           <span className={subIcon ? textColor : ''}>{sub}</span>
         </div>
       )}

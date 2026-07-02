@@ -82,24 +82,73 @@ function SimpleIcon({ slug, color = 'white', className = '' }) {
   );
 }
 
-// Photographic placeholder avatars (CC0, i.pravatar.cc); fall back to initials.
-function Avatar({ img, initials, size = 36, className = '' }) {
+/* ── RadarSweep — original ambient backdrop ───────────────────────────────────
+   A slow radar sweep over a dotted "city map" with pulsing lead blips. It's
+   the product's own metaphor (scouting a city for businesses) rendered as
+   pure CSS/SVG — no stock footage, no borrowed art, GPU-cheap. */
+function RadarBg({ className = '', opacity = 1 }) {
+  const blips = [
+    { x: '30%', y: '34%', d: '0s' }, { x: '62%', y: '26%', d: '1.1s' },
+    { x: '74%', y: '58%', d: '2.3s' }, { x: '42%', y: '68%', d: '0.6s' },
+    { x: '22%', y: '56%', d: '1.7s' }, { x: '55%', y: '44%', d: '2.9s' },
+  ];
   return (
-    <span
-      className={`relative inline-flex items-center justify-center bg-[#171717] border border-[#262626] text-white font-bold overflow-hidden ${className}`}
-      style={{ width: size, height: size, fontSize: size * 0.34 }}
-    >
-      {initials}
-      <img
-        src={`https://i.pravatar.cc/${size * 2}?img=${img}`}
-        alt=""
-        loading="lazy"
-        className="absolute inset-0 w-full h-full object-cover"
-        onError={(e) => { e.currentTarget.style.display = 'none'; }}
-        aria-hidden
-      />
-    </span>
+    <div className={`absolute inset-0 overflow-hidden pointer-events-none ${className}`} style={{ opacity }} aria-hidden>
+      {/* Dotted map */}
+      <div className="absolute inset-0" style={{ backgroundImage: 'radial-gradient(circle, rgba(255,255,255,0.05) 1px, transparent 1px)', backgroundSize: '26px 26px' }} />
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[150vmin] h-[150vmin]">
+        {/* Range rings */}
+        {[28, 52, 76, 100].map((s) => (
+          <div key={s} className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-white/[0.05]" style={{ width: `${s}%`, height: `${s}%` }} />
+        ))}
+        {/* Crosshairs */}
+        <div className="absolute left-1/2 top-0 bottom-0 w-px bg-white/[0.04]" />
+        <div className="absolute top-1/2 left-0 right-0 h-px bg-white/[0.04]" />
+        {/* Rotating sweep */}
+        <div
+          className="absolute inset-0 rounded-full animate-[spin_10s_linear_infinite]"
+          style={{ background: 'conic-gradient(from 0deg, rgba(255,255,255,0.09), rgba(255,255,255,0.02) 55deg, transparent 75deg, transparent 360deg)' }}
+        />
+      </div>
+      {/* Lead blips — pulse on staggered delays */}
+      {blips.map((b, i) => (
+        <span key={i} className="absolute" style={{ left: b.x, top: b.y }}>
+          <span className="block w-1.5 h-1.5 bg-white/70 animate-[ping_3.2s_cubic-bezier(0,0,0.2,1)_infinite]" style={{ animationDelay: b.d }} />
+          <span className="absolute inset-0 block w-1.5 h-1.5 bg-white/80" />
+        </span>
+      ))}
+      {/* Vignette so edges recede */}
+      <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse 75% 70% at 50% 50%, transparent 55%, rgba(0,0,0,0.85) 100%)' }} />
+    </div>
   );
+}
+
+// Counts up to `value` the first time it scrolls into view (ease-out cubic).
+function CountUp({ value, suffix = '', duration = 1400 }) {
+  const ref = useRef(null);
+  const [n, setN] = useState(0);
+  const ran = useRef(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const run = () => {
+      if (ran.current) return;
+      ran.current = true;
+      let start = 0;
+      const step = (t) => {
+        if (!start) start = t;
+        const p = Math.min(1, (t - start) / duration);
+        setN(Math.round(value * (1 - Math.pow(1 - p, 3))));
+        if (p < 1) requestAnimationFrame(step);
+      };
+      requestAnimationFrame(step);
+    };
+    if (typeof IntersectionObserver === 'undefined') { run(); return undefined; }
+    const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) run(); }, { threshold: 0.5 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [value, duration]);
+  return <span ref={ref} className="tabular-nums">{n.toLocaleString()}{suffix}</span>;
 }
 
 const STEPS = [
@@ -147,14 +196,13 @@ const BILLING_TRUST = [
 ];
 
 // Illustrative reviews — swap for real customer quotes once you have them.
-// `img` picks a stable CC0 photo from i.pravatar.cc (falls back to initials offline).
-const REVIEWS = [
-  { quote: 'Found 40 dentists with broken sites in my city in one afternoon. Closed two before the week was out.', name: 'Aarav Mehta', role: 'Freelance web developer', initials: 'AM', img: 12 },
-  { quote: 'The audit does the selling for me — I just paste the gaps. Reply rates went from “meh” to actually-booking-calls.', name: 'Priya Nair', role: 'Founder, small web studio', initials: 'PN', img: 32 },
-  { quote: 'Sending from my own Gmail with the follow-ups on autopilot is the whole game. It runs while I build.', name: 'Daniel Okoye', role: 'Agency owner', initials: 'DO', img: 53 },
-  { quote: 'The fair-distribution thing is underrated — my prospects haven’t already been emailed by ten other people.', name: 'Sofia Romano', role: 'Solo SDR / consultant', initials: 'SR', img: 45 },
-  { quote: 'Credits-per-action just makes sense. I can see exactly what each lead costs me, and the refunds build trust.', name: 'Marcus Lee', role: 'Freelance designer-developer', initials: 'ML', img: 59 },
-  { quote: 'Bulk auto-send turned outreach from a chore into a background job. I check the inbox, not a to-do list.', name: 'Ishita Verma', role: 'Two-person agency', initials: 'IV', img: 5 },
+// Who the engine is built for — concrete, factual workflows (no invented
+// testimonials, no stock faces: every line maps to a real product capability).
+const PERSONAS = [
+  { icon: 'code', who: 'Freelance developers', how: 'Search your city for businesses with broken or missing sites, lead with the audit, and pitch the rebuild — from first search to signed proposal in one tab.' },
+  { icon: 'palette', who: 'Design & web studios', how: 'Keep a pipeline of local businesses with weak branding or outdated sites, and send grounded outreach in your voice from your own studio inbox.' },
+  { icon: 'groups', who: 'Marketing agencies', how: 'Run bulk campaigns across niches with per-seat caps, team analytics, and follow-ups that stop themselves the moment a prospect replies.' },
+  { icon: 'person_search', who: 'Solo SDRs & consultants', how: 'Work a roster capped at 3 senders per business — your prospects haven’t already been emailed by ten other people running the same list.' },
 ];
 
 // Five stages of the engine — rendered as a static magazine spread (no scroll-jack).
@@ -185,9 +233,9 @@ const STAGES = [
 ];
 
 const PROOF_STATS = [
-  { value: '17', label: 'Niches, by city' },
-  { value: '20', label: 'Contactable leads / run' },
-  { value: '100%', label: 'Contactable, always' },
+  { value: 17, suffix: '', label: 'Niches, by city' },
+  { value: 20, suffix: '', label: 'Contactable leads / run' },
+  { value: 100, suffix: '%', label: 'Contactable, always' },
 ];
 
 // Format USD minor units → "$15" (whole) or "$14.99".
@@ -358,60 +406,132 @@ function Hero() {
           <span className="inline-flex items-center gap-1.5"><GmailIcon className="w-4 h-4" />Send from your Gmail</span>
         </div>
 
-        {/* Social proof: avatar stack + rating. */}
-        <div className="mt-8 flex items-center gap-3">
-          <div className="flex -space-x-2">
-            {[12, 32, 45, 5, 59].map((n, i) => (
-              <Avatar key={n} img={n} initials={REVIEWS[i]?.initials ?? ''} size={30} className="ring-2 ring-black" />
-            ))}
-          </div>
-          <div className="leading-tight">
-            <div className="flex gap-0.5 text-white">
-              {Array.from({ length: 5 }).map((_, s) => <span key={s} className="material-symbols-outlined icon-filled text-[13px]">star</span>)}
-            </div>
-            <p className="text-[11px] text-[#737373] mt-0.5">Loved by freelancers &amp; agencies</p>
-          </div>
-        </div>
+        {/* Honest proof: the platform's live discovery counter. */}
+        <LiveCounterChip />
       </div>
 
-      {/* Product preview mockup — static, sharp, hairline, with a soft lift glow. */}
+      {/* Product preview — an auto-playing demo of a discovery run: it scans,
+          leads stream in one by one, then the outreach CTA arms. Loops. */}
       <div className="relative">
         <div
           className="absolute -inset-8 pointer-events-none"
           style={{ background: 'radial-gradient(ellipse 60% 55% at 50% 50%, rgba(255,255,255,0.06), transparent 70%)' }}
           aria-hidden
         />
-        <div className="relative bg-[#171717] border border-[#262626] overflow-hidden shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
-          <div className="flex items-center gap-2 px-4 h-10 border-b border-[#262626]">
-            <span className="w-2.5 h-2.5 bg-[#373737]" /><span className="w-2.5 h-2.5 bg-[#373737]" /><span className="w-2.5 h-2.5 bg-[#373737]" />
-            <span className="ml-2 text-[12px] text-[#737373] font-mono">Delhi · Dentists</span>
-          </div>
-          <div className="p-4 space-y-px bg-[#262626]">
-            {[
-              { n: 'Smile Studio Dental', s: 92, t: 'No HTTPS · no mobile' },
-              { n: 'CityCare Clinic', s: 74, t: 'Weak SEO · no schema' },
-              { n: 'Bright Orthodontics', s: 58, t: 'Outdated site' },
-            ].map((r) => (
-              <div key={r.n} className="flex items-center gap-3 p-3 bg-[#171717]">
-                <div className="w-9 h-9 bg-[#0A0A0A] border border-[#262626] flex items-center justify-center text-white font-bold text-sm shrink-0">{r.n[0]}</div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13px] font-semibold text-white truncate">{r.n}</div>
-                  <div className="text-[11px] text-[#737373] truncate">{r.t}</div>
-                </div>
-                <div className="text-right shrink-0">
-                  <div className="text-[15px] font-bold text-white">{r.s}</div>
-                  <div className="text-[9px] uppercase tracking-wider text-[#525252]">opportunity</div>
-                </div>
-              </div>
-            ))}
-            <div className="flex items-center justify-center gap-2 py-2.5 bg-white text-black text-[12px] font-semibold">
-              <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
-              Generate outreach
-            </div>
-          </div>
-        </div>
+        <HeroDemo />
       </div>
     </section>
+  );
+}
+
+// Live counter chip under the hero CTAs — real platform number, no invented proof.
+function LiveCounterChip() {
+  const [businesses, setBusinesses] = useState(null);
+  useEffect(() => {
+    let alive = true;
+    const pull = () => api.publicStats().then((s) => { if (alive) setBusinesses(s?.businesses ?? null); }).catch(() => {});
+    pull();
+    const id = setInterval(() => { if (!document.hidden) pull(); }, 60000);
+    return () => { alive = false; clearInterval(id); };
+  }, []);
+  if (businesses == null) return null;
+  return (
+    <div className="mt-8 inline-flex items-center gap-2.5 border border-[#262626] bg-[#0A0A0A] px-3.5 py-2">
+      <span className="relative flex w-2 h-2">
+        <span className="absolute inline-flex w-full h-full bg-success opacity-60 animate-ping" />
+        <span className="relative inline-flex w-2 h-2 bg-success" />
+      </span>
+      <span className="text-[12px] text-[#A3A3A3]">
+        <span className="text-white font-semibold tabular-nums">{businesses.toLocaleString()}</span> businesses discovered on the platform
+      </span>
+    </div>
+  );
+}
+
+// The hero's auto-playing discovery demo. Phases: scan → rows stream in →
+// outreach CTA arms → hold → restart. Pure timers + framer-motion.
+const DEMO_LEADS = [
+  { n: 'Smile Studio Dental', s: 92, t: 'No HTTPS · no mobile' },
+  { n: 'CityCare Clinic', s: 74, t: 'Weak SEO · no schema' },
+  { n: 'Bright Orthodontics', s: 58, t: 'Outdated site' },
+];
+
+function HeroDemo() {
+  // phase 0 = scanning, 1..3 = that many rows visible, 4 = CTA armed
+  const [phase, setPhase] = useState(0);
+  useEffect(() => {
+    const DWELL = [1400, 620, 620, 620, 3800];
+    const t = setTimeout(() => setPhase((p) => (p + 1) % 5), DWELL[phase]);
+    return () => clearTimeout(t);
+  }, [phase]);
+  const rows = Math.max(0, Math.min(phase, 3));
+  const armed = phase === 4;
+
+  return (
+    <div className="relative bg-[#171717] border border-[#262626] overflow-hidden shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
+      <div className="flex items-center gap-2 px-4 h-10 border-b border-[#262626]">
+        <span className="w-2.5 h-2.5 bg-[#373737]" /><span className="w-2.5 h-2.5 bg-[#373737]" /><span className="w-2.5 h-2.5 bg-[#373737]" />
+        <span className="ml-2 text-[12px] text-[#737373] font-mono">Delhi · Dentists</span>
+        <span className="ml-auto text-[9px] uppercase tracking-[0.16em] text-[#525252] font-semibold border border-[#262626] px-1.5 py-0.5">Product preview</span>
+      </div>
+
+      {/* Scan status line */}
+      <div className="flex items-center gap-2.5 px-4 h-9 border-b border-[#262626] bg-[#0A0A0A]">
+        {armed ? (
+          <>
+            <span className="material-symbols-outlined text-[14px] text-success">check_circle</span>
+            <span className="text-[11.5px] text-[#A3A3A3]">3 contactable leads found — ready for outreach</span>
+          </>
+        ) : (
+          <>
+            <span className="w-3.5 h-3.5 rounded-full border-2 border-[#525252] border-t-white animate-spin" />
+            <span className="text-[11.5px] text-[#A3A3A3]">
+              {phase === 0 ? 'Scanning OpenStreetMap for contactable dentists…' : 'Scoring digital health…'}
+            </span>
+          </>
+        )}
+      </div>
+
+      <div className="p-4 space-y-px bg-[#262626] min-h-[268px]">
+        {DEMO_LEADS.slice(0, rows).map((r, i) => (
+          <motion.div
+            key={r.n}
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="flex items-center gap-3 p-3 bg-[#171717]"
+          >
+            <div className="w-9 h-9 bg-[#0A0A0A] border border-[#262626] flex items-center justify-center text-white font-bold text-sm shrink-0">{r.n[0]}</div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[13px] font-semibold text-white truncate">{r.n}</div>
+              <div className="text-[11px] text-[#737373] truncate">{r.t}</div>
+            </div>
+            <div className="text-right shrink-0">
+              <div className="text-[15px] font-bold text-white tabular-nums">{i < rows ? r.s : 0}</div>
+              <div className="text-[9px] uppercase tracking-wider text-[#525252]">opportunity</div>
+            </div>
+          </motion.div>
+        ))}
+        {/* Skeleton placeholders while rows stream in */}
+        {Array.from({ length: 3 - rows }).map((_, i) => (
+          <div key={`sk-${i}`} className="flex items-center gap-3 p-3 bg-[#171717]">
+            <div className="w-9 h-9 bg-[#0A0A0A] border border-[#262626] shrink-0" />
+            <div className="flex-1 space-y-1.5">
+              <div className="h-2.5 w-2/5 bg-[#262626] animate-pulse" />
+              <div className="h-2 w-3/5 bg-[#202020] animate-pulse" />
+            </div>
+          </div>
+        ))}
+        <motion.div
+          animate={armed ? { opacity: 1 } : { opacity: 0.35 }}
+          transition={{ duration: 0.4 }}
+          className="flex items-center justify-center gap-2 py-2.5 bg-white text-black text-[12px] font-semibold"
+        >
+          <span className="material-symbols-outlined text-[16px]">auto_awesome</span>
+          Generate outreach
+        </motion.div>
+      </div>
+    </div>
   );
 }
 
@@ -450,24 +570,62 @@ function StatBand() {
   const [businesses, setBusinesses] = useState(null);
   useEffect(() => {
     let alive = true;
-    api.publicStats().then((s) => { if (alive) setBusinesses(s?.businesses ?? null); }).catch(() => {});
-    return () => { alive = false; };
+    const pull = () => api.publicStats().then((s) => { if (alive) setBusinesses(s?.businesses ?? null); }).catch(() => {});
+    pull();
+    const id = setInterval(() => { if (!document.hidden) pull(); }, 60000); // stays live while the page is open
+    return () => { alive = false; clearInterval(id); };
   }, []);
   return (
     <section className="grid grid-cols-2 md:grid-cols-4 gap-px bg-[#262626]">
+      {/* Live: real platform-wide discovery count. Hidden until we have a real
+          number so we never flash a fake zero. */}
       <div className="bg-black px-6 lg:px-10 py-10">
         <div className="text-[40px] sm:text-[48px] font-bold text-white leading-none tracking-tight tabular-nums">
-          {businesses == null ? <span className="opacity-40">—</span> : businesses.toLocaleString()}
+          {businesses == null ? <span className="opacity-40">—</span> : <CountUp key={businesses} value={businesses} />}
         </div>
         <div className="text-[10.5px] uppercase tracking-[0.18em] text-[#737373] mt-3">Businesses discovered</div>
       </div>
       {PROOF_STATS.map((s) => (
         <div key={s.label} className="bg-black px-6 lg:px-10 py-10">
-          <div className="text-[40px] sm:text-[48px] font-bold text-white leading-none tracking-tight">{s.value}</div>
+          <div className="text-[40px] sm:text-[48px] font-bold text-white leading-none tracking-tight">
+            <CountUp value={s.value} suffix={s.suffix} />
+          </div>
           <div className="text-[10.5px] uppercase tracking-[0.18em] text-[#737373] mt-3">{s.label}</div>
         </div>
       ))}
     </section>
+  );
+}
+
+// Marquee of the real niche catalog — honest, dynamic texture under the stats.
+const NICHE_STRIP = [
+  ['restaurant', 'Restaurants'], ['local_cafe', 'Cafés'], ['dentistry', 'Dentists'], ['content_cut', 'Salons'],
+  ['fitness_center', 'Gyms'], ['medical_services', 'Clinics'], ['hotel', 'Hotels'], ['real_estate_agent', 'Real Estate'],
+  ['gavel', 'Law Firms'], ['calculate', 'Accountants'], ['car_repair', 'Auto Repair'], ['spa', 'Spas'],
+  ['bakery_dining', 'Bakeries'], ['local_pharmacy', 'Pharmacies'], ['school', 'Schools'], ['storefront', 'Retail'], ['local_florist', 'Florists'],
+];
+
+function NicheGroup() {
+  return (
+    <ul className="flex items-center shrink-0">
+      {NICHE_STRIP.map(([icon, label]) => (
+        <li key={label} className="flex items-center gap-2 px-6 py-3 border-r border-[#262626] whitespace-nowrap">
+          <span className="material-symbols-outlined text-[15px] text-[#737373]">{icon}</span>
+          <span className="text-[12px] text-[#A3A3A3] font-medium">{label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function NicheMarquee() {
+  return (
+    <div className="relative border-t border-[#262626] overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)]">
+      <div className="flex w-max animate-marquee hover:[animation-play-state:paused]">
+        <NicheGroup />
+        <NicheGroup />
+      </div>
+    </div>
   );
 }
 
@@ -628,7 +786,6 @@ const CANVAS_H = 640;
 const CARD_W = 320;
 const CARD_H = 220;
 const CLUSTER_X = (i) => 60 + i * 520;
-const VIDEO_BG = 'https://res.cloudinary.com/serviceconnect/video/upload/v1779139828/astranout-Picsart-BackgroundRemover_b8cbu8.webm';
 
 function StageCard({ c, x, y }) {
   return (
@@ -728,12 +885,9 @@ function CinematicWorkflow() {
       <div className="hidden lg:block">
         <div ref={sectionRef} className="relative" style={{ height: '380vh' }}>
           <div className="sticky top-0 h-screen w-full overflow-hidden bg-black flex flex-col">
-            {/* Ambient video backdrop — muted loop, low opacity, never intercepts input. */}
-            <video
-              className="absolute inset-0 w-full h-full object-contain object-center pointer-events-none opacity-20"
-              src={VIDEO_BG}
-              autoPlay muted loop playsInline aria-hidden
-            />
+            {/* Ambient backdrop — the product's own metaphor: a radar sweep
+                scouting a dotted city map, with lead blips pulsing as it passes. */}
+            <RadarBg opacity={0.75} />
 
             {/* HUD — stage caption + progress dots. */}
             <div className="relative z-10 flex justify-center px-6 pt-6 pb-3 shrink-0">
@@ -891,33 +1045,27 @@ function Statement() {
   );
 }
 
-/* ── Reviews ────────────────────────────────────────────────────────────────── */
+/* ── Personas — who it's for (factual, capability-backed) ──────────────────── */
 
-function Reviews() {
+function Personas() {
   return (
     <section className="px-6 lg:px-10 py-20 lg:py-24">
       <div className="text-center mb-14 max-w-2xl mx-auto">
-        <Kicker>Loved by operators</Kicker>
+        <Kicker>Who it's for</Kicker>
         <h2 className="text-[32px] sm:text-[40px] font-bold tracking-tight leading-tight text-white">
-          Freelancers and agencies,
-          <span className="text-[#737373] ml-2">closing more.</span>
+          Built for the way
+          <span className="text-[#737373] ml-2">you win clients.</span>
         </h2>
       </div>
-      <div className="max-w-6xl mx-auto grid sm:grid-cols-2 lg:grid-cols-3 gap-px bg-[#262626] border border-[#262626]">
-        {REVIEWS.map((r) => (
-          <figure key={r.name} className="bg-[#0A0A0A] p-6 flex flex-col">
-            <div className="flex gap-0.5 mb-3 text-white">
-              {Array.from({ length: 5 }).map((_, s) => <span key={s} className="material-symbols-outlined icon-filled text-[14px]">star</span>)}
+      <div className="max-w-6xl mx-auto grid sm:grid-cols-2 gap-px bg-[#262626] border border-[#262626]">
+        {PERSONAS.map((p) => (
+          <div key={p.who} className="bg-[#0A0A0A] p-7 hover:bg-black transition-colors">
+            <div className="w-10 h-10 border border-[#262626] bg-[#171717] flex items-center justify-center mb-4">
+              <span className="material-symbols-outlined text-[19px] text-white">{p.icon}</span>
             </div>
-            <blockquote className="text-[13.5px] text-[#A3A3A3] leading-relaxed mb-5 flex-1">“{r.quote}”</blockquote>
-            <figcaption className="flex items-center gap-3">
-              <Avatar img={r.img} initials={r.initials} size={36} />
-              <span>
-                <span className="block text-[13px] font-semibold text-white">{r.name}</span>
-                <span className="block text-[11.5px] text-[#737373]">{r.role}</span>
-              </span>
-            </figcaption>
-          </figure>
+            <h3 className="text-[16px] font-bold text-white mb-2">{p.who}</h3>
+            <p className="text-[13px] text-[#A3A3A3] leading-relaxed">{p.how}</p>
+          </div>
         ))}
       </div>
     </section>
@@ -1182,8 +1330,9 @@ function AuthForm() {
 
 function GetStarted() {
   return (
-    <section id="get-started" className="px-6 lg:px-10 py-20 lg:py-24 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center">
-      <div>
+    <section id="get-started" className="relative px-6 lg:px-10 py-20 lg:py-24 grid lg:grid-cols-2 gap-12 lg:gap-16 items-center overflow-hidden">
+      <RadarBg opacity={0.4} />
+      <div className="relative">
         <Kicker>Get started</Kicker>
         <h2 className="text-[30px] sm:text-[40px] font-bold tracking-tight leading-[1.08] text-white">
           Your next client is
@@ -1198,7 +1347,7 @@ function GetStarted() {
           <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px] text-white">lock</span>No card required</span>
         </div>
       </div>
-      <div className="w-full max-w-md justify-self-center lg:justify-self-end">
+      <div className="relative w-full max-w-md justify-self-center lg:justify-self-end">
         <AuthForm />
       </div>
     </section>
@@ -1208,16 +1357,51 @@ function GetStarted() {
 /* ── Footer ─────────────────────────────────────────────────────────────────── */
 
 function Footer() {
+  const col = 'text-[12.5px] text-[#737373] hover:text-white transition-colors';
   return (
-    <footer className="px-6 lg:px-10 py-10 flex flex-col sm:flex-row items-center justify-between gap-4 text-[12.5px] text-[#737373]">
-      <div className="flex items-center gap-2">
-        <BrandMark size={22} />
-        <span>© ScoutSaaS — B2B Lead Engine</span>
+    <footer className="px-6 lg:px-10 pt-14 pb-8">
+      <div className="grid sm:grid-cols-[1.4fr_1fr_1fr_1fr] gap-10 pb-10 border-b border-[#262626]">
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <BrandMark size={26} />
+            <span className="text-[15px] font-bold tracking-tight text-white">ScoutSaaS</span>
+          </div>
+          <p className="text-[12.5px] text-[#737373] leading-relaxed max-w-xs">
+            The B2B lead engine for freelancers and agencies — find local businesses that need
+            you, audit them with AI, and reach out from your own inbox.
+          </p>
+        </div>
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-[#525252] font-semibold mb-3.5">Product</p>
+          <ul className="space-y-2.5">
+            <li><a href="#how" className={col}>How it works</a></li>
+            <li><a href="#workflow" className={col}>The workflow</a></li>
+            <li><a href="#features" className={col}>Features</a></li>
+            <li><a href="#pricing" className={col}>Pricing</a></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-[#525252] font-semibold mb-3.5">Resources</p>
+          <ul className="space-y-2.5">
+            <li><Link to="/guide" className={col}>Guide</Link></li>
+            <li><a href="#faq" className={col}>FAQ</a></li>
+            <li><a href="#get-started" className={col}>Get started</a></li>
+          </ul>
+        </div>
+        <div>
+          <p className="text-[10px] uppercase tracking-[0.2em] text-[#525252] font-semibold mb-3.5">Legal</p>
+          <ul className="space-y-2.5">
+            <li><Link to="/terms" className={col}>Terms of Service</Link></li>
+            <li><Link to="/privacy" className={col}>Privacy Policy</Link></li>
+          </ul>
+        </div>
       </div>
-      <div className="flex items-center gap-6">
-        <Link to="/guide" className="hover:text-white transition-colors">Guide</Link>
-        <Link to="/terms" className="hover:text-white transition-colors">Terms</Link>
-        <Link to="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+      <div className="pt-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-[11.5px] text-[#525252]">
+        <span>© {new Date().getFullYear()} ScoutSaaS — B2B Lead Engine</span>
+        <span className="inline-flex items-center gap-1.5">
+          <span className="w-1.5 h-1.5 bg-success" />
+          Leads from OpenStreetMap · Outreach from your own Gmail
+        </span>
       </div>
     </footer>
   );
@@ -1250,6 +1434,7 @@ export default function LoginPage() {
         <SectionStrip n="02" label="Proof" />
         <TrustedRow />
         <StatBand />
+        <NicheMarquee />
 
         <SectionStrip n="03" label="How it works" />
         <HowItWorks />
@@ -1263,8 +1448,8 @@ export default function LoginPage() {
         <SectionStrip n="06" label="Why it works" />
         <Statement />
 
-        <SectionStrip n="07" label="Loved by operators" />
-        <Reviews />
+        <SectionStrip n="07" label="Who it's for" />
+        <Personas />
 
         <SectionStrip n="08" label="Pricing" />
         <Pricing pricing={pricing} />

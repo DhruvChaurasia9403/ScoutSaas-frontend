@@ -21,6 +21,87 @@ import BrandMark from '../components/ui/BrandMark';
 //   void #000000 · base #0A0A0A · surface #171717 · border/raised #262626
 //   subtle #373737 · muted2 #525252 · muted #737373 · dim #A3A3A3 · bright #FFF
 
+/* ── Brand marks ──────────────────────────────────────────────────────────────
+   Brand logos are the one place color is allowed through the monochrome LP
+   (same rule the Sendzy landing follows). Gmail / LinkedIn / WhatsApp / the
+   Google "G" are inlined (crisp at any size, no network); the long-tail marks
+   load from the Simple Icons CDN and hide themselves if the CDN is down. */
+
+function GoogleGIcon({ className = '' }) {
+  return (
+    <svg className={className} viewBox="0 0 18 18" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <path d="M17.64 9.205c0-.639-.057-1.252-.164-1.841H9v3.481h4.844a4.14 4.14 0 01-1.796 2.716v2.259h2.908c1.702-1.567 2.684-3.875 2.684-6.615z" fill="#4285F4" />
+      <path d="M9 18c2.43 0 4.467-.806 5.956-2.18l-2.908-2.259c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332A8.997 8.997 0 009 18z" fill="#34A853" />
+      <path d="M3.964 10.71A5.41 5.41 0 013.682 9c0-.593.102-1.17.282-1.71V4.958H.957A8.996 8.996 0 000 9c0 1.452.348 2.827.957 4.042l3.007-2.332z" fill="#FBBC05" />
+      <path d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0A8.997 8.997 0 00.957 4.958L3.964 7.29C4.672 5.163 6.656 3.58 9 3.58z" fill="#EA4335" />
+    </svg>
+  );
+}
+
+function GmailIcon({ className = '' }) {
+  return (
+    <svg className={className} viewBox="52 42 88 66" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <path fill="#4285f4" d="M58 108h14V74L52 59v43c0 3.32 2.69 6 6 6" />
+      <path fill="#34a853" d="M120 108h14c3.32 0 6-2.69 6-6V59l-20 15" />
+      <path fill="#fbbc04" d="M120 48v26l20-15v-8c0-7.42-8.47-11.65-14.4-7.2" />
+      <path fill="#ea4335" d="M72 74V48l24 18 24-18v26L96 92" />
+      <path fill="#c5221f" d="M52 51v8l20 15V48l-5.6-4.2c-5.94-4.45-14.4-.22-14.4 7.2" />
+    </svg>
+  );
+}
+
+function LinkedInIcon({ className = '' }) {
+  return (
+    <svg className={className} viewBox="4 4 40 40" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <path fill="#0288D1" d="M42,37c0,2.762-2.238,5-5,5H11c-2.761,0-5-2.238-5-5V11c0-2.762,2.239-5,5-5h26c2.762,0,5,2.238,5,5V37z" />
+      <path fill="#FFF" d="M12 19H17V36H12zM14.485 17h-.028C12.965 17 12 15.888 12 14.499 12 13.08 12.995 12 14.514 12c1.521 0 2.458 1.08 2.486 2.499C17 15.887 16.035 17 14.485 17zM36 36h-5v-9.099c0-2.198-1.225-3.698-3.192-3.698-1.501 0-2.313 1.012-2.707 1.99C24.957 25.543 25 26.511 25 27v9h-5V19h5v2.616C25.721 20.5 26.85 19 29.738 19c3.578 0 6.261 2.25 6.261 7.274L36 36 36 36z" />
+    </svg>
+  );
+}
+
+function WhatsAppIcon({ className = '' }) {
+  return (
+    <svg className={className} viewBox="0 0 32 32" xmlns="http://www.w3.org/2000/svg" aria-hidden>
+      <path fill="#25D366" d="M.057 32l2.25-8.215a15.86 15.86 0 0 1-2.124-7.939C.187 7.066 7.249 0 15.93 0a15.74 15.74 0 0 1 11.205 4.646A15.75 15.75 0 0 1 31.787 15.86c-.004 8.78-7.066 15.85-15.747 15.85a15.84 15.84 0 0 1-7.575-1.928L.057 32zm8.787-5.075a13.16 13.16 0 0 0 6.953 1.954c7.205 0 13.075-5.866 13.08-13.074a13.06 13.06 0 0 0-3.832-9.247 13.06 13.06 0 0 0-9.239-3.832c-7.21 0-13.08 5.866-13.084 13.07a13.03 13.03 0 0 0 1.999 6.965l.31.493-1.331 4.866 4.991-1.31.49.295z" />
+      <path fill="#FFFFFF" d="M12.063 9.21c-.293-.652-.601-.665-.879-.677l-.748-.009c-.26 0-.683.097-1.04.487-.358.39-1.365 1.332-1.365 3.248 0 1.916 1.397 3.768 1.591 4.027.195.26 2.697 4.32 6.66 5.879 3.295 1.297 3.965 1.04 4.68.974.715-.065 2.306-.94 2.63-1.85.325-.91.325-1.688.228-1.851-.097-.162-.358-.26-.748-.455-.39-.195-2.306-1.137-2.663-1.267-.358-.13-.618-.195-.879.195-.26.39-1.007 1.267-1.234 1.527-.227.26-.455.293-.845.098-.39-.195-1.647-.607-3.137-1.937-1.16-1.034-1.944-2.31-2.171-2.7-.227-.39-.024-.6.172-.794.176-.175.39-.455.585-.683.195-.227.26-.39.39-.65.13-.26.065-.487-.033-.683-.097-.195-.86-2.118-1.193-2.881z" />
+    </svg>
+  );
+}
+
+// Long-tail brand marks via the Simple Icons CDN; the cell hides if it 404s.
+function SimpleIcon({ slug, color = 'white', className = '' }) {
+  return (
+    <img
+      src={`https://cdn.simpleicons.org/${slug}/${color}`}
+      alt=""
+      loading="lazy"
+      className={className}
+      onError={(e) => { e.currentTarget.style.visibility = 'hidden'; }}
+      aria-hidden
+    />
+  );
+}
+
+// Photographic placeholder avatars (CC0, i.pravatar.cc); fall back to initials.
+function Avatar({ img, initials, size = 36, className = '' }) {
+  return (
+    <span
+      className={`relative inline-flex items-center justify-center bg-[#171717] border border-[#262626] text-white font-bold overflow-hidden ${className}`}
+      style={{ width: size, height: size, fontSize: size * 0.34 }}
+    >
+      {initials}
+      <img
+        src={`https://i.pravatar.cc/${size * 2}?img=${img}`}
+        alt=""
+        loading="lazy"
+        className="absolute inset-0 w-full h-full object-cover"
+        onError={(e) => { e.currentTarget.style.display = 'none'; }}
+        aria-hidden
+      />
+    </span>
+  );
+}
+
 const STEPS = [
   { icon: 'travel_explore', title: 'Pick a city + niche', body: 'Choose where you want clients and the kind of business you serve. We pull real, contactable local businesses from OpenStreetMap — no scraping, no stale lists.' },
   { icon: 'auto_awesome', title: 'Audit with AI', body: 'One click scores each lead’s digital health and surfaces the exact gaps — no HTTPS, no mobile, weak SEO — you can fix and sell against.' },
@@ -47,9 +128,6 @@ const FAQS = [
   { q: 'Is my data safe?', a: 'Your Gmail tokens are encrypted at rest, outreach is rate-limited and suppression-checked, and you can export or delete your data anytime.' },
 ];
 
-// Placeholder agency wordmarks — swap for real, confirmed client logos once deals are signed.
-const TRUSTED_BY = ['Northbeam', 'Pixelforge', 'Loomwork', 'Vellum', 'Forge Labs', 'Studio Kern', 'Halcyon', 'Brightwork'];
-
 // Per-action credit rates — the heart of the "credits feel concrete" framing.
 const CREDIT_ACTIONS = [
   { icon: 'travel_explore', title: 'Browse your roster', cost: 'Free', free: true, note: 'View & filter leads anytime' },
@@ -69,13 +147,14 @@ const BILLING_TRUST = [
 ];
 
 // Illustrative reviews — swap for real customer quotes once you have them.
+// `img` picks a stable CC0 photo from i.pravatar.cc (falls back to initials offline).
 const REVIEWS = [
-  { quote: 'Found 40 dentists with broken sites in my city in one afternoon. Closed two before the week was out.', name: 'Aarav Mehta', role: 'Freelance web developer', initials: 'AM' },
-  { quote: 'The audit does the selling for me — I just paste the gaps. Reply rates went from “meh” to actually-booking-calls.', name: 'Priya Nair', role: 'Founder, small web studio', initials: 'PN' },
-  { quote: 'Sending from my own Gmail with the follow-ups on autopilot is the whole game. It runs while I build.', name: 'Daniel Okoye', role: 'Agency owner', initials: 'DO' },
-  { quote: 'The fair-distribution thing is underrated — my prospects haven’t already been emailed by ten other people.', name: 'Sofia Romano', role: 'Solo SDR / consultant', initials: 'SR' },
-  { quote: 'Credits-per-action just makes sense. I can see exactly what each lead costs me, and the refunds build trust.', name: 'Marcus Lee', role: 'Freelance designer-developer', initials: 'ML' },
-  { quote: 'Bulk auto-send turned outreach from a chore into a background job. I check the inbox, not a to-do list.', name: 'Ishita Verma', role: 'Two-person agency', initials: 'IV' },
+  { quote: 'Found 40 dentists with broken sites in my city in one afternoon. Closed two before the week was out.', name: 'Aarav Mehta', role: 'Freelance web developer', initials: 'AM', img: 12 },
+  { quote: 'The audit does the selling for me — I just paste the gaps. Reply rates went from “meh” to actually-booking-calls.', name: 'Priya Nair', role: 'Founder, small web studio', initials: 'PN', img: 32 },
+  { quote: 'Sending from my own Gmail with the follow-ups on autopilot is the whole game. It runs while I build.', name: 'Daniel Okoye', role: 'Agency owner', initials: 'DO', img: 53 },
+  { quote: 'The fair-distribution thing is underrated — my prospects haven’t already been emailed by ten other people.', name: 'Sofia Romano', role: 'Solo SDR / consultant', initials: 'SR', img: 45 },
+  { quote: 'Credits-per-action just makes sense. I can see exactly what each lead costs me, and the refunds build trust.', name: 'Marcus Lee', role: 'Freelance designer-developer', initials: 'ML', img: 59 },
+  { quote: 'Bulk auto-send turned outreach from a chore into a background job. I check the inbox, not a to-do list.', name: 'Ishita Verma', role: 'Two-person agency', initials: 'IV', img: 5 },
 ];
 
 // Five stages of the engine — rendered as a static magazine spread (no scroll-jack).
@@ -233,8 +312,25 @@ function Nav() {
 
 function Hero() {
   return (
-    <section className="px-6 lg:px-10 pt-16 sm:pt-20 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center">
-      <div>
+    <section className="relative px-6 lg:px-10 pt-16 sm:pt-20 pb-16 grid lg:grid-cols-[1.1fr_0.9fr] gap-12 lg:gap-16 items-center overflow-hidden">
+      {/* Layered backdrop: a soft white glow bleeding down from the top edge +
+          a hairline grid masked to the hero's upper half. Monochrome only. */}
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{ background: 'radial-gradient(ellipse 70% 55% at 50% -10%, rgba(255,255,255,0.08), transparent 65%)' }}
+        aria-hidden
+      />
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: 'linear-gradient(rgba(255,255,255,0.03) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,0.03) 1px, transparent 1px)',
+          backgroundSize: '56px 56px',
+          WebkitMaskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, black, transparent 75%)',
+          maskImage: 'radial-gradient(ellipse 80% 60% at 50% 0%, black, transparent 75%)',
+        }}
+        aria-hidden
+      />
+      <div className="relative">
         <div className="inline-flex items-center gap-2 px-3 py-1.5 border border-[#262626] bg-[#0A0A0A] text-[11px] font-medium text-[#A3A3A3] mb-6 uppercase tracking-[0.14em]">
           <span className="w-1.5 h-1.5 bg-white" />
           B2B lead engine · now in beta
@@ -259,13 +355,33 @@ function Hero() {
         </div>
         <div className="mt-7 flex items-center gap-6 text-[12.5px] text-[#A3A3A3]">
           <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px] text-success">check_circle</span>Free starter credits</span>
-          <span className="inline-flex items-center gap-1.5"><span className="material-symbols-outlined text-[16px] text-white">bolt</span>Send from your Gmail</span>
+          <span className="inline-flex items-center gap-1.5"><GmailIcon className="w-4 h-4" />Send from your Gmail</span>
+        </div>
+
+        {/* Social proof: avatar stack + rating. */}
+        <div className="mt-8 flex items-center gap-3">
+          <div className="flex -space-x-2">
+            {[12, 32, 45, 5, 59].map((n, i) => (
+              <Avatar key={n} img={n} initials={REVIEWS[i]?.initials ?? ''} size={30} className="ring-2 ring-black" />
+            ))}
+          </div>
+          <div className="leading-tight">
+            <div className="flex gap-0.5 text-white">
+              {Array.from({ length: 5 }).map((_, s) => <span key={s} className="material-symbols-outlined icon-filled text-[13px]">star</span>)}
+            </div>
+            <p className="text-[11px] text-[#737373] mt-0.5">Loved by freelancers &amp; agencies</p>
+          </div>
         </div>
       </div>
 
-      {/* Product preview mockup — static, sharp, hairline. */}
+      {/* Product preview mockup — static, sharp, hairline, with a soft lift glow. */}
       <div className="relative">
-        <div className="relative bg-[#171717] border border-[#262626] overflow-hidden">
+        <div
+          className="absolute -inset-8 pointer-events-none"
+          style={{ background: 'radial-gradient(ellipse 60% 55% at 50% 50%, rgba(255,255,255,0.06), transparent 70%)' }}
+          aria-hidden
+        />
+        <div className="relative bg-[#171717] border border-[#262626] overflow-hidden shadow-[0_30px_60px_-20px_rgba(0,0,0,0.6)]">
           <div className="flex items-center gap-2 px-4 h-10 border-b border-[#262626]">
             <span className="w-2.5 h-2.5 bg-[#373737]" /><span className="w-2.5 h-2.5 bg-[#373737]" /><span className="w-2.5 h-2.5 bg-[#373737]" />
             <span className="ml-2 text-[12px] text-[#737373] font-mono">Delhi · Dentists</span>
@@ -301,15 +417,31 @@ function Hero() {
 
 /* ── Proof: static trusted-by row + live stat band ──────────────────────────── */
 
+// Real integration marks — what the engine actually plugs into. Far more
+// convincing (and prettier) than a row of made-up agency wordmarks.
+const INTEGRATIONS = [
+  { name: 'Gmail', node: <GmailIcon className="w-5 h-5" /> },
+  { name: 'Google OAuth', node: <GoogleGIcon className="w-[18px] h-[18px]" /> },
+  { name: 'LinkedIn', node: <LinkedInIcon className="w-5 h-5" /> },
+  { name: 'WhatsApp', node: <WhatsAppIcon className="w-5 h-5" /> },
+  { name: 'OpenStreetMap', node: <SimpleIcon slug="openstreetmap" className="w-5 h-5" /> },
+  { name: 'Claude MCP', node: <SimpleIcon slug="claude" color="D97757" className="w-5 h-5" /> },
+  { name: 'Razorpay', node: <SimpleIcon slug="razorpay" color="white" className="w-5 h-5" /> },
+  { name: 'REST API', node: <span className="material-symbols-outlined text-[20px] text-white">api</span> },
+];
+
 function TrustedRow() {
   return (
-    <div className="px-6 lg:px-10 py-8 border-b border-[#262626]">
-      <p className="text-center text-[10px] uppercase tracking-[0.22em] text-[#525252] mb-5 font-medium">Built for the agencies winning local clients</p>
-      <ul className="flex flex-wrap items-center justify-center gap-x-10 gap-y-3">
-        {TRUSTED_BY.map((name) => (
-          <li key={name} className="text-[16px] font-bold tracking-tight text-[#525252]">{name}</li>
+    <div className="px-6 lg:px-10 py-10 border-b border-[#262626]">
+      <p className="text-center text-[10px] uppercase tracking-[0.22em] text-[#525252] mb-6 font-medium">Runs on the stack you already trust</p>
+      <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-px bg-[#262626] border border-[#262626]">
+        {INTEGRATIONS.map((it) => (
+          <div key={it.name} className="bg-[#0A0A0A] flex flex-col items-center justify-center gap-2 py-5 px-2 hover:bg-black transition-colors">
+            {it.node}
+            <span className="text-[10px] text-[#737373] font-medium text-center leading-tight">{it.name}</span>
+          </div>
         ))}
-      </ul>
+      </div>
     </div>
   );
 }
@@ -432,6 +564,19 @@ function HowItWorks() {
               OAuth tokens are AES-256 encrypted at rest and revocable in one click; we never read
               beyond what reply-detection needs.
             </p>
+
+            {/* Channel strip — the real marks this promise covers. */}
+            <div className="flex items-center justify-between mb-2.5">
+              <p className="text-[9.5px] uppercase tracking-[0.18em] text-[#525252] font-semibold">Outreach channels</p>
+              <span className="text-[9px] uppercase tracking-[0.16em] text-success font-semibold">● live</span>
+            </div>
+            <div className="grid grid-cols-4 gap-px bg-[#262626] border border-[#262626] mb-5">
+              <div className="bg-[#0A0A0A] flex items-center justify-center py-3.5"><GmailIcon className="w-5 h-5" /></div>
+              <div className="bg-[#0A0A0A] flex items-center justify-center py-3.5"><LinkedInIcon className="w-5 h-5" /></div>
+              <div className="bg-[#0A0A0A] flex items-center justify-center py-3.5"><WhatsAppIcon className="w-5 h-5" /></div>
+              <div className="bg-[#0A0A0A] flex items-center justify-center py-3.5"><SimpleIcon slug="claude" color="D97757" className="w-5 h-5" /></div>
+            </div>
+
             <ul className="space-y-2.5 text-[11.5px] text-[#737373]">
               <li className="flex items-start gap-2.5">
                 <span className="material-symbols-outlined text-[14px] text-white shrink-0 mt-0.5">mark_email_read</span>
@@ -766,7 +911,7 @@ function Reviews() {
             </div>
             <blockquote className="text-[13.5px] text-[#A3A3A3] leading-relaxed mb-5 flex-1">“{r.quote}”</blockquote>
             <figcaption className="flex items-center gap-3">
-              <span className="w-9 h-9 bg-[#171717] border border-[#262626] text-white font-bold text-[12px] flex items-center justify-center">{r.initials}</span>
+              <Avatar img={r.img} initials={r.initials} size={36} />
               <span>
                 <span className="block text-[13px] font-semibold text-white">{r.name}</span>
                 <span className="block text-[11.5px] text-[#737373]">{r.role}</span>
@@ -1026,7 +1171,7 @@ function AuthForm() {
       </div>
       <button type="button" onClick={login}
         className="w-full py-2.5 border border-[#262626] bg-[#0A0A0A] text-white text-[13px] font-semibold hover:bg-[#262626] transition-colors inline-flex items-center justify-center gap-3">
-        <span className="material-symbols-outlined text-[18px]">login</span>
+        <GoogleGIcon className="w-[18px] h-[18px]" />
         Continue with Google
       </button>
     </form>

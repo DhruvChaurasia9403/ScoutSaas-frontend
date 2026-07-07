@@ -27,8 +27,9 @@
     --color-primary: 99 102 241;    /* #6366F1 indigo */
     --color-secondary: 217 119 6;   /* #D97706 amber (credits/value) */
     --card-border: #E4E4E7;
-    --card-shadow: 0 1px 2px rgba(15,15,15,0.04), 0 8px 24px -20px rgba(15,15,15,0.14);
-    --card-shadow-lg: 0 24px 60px -30px rgba(15,15,15,0.22);
+    /* Flat Sendzy-style cards: hairline border + a whisper of depth, no floaty drop shadows. */
+    --card-shadow: 0 1px 2px rgba(15,15,15,0.04);
+    --card-shadow-lg: 0 4px 16px -8px rgba(15,15,15,0.10);
     --grid-line: rgba(15,15,15,0.03);
     --grid-line-strong: rgba(15,15,15,0.08);
     --scroll-thumb: rgba(15,15,15,0.16);
@@ -48,8 +49,8 @@
     --color-primary: 129 140 248;   /* #818CF8 indigo */
     --color-secondary: 251 191 36;  /* #FBBF24 */
     --card-border: #2E2E2F;
-    --card-shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 32px -22px rgba(0,0,0,0.6);
-    --card-shadow-lg: 0 26px 64px -30px rgba(0,0,0,0.75);
+    --card-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    --card-shadow-lg: 0 4px 16px -8px rgba(0,0,0,0.4);
     --grid-line: rgba(255,255,255,0.03);
     --grid-line-strong: rgba(255,255,255,0.08);
     --scroll-thumb: rgba(255,255,255,0.14);
@@ -87,45 +88,10 @@
     box-shadow: var(--card-shadow-lg);
   }
 
-  /* ── Cursor-proximity glow card ────────────────────────────────────── */
-  /* JS sets --mx/--my (px) and --glow (0..1). A radial highlight follows the
-     pointer; a thin gradient ring brightens on proximity. GPU-cheap (opacity). */
-  .glow-card {
-    position: relative;
-    isolation: isolate;
-    --mx: 50%;
-    --my: 50%;
-    --glow: 0;
-    transition: transform 0.25s cubic-bezier(0.16,1,0.3,1), border-color 0.25s ease;
-  }
-  .glow-card::before {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    padding: 1px;
-    background: radial-gradient(220px circle at var(--mx) var(--my),
-      rgba(99,102,241,0.6), rgba(99,102,241,0.0) 60%);
-    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
-    -webkit-mask-composite: xor;
-    mask-composite: exclude;
-    opacity: var(--glow);
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    z-index: 1;
-  }
-  .glow-card::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    background: radial-gradient(360px circle at var(--mx) var(--my),
-      rgba(99,102,241,0.10), transparent 55%);
-    opacity: var(--glow);
-    transition: opacity 0.3s ease;
-    pointer-events: none;
-    z-index: 0;
-  }
+  /* ── (Retired) cursor-proximity glow ───────────────────────────────── */
+  /* The Sendzy retheme drops the pointer-tracking glow ring; cards are flat
+     hairline surfaces. The class remains harmless where still referenced. */
+  .glow-card { position: relative; }
 
   /* ── Gradient text (indigo → violet, matching the Sendzy accent pair) ── */
   .text-gradient {
@@ -141,16 +107,15 @@
     -webkit-text-fill-color: transparent;
   }
 
-  /* ── Primary button sheen ──────────────────────────────────────────── */
+  /* ── Primary button — flat Sendzy style (solid accent, no glow, no lift) ── */
   .btn-primary {
-    background: linear-gradient(135deg, #6366F1 0%, #7C7DF5 55%, #8B5CF6 100%);
+    background: rgb(var(--color-primary));
     color: #fff;
-    box-shadow: 0 8px 24px -12px rgba(99,102,241,0.55);
-    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+    transition: opacity 0.15s ease;
   }
-  .btn-primary:hover:not(:disabled) { filter: brightness(1.06); box-shadow: 0 12px 34px -12px rgba(99,102,241,0.7); transform: translateY(-1px); }
-  .btn-primary:active:not(:disabled) { transform: translateY(0); }
-  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; box-shadow: none; }
+  .btn-primary:hover:not(:disabled) { opacity: 0.9; }
+  .btn-primary:active:not(:disabled) { opacity: 0.8; }
+  .btn-primary:disabled { opacity: 0.45; cursor: not-allowed; }
 
   /* Skeleton shimmer — light default + a dark override so it stays visible on #1A1A1A. */
   .skeleton-pulse {

@@ -73,7 +73,7 @@ function AppShell() {
         />
       )}
 
-      <div className="flex flex-col h-screen lg:ml-[264px]">
+      <div className="flex flex-col h-screen lg:ml-[240px]">
         {/* Mobile top bar with the menu toggle (hidden on lg, where the rail is always visible) */}
         <header className="lg:hidden flex items-center gap-3 h-14 px-3 border-b border-outline-variant bg-surface/95 backdrop-blur-sm shrink-0 z-30">
           <button

@@ -146,7 +146,7 @@ export default function SettingsPage() {
 
           {createdToken && (
             <div className="mb-5 p-4 glass-panel rounded-xl border border-[rgba(73,222,128,0.3)]">
-              <div className="flex items-center gap-2 mb-2 text-[#49de80] text-sm font-semibold">
+              <div className="flex items-center gap-2 mb-2 text-success text-sm font-semibold">
                 <span className="material-symbols-outlined text-[18px]">key</span>
                 Copy your token now — it won’t be shown again.
               </div>

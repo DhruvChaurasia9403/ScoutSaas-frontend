@@ -55,19 +55,19 @@ const STAGE_SHORT = {
 const FOLLOWUP_DAYS = [3, 7, 14];
 const STEP_STATUS_STYLE = {
   PENDING: { label: 'Scheduled', icon: 'schedule', color: 'text-outline' },
-  SENT: { label: 'Sent', icon: 'check_circle', color: 'text-[#49de80]' },
+  SENT: { label: 'Sent', icon: 'check_circle', color: 'text-success' },
   SKIPPED: { label: 'Skipped', icon: 'block', color: 'text-secondary' },
   CANCELLED: { label: 'Cancelled', icon: 'cancel', color: 'text-outline' },
 };
 const SEQ_STATUS_STYLE = {
   ACTIVE: { label: 'Active', color: 'text-primary' },
-  DONE: { label: 'Completed', color: 'text-[#49de80]' },
+  DONE: { label: 'Completed', color: 'text-success' },
   CANCELLED: { label: 'Cancelled', color: 'text-outline' },
 };
 const PROPOSAL_STATUS_STYLE = {
   DRAFT: { label: 'Draft', color: 'text-outline' },
   SENT: { label: 'Sent', color: 'text-primary' },
-  ACCEPTED: { label: 'Accepted', color: 'text-[#49de80]' },
+  ACCEPTED: { label: 'Accepted', color: 'text-success' },
   DECLINED: { label: 'Declined', color: 'text-error' },
 };
 
@@ -739,7 +739,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                             Replied
                           </span>
                         ) : currentDraft && currentDraft.status === 'SENT' ? (
-                          <span className="text-[11px] font-semibold uppercase tracking-widest text-[#49de80] flex items-center gap-1">
+                          <span className="text-[11px] font-semibold uppercase tracking-widest text-success flex items-center gap-1">
                             <span className="material-symbols-outlined text-[16px]">check_circle</span>
                             Sent
                           </span>
@@ -1024,7 +1024,7 @@ export default function IntelDrawer({ lead, onClose, onChanged }) {
                         <button
                           onClick={() => handleProposalStatus('ACCEPTED')}
                           disabled={proposalBusy}
-                          className="text-[11px] font-semibold uppercase tracking-widest text-[#49de80] hover:opacity-80 flex items-center gap-1 mt-1 disabled:opacity-40"
+                          className="text-[11px] font-semibold uppercase tracking-widest text-success hover:opacity-80 flex items-center gap-1 mt-1 disabled:opacity-40"
                         >
                           <span className="material-symbols-outlined text-[16px]">check_circle</span>
                           Mark accepted

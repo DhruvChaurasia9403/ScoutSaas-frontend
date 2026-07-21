@@ -141,7 +141,7 @@ export default function BuyCreditsModal({ open, onClose }) {
         <div className="p-7">
           {success ? (
             <div className="flex flex-col items-center text-center py-6 gap-3">
-              <span className="material-symbols-outlined text-[#49de80] text-[44px]">check_circle</span>
+              <span className="material-symbols-outlined text-success text-[44px]">check_circle</span>
               <p className="text-on-surface text-sm">{success}</p>
               <button
                 onClick={onClose}

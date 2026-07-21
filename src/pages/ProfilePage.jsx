@@ -329,7 +329,7 @@ export default function ProfilePage() {
           {gmail?.connected ? (
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-2 text-sm">
-                <span className="material-symbols-outlined text-[18px] text-[#49de80]">mark_email_read</span>
+                <span className="material-symbols-outlined text-[18px] text-success">mark_email_read</span>
                 <span className="text-on-surface-variant">Connected as <span className="text-on-surface">{gmail.email}</span></span>
               </div>
               {!gmail.canRead && (

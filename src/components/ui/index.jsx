@@ -145,11 +145,11 @@ export function IndustryBadge({ industry, className = '' }) {
 
 const STAGE_STYLES = {
   NEW: 'bg-surface-container-high text-on-surface-variant border-outline-variant',
-  CONTACTED: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
-  QUALIFIED: 'bg-[rgba(34,211,238,0.12)] text-tertiary border-[rgba(34,211,238,0.25)]',
-  PROPOSAL_SENT: 'bg-[rgba(255,198,92,0.12)] text-secondary border-[rgba(255,198,92,0.25)]',
-  WON: 'bg-[rgba(52,211,153,0.14)] text-success border-[rgba(52,211,153,0.3)]',
-  LOST: 'bg-[rgba(255,138,138,0.12)] text-error border-[rgba(255,138,138,0.25)]',
+  CONTACTED: 'bg-primary/[0.12] text-primary border-primary/20',
+  QUALIFIED: 'bg-tertiary/[0.12] text-tertiary border-tertiary/25',
+  PROPOSAL_SENT: 'bg-secondary/[0.12] text-secondary border-secondary/25',
+  WON: 'bg-success/[0.14] text-success border-success/30',
+  LOST: 'bg-error/[0.12] text-error border-error/25',
 };
 const STAGE_LABELS = { NEW: 'New', CONTACTED: 'Contacted', QUALIFIED: 'Qualified', PROPOSAL_SENT: 'Proposal', WON: 'Won', LOST: 'Lost' };
 export function StageBadge({ stage }) {
@@ -164,13 +164,13 @@ export function StageBadge({ stage }) {
 // Outreach thread status (DRAFT / SENT / FAILED / REPLIED) + legacy lowercase keys.
 const STATUS_STYLES = {
   DRAFT: 'bg-surface-container-high text-on-surface-variant border-outline-variant',
-  SENT: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
-  REPLIED: 'bg-[rgba(52,211,153,0.14)] text-success border-[rgba(52,211,153,0.3)]',
-  FAILED: 'bg-[rgba(255,138,138,0.12)] text-error border-[rgba(255,138,138,0.25)]',
-  BOUNCED: 'bg-[rgba(255,138,138,0.12)] text-error border-[rgba(255,138,138,0.25)]',
-  interested: 'bg-[rgba(255,198,92,0.14)] text-secondary border-[rgba(255,198,92,0.3)]',
-  meeting: 'bg-[rgba(166,168,255,0.12)] text-primary border-[rgba(166,168,255,0.22)]',
-  followup: 'bg-[rgba(255,138,138,0.14)] text-error border-[rgba(255,138,138,0.3)]',
+  SENT: 'bg-primary/[0.12] text-primary border-primary/20',
+  REPLIED: 'bg-success/[0.14] text-success border-success/30',
+  FAILED: 'bg-error/[0.12] text-error border-error/25',
+  BOUNCED: 'bg-error/[0.12] text-error border-error/25',
+  interested: 'bg-secondary/[0.14] text-secondary border-secondary/30',
+  meeting: 'bg-primary/[0.12] text-primary border-primary/20',
+  followup: 'bg-error/[0.14] text-error border-error/30',
   pending: 'bg-surface-container-high text-on-surface-variant border-outline-variant',
 };
 const STATUS_LABELS = { DRAFT: 'Draft', SENT: 'Sent', REPLIED: 'Replied', FAILED: 'Failed', BOUNCED: 'Bounced' };
@@ -190,7 +190,7 @@ export function ContactIcon({ icon, active, title }) {
       title={title}
       className={`inline-flex items-center justify-center w-7 h-7 rounded-md border transition-colors ${
         active
-          ? 'bg-[rgba(52,211,153,0.12)] text-success border-[rgba(52,211,153,0.28)]'
+          ? 'bg-success/[0.12] text-success border-success/[0.28]'
           : 'bg-surface-container text-outline border-outline-variant opacity-40'
       }`}
     >

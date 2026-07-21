@@ -706,7 +706,7 @@ export default function AdminPage() {
               className="relative rounded-2xl overflow-hidden glass-panel-elevated border border-outline-variant"
               style={{ height: 520 }}
             >
-              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(99,102,241,0.14),transparent_62%)] pointer-events-none z-10" />
+              <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgb(var(--color-primary)/0.14),transparent_62%)] pointer-events-none z-10" />
 
               <div className="absolute top-0 left-0 right-0 z-20 flex items-start justify-between p-6 pointer-events-none">
                 <div>
@@ -830,7 +830,7 @@ export default function AdminPage() {
                       <td className="px-5 py-3">
                         <span className={`font-mono text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full border ${
                           o.planCode && o.planCode !== 'FREE'
-                            ? 'text-primary border-[rgba(99,102,241,0.3)] bg-[rgba(99,102,241,0.08)]'
+                            ? 'text-primary border-primary/[0.3] bg-primary/[0.08]'
                             : 'text-outline border-outline-variant'
                         }`}>{o.planCode || 'FREE'}</span>
                       </td>

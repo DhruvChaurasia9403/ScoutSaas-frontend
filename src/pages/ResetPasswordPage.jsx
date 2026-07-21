@@ -69,7 +69,7 @@ export default function ResetPasswordPage() {
           minLength={8}
         />
         {error && (
-          <div className="text-[13px] text-error bg-[rgba(255,138,138,0.1)] border border-[rgba(255,138,138,0.25)] rounded-xl px-3 py-2">
+          <div className="text-[13px] text-error bg-error/[0.1] border border-error/[0.25] rounded-xl px-3 py-2">
             {error}
           </div>
         )}

@@ -92,7 +92,7 @@ export default function SavedLeadsPage() {
               <Reveal key={lead.id} delay={Math.min(i, 8) * 40}>
                 <div
                   onClick={() => setSelectedLead(lead)}
-                  className="group cursor-pointer rounded-2xl border border-outline-variant bg-surface-container-low p-5 hover:border-[rgba(99,102,241,0.4)] hover:-translate-y-0.5 transition-all duration-200 shadow-[0_20px_50px_-44px_rgba(20,20,20,0.4)]"
+                  className="group cursor-pointer rounded-2xl border border-outline-variant bg-surface-container-low p-5 hover:border-primary/[0.4] hover:-translate-y-0.5 transition-all duration-200 shadow-[0_20px_50px_-44px_rgba(20,20,20,0.4)]"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">

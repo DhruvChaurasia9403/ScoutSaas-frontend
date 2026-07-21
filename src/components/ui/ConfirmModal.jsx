@@ -28,7 +28,7 @@ export default function ConfirmModal({
   if (!open) return null;
 
   const accent = danger ? 'text-error' : 'text-primary';
-  const ring = danger ? 'bg-error/10' : 'bg-[rgba(99,102,241,0.1)]';
+  const ring = danger ? 'bg-error/10' : 'bg-primary/[0.1]';
 
   // Portal to <body> so the overlay covers the whole viewport regardless of any
   // transform/backdrop-filter ancestor (which would otherwise contain position:fixed).

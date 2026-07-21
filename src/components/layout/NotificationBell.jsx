@@ -180,7 +180,7 @@ export default function NotificationBell({ className = '' }) {
                       key={it.id}
                       onClick={() => onItem(it)}
                       className={`w-full text-left flex gap-3 px-5 py-3.5 border-b border-outline-variant/60 transition-colors hover:bg-surface-container ${
-                        it.read ? '' : 'bg-[rgba(99,102,241,0.05)]'
+                        it.read ? '' : 'bg-primary/[0.05]'
                       }`}
                     >
                       <span className={`material-symbols-outlined text-[20px] mt-0.5 shrink-0 ${sev.cls}`}>{sev.icon}</span>

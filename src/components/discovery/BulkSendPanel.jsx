@@ -11,7 +11,7 @@ const PAUSE_LABEL = {
 
 function Warn({ children }) {
   return (
-    <div className="text-[12px] text-secondary bg-[rgba(255,198,92,0.1)] border border-[rgba(255,198,92,0.25)] rounded-lg px-3 py-2 mt-2">
+    <div className="text-[12px] text-secondary bg-secondary/[0.1] border border-secondary/[0.25] rounded-lg px-3 py-2 mt-2">
       {children}
     </div>
   );
@@ -198,7 +198,7 @@ function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
             </p>
             {/* The common surprise: a big roster but few sendable. Auto-send is EMAIL-only, so spell it out. */}
             {!nothing && preview.withoutEmail > 0 && (
-              <div className="mt-2 text-[12px] text-secondary bg-[rgba(255,198,92,0.1)] border border-[rgba(255,198,92,0.25)] rounded-lg px-3 py-2">
+              <div className="mt-2 text-[12px] text-secondary bg-secondary/[0.1] border border-secondary/[0.25] rounded-lg px-3 py-2">
                 <strong>{preview.withoutEmail}</strong> matching {preview.withoutEmail === 1 ? 'lead has' : 'leads have'} no email — auto-send only emails, so reach those by phone/WhatsApp from the roster.
               </div>
             )}
@@ -211,7 +211,7 @@ function BulkModal({ orgId, entitled, planName, onClose, onStarted }) {
               <Warn>Your balance ({preview.balance}) is below the estimate — the run will pause when credits run out.</Warn>
             )}
             <label className="flex items-center gap-2 text-[13px] text-on-surface-variant mt-3 cursor-pointer select-none">
-              <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="accent-[#6366F1]" />
+              <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} className="accent-primary" />
               Email me when it's done
             </label>
             {error && <p className="text-[13px] text-error mt-3">{error}</p>}
@@ -368,7 +368,7 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false, 
       )}
 
       {showDone && (
-        <div className="flex items-center gap-3 px-5 py-3 glass rounded-xl border border-[rgba(52,211,153,0.2)] text-success text-sm">
+        <div className="flex items-center gap-3 px-5 py-3 glass rounded-xl border border-success/[0.2] text-success text-sm">
           <span className="material-symbols-outlined text-[18px]">check_circle</span>
           <span className="text-on-surface flex-1">
             Auto-send finished — {job.sent} sent{job.skipped ? `, ${job.skipped} skipped` : ''}

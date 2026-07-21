@@ -70,7 +70,17 @@
   ::-webkit-scrollbar-thumb { background: var(--scroll-thumb); border-radius: 8px; }
   ::-webkit-scrollbar-thumb:hover { background: var(--scroll-thumb-hover); }
   * { scrollbar-width: thin; scrollbar-color: var(--scroll-thumb) transparent; }
-  ::selection { background: rgba(99,102,241,0.15); color: rgb(var(--color-on-surface)); }
+  ::selection { background: rgb(var(--color-primary) / 0.18); color: rgb(var(--color-on-surface)); }
+
+  /* Keyboard focus: one consistent, theme-aware ring across every interactive
+     element. Mouse clicks stay ring-free (:focus-visible), so this is pure a11y
+     polish — no visual noise for pointer users. Elements that opt out with
+     `focus:ring-0` (custom inputs) are unaffected; this is the default baseline. */
+  :where(a, button, [role="button"], input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid rgb(var(--color-primary));
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 }
 
 @layer components {

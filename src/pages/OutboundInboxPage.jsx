@@ -47,7 +47,7 @@ function ThreadListItem({ thread, active, onClick }) {
       onClick={onClick}
       className={`w-full text-left p-4 rounded-xl relative overflow-hidden transition-all ${
         active
-          ? 'bg-[rgba(99,102,241,0.1)] border border-[rgba(166,168,255,0.25)]'
+          ? 'bg-primary/[0.1] border border-primary/[0.25]'
           : 'hover:bg-surface-container border border-transparent hover:border-outline-variant'
       }`}
     >
@@ -68,7 +68,7 @@ function ThreadListItem({ thread, active, onClick }) {
 function MessageBubble({ message }) {
   return (
     <div className="flex gap-4 max-w-3xl">
-      <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-1 bg-[rgba(99,102,241,0.15)] text-primary border border-[rgba(166,168,255,0.25)]">
+      <div className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 mt-1 bg-primary/[0.15] text-primary border border-primary/[0.25]">
         <span className="material-symbols-outlined text-[18px]">{CHANNEL_ICON[message.channel] || 'mail'}</span>
       </div>
       <div className="flex-1 min-w-0">
@@ -88,7 +88,7 @@ function MessageBubble({ message }) {
 
         {/* Inbound result: a genuine reply (show what they said) or a bounce (address didn't exist). */}
         {message.status === 'BOUNCED' ? (
-          <div className="mt-3 p-4 rounded-2xl border border-[rgba(255,138,138,0.3)] bg-[rgba(255,138,138,0.08)]">
+          <div className="mt-3 p-4 rounded-2xl border border-error/[0.3] bg-error/[0.08]">
             <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-error mb-1.5">
               <span className="material-symbols-outlined text-[16px]">error</span>
               Didn’t deliver — address or domain not found
@@ -101,7 +101,7 @@ function MessageBubble({ message }) {
             </div>
           </div>
         ) : message.replySnippet ? (
-          <div className="mt-3 ml-6 p-4 rounded-2xl rounded-tl-sm border border-[rgba(52,211,153,0.25)] bg-[rgba(52,211,153,0.06)]">
+          <div className="mt-3 ml-6 p-4 rounded-2xl rounded-tl-sm border border-success/[0.25] bg-success/[0.06]">
             <div className="inline-flex items-center gap-1.5 text-[12px] font-semibold text-success mb-1.5">
               <span className="material-symbols-outlined text-[16px]">mark_email_read</span>
               {message.replyFrom || 'They'} replied {message.repliedAt ? relativeTime(message.repliedAt) : ''}
@@ -240,7 +240,7 @@ export default function OutboundInboxPage() {
                 >
                   <span className="material-symbols-outlined">arrow_back</span>
                 </button>
-                <div className="w-11 h-11 rounded-full bg-[rgba(99,102,241,0.15)] flex items-center justify-center text-primary border border-[rgba(166,168,255,0.25)] font-bold shrink-0">
+                <div className="w-11 h-11 rounded-full bg-primary/[0.15] flex items-center justify-center text-primary border border-primary/[0.25] font-bold shrink-0">
                   {active.company?.[0]?.toUpperCase() || '?'}
                 </div>
                 <div className="min-w-0">

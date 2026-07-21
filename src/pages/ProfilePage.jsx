@@ -5,7 +5,7 @@ import { api } from '../lib/api';
 
 const FIELD =
   'bg-surface-container-low border border-outline-variant rounded-xl px-4 py-2.5 text-[14px] text-on-surface ' +
-  'placeholder:text-outline outline-none focus:border-[rgba(166,168,255,0.55)] focus:ring-0 transition-colors';
+  'placeholder:text-outline outline-none focus:border-primary/[0.55] focus:ring-0 transition-colors';
 
 function Stat({ label, value, accent }) {
   return (
@@ -181,7 +181,7 @@ function DeleteAccountModal({ onClose }) {
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/70 backdrop-blur-[2px] p-4" onClick={onClose}>
       <div
-        className="w-full max-w-md glass-panel-elevated bg-surface-container-low border border-[rgba(255,138,138,0.2)] rounded-2xl p-7"
+        className="w-full max-w-md glass-panel-elevated bg-surface-container-low border border-error/[0.2] rounded-2xl p-7"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-2 mb-2 text-error">
@@ -410,13 +410,13 @@ export default function ProfilePage() {
         </section>
 
         {/* Danger zone */}
-        <section className="rounded-2xl p-7 border border-[rgba(255,138,138,0.2)] bg-[rgba(255,138,138,0.04)]">
+        <section className="rounded-2xl p-7 border border-error/[0.2] bg-error/[0.04]">
           <h2 className="text-[15px] font-bold text-error mb-1">Danger zone</h2>
           <div className="flex items-center justify-between gap-4 flex-wrap">
             <p className="text-sm text-on-surface-variant">Permanently delete your account and anonymize your data.</p>
             <button
               onClick={() => setShowDelete(true)}
-              className="border border-[rgba(255,138,138,0.4)] text-error hover:bg-[rgba(255,138,138,0.1)] px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest inline-flex items-center gap-2 transition-colors"
+              className="border border-error/[0.4] text-error hover:bg-error/[0.1] px-4 py-2 rounded-full text-[11px] font-semibold uppercase tracking-widest inline-flex items-center gap-2 transition-colors"
             >
               <span className="material-symbols-outlined text-[16px]">delete_forever</span> Delete account
             </button>

@@ -49,8 +49,8 @@ export default function CreditMeter({ balance, onBuy, target = 50, lowThreshold 
         <button
           onClick={onBuy}
           className="mt-3 w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl text-[11px] font-semibold
-            uppercase tracking-widest bg-[rgba(255,198,92,0.12)] text-secondary border border-[rgba(255,198,92,0.25)]
-            hover:bg-[rgba(255,198,92,0.2)] transition-colors relative z-[2]"
+            uppercase tracking-widest bg-secondary/[0.12] text-secondary border border-secondary/[0.25]
+            hover:bg-secondary/[0.2] transition-colors relative z-[2]"
         >
           <span className="material-symbols-outlined text-[15px]">add</span>
           Buy credits

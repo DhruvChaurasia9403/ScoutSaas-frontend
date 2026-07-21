@@ -333,7 +333,7 @@ export default function LeadEnginePage() {
                       ref={(el) => { if (el) el.indeterminate = !allOnPageSelected && someOnPageSelected; }}
                       onChange={toggleSelectAllOnPage}
                       title="Select all on this page"
-                      className="accent-[#6366F1] w-4 h-4 cursor-pointer align-middle"
+                      className="accent-primary w-4 h-4 cursor-pointer align-middle"
                     />
                   </th>
                   <th className="px-4 py-3.5 font-medium">Company</th>
@@ -364,14 +364,14 @@ export default function LeadEnginePage() {
                     <tr
                       key={lead.id}
                       onClick={() => setSelectedLead(lead)}
-                      className={`group relative cursor-pointer transition-colors hover:bg-surface-container ${checked ? 'bg-[rgba(99,102,241,0.05)]' : ''}`}
+                      className={`group relative cursor-pointer transition-colors hover:bg-surface-container ${checked ? 'bg-primary/5' : ''}`}
                     >
                       <td className="pl-5 sm:pl-6 pr-1 py-4" onClick={(e) => e.stopPropagation()}>
                         <input
                           type="checkbox"
                           checked={checked}
                           onChange={() => toggleSelect(lead.id)}
-                          className="accent-[#6366F1] w-4 h-4 cursor-pointer align-middle"
+                          className="accent-primary w-4 h-4 cursor-pointer align-middle"
                         />
                       </td>
                       <td className="px-4 py-4 relative">
@@ -405,7 +405,7 @@ export default function LeadEnginePage() {
                           />
                           <button
                             onClick={(e) => { e.stopPropagation(); setSelectedLead(lead); }}
-                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-outline-variant text-[12px] font-semibold text-on-surface-variant group-hover:border-primary group-hover:text-primary group-hover:bg-[rgba(99,102,241,0.06)] transition-all"
+                            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full border border-outline-variant text-[12px] font-semibold text-on-surface-variant group-hover:border-primary group-hover:text-primary group-hover:bg-primary/[0.06] transition-all"
                           >
                             Inspect
                             <span className="material-symbols-outlined text-[15px]">arrow_forward</span>
@@ -456,7 +456,7 @@ export default function LeadEnginePage() {
 // Animated, hover-lifting stat card.
 function StatCard({ label, icon, accent, sub, subIcon, numeric, display, delay = 0 }) {
   const color = accent === 'secondary' ? 'text-secondary' : accent === 'success' ? 'text-success' : 'text-primary';
-  const ring = accent === 'secondary' ? 'bg-secondary/15' : accent === 'success' ? 'bg-success/15' : 'bg-[rgba(99,102,241,0.1)]';
+  const ring = accent === 'secondary' ? 'bg-secondary/15' : accent === 'success' ? 'bg-success/15' : 'bg-primary/10';
   return (
     <Reveal delay={delay}>
       <GlowCard className="rounded-2xl p-6 transition-transform duration-300 hover:-translate-y-1">

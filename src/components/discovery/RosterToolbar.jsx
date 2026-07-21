@@ -8,7 +8,7 @@ function FilterPill({ active, icon, label, onClick }) {
       onClick={onClick}
       className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold border transition-all ${
         active
-          ? 'bg-[rgba(99,102,241,0.14)] text-primary border-[rgba(99,102,241,0.4)] shadow-[0_0_14px_rgba(99,102,241,0.18)]'
+          ? 'bg-primary/[0.14] text-primary border-primary/[0.4] shadow-[0_0_14px_rgb(var(--color-primary)/0.18)]'
           : 'bg-surface-container text-on-surface-variant border-outline-variant hover:text-on-surface'
       }`}
     >
@@ -49,7 +49,7 @@ export default function RosterToolbar({
   if (selectedCount > 0) {
     // Contextual selection bar — takes over the toolbar while rows are picked.
     return (
-      <div className="px-5 sm:px-6 py-3 border-b border-outline-variant bg-[rgba(99,102,241,0.06)] flex items-center gap-3 flex-wrap">
+      <div className="px-5 sm:px-6 py-3 border-b border-outline-variant bg-primary/[0.06] flex items-center gap-3 flex-wrap">
         <span className="text-[13px] font-semibold text-primary inline-flex items-center gap-2">
           <span className="material-symbols-outlined text-[18px]">check_circle</span>
           {selectedCount} selected

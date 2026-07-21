@@ -116,7 +116,7 @@ export default function PipelinePage() {
                   onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOverStage((s) => (s === col.key ? null : s)); }}
                   onDrop={(e) => { e.preventDefault(); const id = e.dataTransfer.getData('text/plain') || dragId; if (id) moveLead(id, col.key); }}
                   className={`flex flex-col w-[280px] shrink-0 rounded-2xl border transition-colors ${
-                    isOver ? 'border-primary bg-[rgba(99,102,241,0.06)]' : 'border-outline-variant bg-surface-container-low'
+                    isOver ? 'border-primary bg-primary/[0.06]' : 'border-outline-variant bg-surface-container-low'
                   }`}
                 >
                   <div className="flex items-center gap-2 px-4 py-3 border-b border-outline-variant shrink-0">
@@ -138,7 +138,7 @@ export default function PipelinePage() {
                           onDragStart={(e) => { e.dataTransfer.setData('text/plain', lead.id); e.dataTransfer.effectAllowed = 'move'; setDragId(lead.id); }}
                           onDragEnd={() => { setDragId(null); setOverStage(null); }}
                           onClick={() => setSelectedLead(lead)}
-                          className={`group cursor-pointer rounded-xl border border-outline-variant bg-surface p-3.5 transition-all hover:border-[rgba(99,102,241,0.4)] hover:shadow-[0_14px_30px_-22px_rgba(20,20,20,0.5)] ${
+                          className={`group cursor-pointer rounded-xl border border-outline-variant bg-surface p-3.5 transition-all hover:border-primary/[0.4] hover:shadow-[0_14px_30px_-22px_rgba(20,20,20,0.5)] ${
                             dragId === lead.id ? 'opacity-40' : ''
                           }`}
                         >

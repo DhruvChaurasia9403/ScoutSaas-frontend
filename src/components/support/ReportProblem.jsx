@@ -4,7 +4,7 @@ import { api } from '../../lib/api';
 
 const FIELD =
   'w-full bg-surface-container border border-outline-variant rounded-xl px-4 py-3 text-[14px] text-on-surface ' +
-  'placeholder:text-outline outline-none focus:border-[rgba(166,168,255,0.55)] focus:ring-0 transition-colors';
+  'placeholder:text-outline outline-none focus:border-primary/[0.55] focus:ring-0 transition-colors';
 
 /** Floating "report a problem" button → modal. Submits a ticket (which emails the operator). */
 export default function ReportProblem() {

@@ -249,7 +249,15 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false, 
   const bulkEntitled = hasFeature('BULK');
   const [job, setJob] = useState(null);
   const [showModal, setShowModal] = useState(false);
-  const [dismissedDoneId, setDismissedDoneId] = useState(null); // hide the "finished" banner once acked
+  // Persist the dismissed "finished" job id so the banner stays gone across remounts/navigation
+  // (it lives on the roster + pipeline pages, and the job stays DONE server-side).
+  const [dismissedDoneId, setDismissedDoneId] = useState(() => {
+    try { return localStorage.getItem('veloraa_bulk_dismissed'); } catch { return null; }
+  });
+  function dismissDone(id) {
+    setDismissedDoneId(id);
+    try { localStorage.setItem('veloraa_bulk_dismissed', id); } catch { /* ignore */ }
+  }
   const timer = useRef(null);
   const prevActiveRef = useRef(false); // tracks active→finished transitions to refresh the page's data
 
@@ -367,7 +375,7 @@ const BulkSendPanel = forwardRef(function BulkSendPanel({ hideIdleCard = false, 
             {job.failed ? `, ${job.failed} failed` : ''}.
           </span>
           <button
-            onClick={() => setDismissedDoneId(job.id)}
+            onClick={() => dismissDone(job.id)}
             aria-label="Dismiss"
             title="Dismiss"
             className="-mr-1 w-7 h-7 flex items-center justify-center rounded-lg text-outline hover:text-on-surface hover:bg-surface-container-high transition shrink-0"
